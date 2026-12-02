@@ -1,123 +1,142 @@
+
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  type ReactNode,
+} from "react";
+
 import type { QueueEntry, Service } from "./types";
-import { mockQueueEntry } from "./mockData";
-import { apiGet, apiRequest } from "./api";
+import { apiRequest } from "./api";
 import { toCurrentEntry, type ApiMyEntry } from "./apiMappers";
 
 type QueueContextType = {
   queueEntry: QueueEntry | null;
-  serviceName: string | null; // name of the queue from the API, when known
-  error: string | null; // last problem from the server, for the screen to show
+  serviceName: string | null;
+  error: string | null;
+  loading: boolean;
   joinQueue: (service: Service) => Promise<boolean>;
   leaveQueue: () => Promise<void>;
-  advance: () => void;
+  refreshQueue: () => Promise<void>;
 };
 
 const QueueContext = createContext<QueueContextType | undefined>(undefined);
 
 export function QueueProvider({ children }: { children: ReactNode }) {
-  // Start with the sample entry, then load the signed-in user's real one.
-  const [queueEntry, setQueueEntry] = useState<QueueEntry | null>(mockQueueEntry);
+  const [queueEntry, setQueueEntry] = useState<QueueEntry | null>(null);
   const [serviceName, setServiceName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    apiGet<ApiMyEntry[]>("/api/me/entries").then((data) => {
-      if (cancelled || !data) return;
-      if (data.length === 0) {
-        setQueueEntry(null);
-        setServiceName(null);
-        return;
-      }
-      const current = toCurrentEntry(data[0]);
+  // Retrieve the user's actual queue entry from the backend.
+  const refreshQueue = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    const result = await apiRequest<ApiMyEntry[]>(
+      "/api/me/entries",
+      "GET"
+    );
+
+    if (!result.ok) {
+      setError(
+        result.message ??
+          (result.status === 401
+            ? "Please log in to view your queue."
+            : "Could not load your queue.")
+      );
+
+      setLoading(false);
+      return;
+    }
+
+    const entries = result.data ?? [];
+
+    if (entries.length === 0) {
+      setQueueEntry(null);
+      setServiceName(null);
+    } else {
+      const current = toCurrentEntry(entries[0]);
       setQueueEntry(current.entry);
       setServiceName(current.serviceName);
-    });
-    return () => {
-      cancelled = true;
-    };
+    }
+
+    setLoading(false);
   }, []);
 
-  // Returns true if the user is now in the queue.
+  // Load queue information when the application starts.
+  useEffect(() => {
+    void refreshQueue();
+  }, [refreshQueue]);
+
+  // Join a real queue through the backend.
   async function joinQueue(service: Service): Promise<boolean> {
     setError(null);
-    const result = await apiRequest<ApiMyEntry>(`/api/queues/${service.id}/join`, "POST");
+
+    const result = await apiRequest<ApiMyEntry>(
+      `/api/queues/${service.id}/join`,
+      "POST"
+    );
+
     if (result.ok && result.data) {
       const current = toCurrentEntry(result.data);
+
       setQueueEntry(current.entry);
       setServiceName(current.serviceName);
+
       return true;
     }
-    if (result.status === 401) {
-      // Not logged in: keep the old sample behavior so the screens still work.
-      setQueueEntry({
-        id: `q-${Date.now()}`,
-        serviceId: service.id,
-        position: service.queueLength + 1,
-        estimatedWaitMinutes: service.estimatedWaitMinutes,
-        status: "waiting",
-      });
-      setServiceName(service.name);
-      return true;
-    }
-    setError(result.message ?? "Could not join the queue.");
+
+    setError(
+      result.message ??
+        (result.status === 401
+          ? "Please log in before joining a queue."
+          : "Could not join the queue.")
+    );
+
     return false;
   }
 
+  // Leave the current queue through the backend.
   async function leaveQueue(): Promise<void> {
+    if (!queueEntry) return;
+
     setError(null);
-    const current = queueEntry;
-    if (current) {
-      const result = await apiRequest(`/api/queues/${current.serviceId}/leave`, "POST");
-      if (!result.ok && result.status !== 401 && result.status !== 404) {
-        setError(result.message ?? "Could not leave the queue.");
-        return;
-      }
+
+    const result = await apiRequest(
+      `/api/queues/${queueEntry.serviceId}/leave`,
+      "POST"
+    );
+
+    if (result.ok || result.status === 404) {
+      setQueueEntry(null);
+      setServiceName(null);
+      return;
     }
-    setQueueEntry(null);
-    setServiceName(null);
-  }
 
-  function advance() {
-    setQueueEntry((current) => {
-      if (!current) return null;
-
-      if (current.status === "waiting") {
-        if (current.position > 1) {
-          return {
-            ...current,
-            position: current.position - 1,
-            estimatedWaitMinutes: Math.max(0, current.estimatedWaitMinutes - 5),
-          };
-        }
-
-        return {
-          ...current,
-          position: 1,
-          estimatedWaitMinutes: 0,
-          status: "almost_ready",
-        };
-      }
-
-      if (current.status === "almost_ready") {
-        return {
-          ...current,
-          position: 0,
-          estimatedWaitMinutes: 0,
-          status: "served",
-        };
-      }
-
-      return current;
-    });
+    setError(
+      result.message ??
+        (result.status === 401
+          ? "Please log in to leave your queue."
+          : "Could not leave the queue.")
+    );
   }
 
   return (
     <QueueContext.Provider
-      value={{ queueEntry, serviceName, error, joinQueue, leaveQueue, advance }}
+      value={{
+        queueEntry,
+        serviceName,
+        error,
+        loading,
+        joinQueue,
+        leaveQueue,
+        refreshQueue,
+      }}
     >
       {children}
     </QueueContext.Provider>
