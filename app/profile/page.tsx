@@ -341,9 +341,10 @@ export default function Page() {
               <div className={styles["profile__row"]}>
                 <dt className={styles["profile__label"]}>Email</dt>
                 <dd
-                  className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
+                  className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]} ${styles["profile__value--readonly"]}`}
                 >
-                  {profile?.email}
+                  <span>{profile?.email || "Not set"}</span>
+                  <span className="badge badge--neutral">Read-only</span>
                 </dd>
               </div>
               <div className={styles["profile__row"]}>
@@ -377,11 +378,32 @@ export default function Page() {
             <p
               className={`${styles["profile__hint"]} ${styles["profile__hint--context-sm"]}`}
             >
-              Leave a field blank to keep its current value. Email stays
-              read-only until an email-change endpoint exists.
+              Leave a field blank to keep its current value. Email is read-only
+              until an email-change endpoint exists.
             </p>
 
             <form className={styles["profile__form"]} onSubmit={handleSubmit} noValidate>
+              <div className="form-field">
+                <label className="form-field__label" htmlFor="profile-email">
+                  Email
+                </label>
+                <input
+                  id="profile-email"
+                  className={`form-field__input ${styles["profile__input--readonly"]}`}
+                  type="email"
+                  value={profile?.email ?? ""}
+                  readOnly
+                  autoComplete="email"
+                  aria-describedby="profile-email-hint"
+                />
+                <p
+                  id="profile-email-hint"
+                  className={`form-field__hint ${styles["profile__hint--context-sm"]}`}
+                >
+                  Read-only. Email changes need an email-change endpoint.
+                </p>
+              </div>
+
               <div className="form-field">
                 <label
                   className="form-field__label"

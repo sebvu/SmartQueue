@@ -60,6 +60,13 @@
   line-height: 1.4;
 }
 
+.profile__value--readonly {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
 /* ---- Edit form ---- */
 
 .profile__hint {
@@ -78,6 +85,13 @@
 
 .profile__input--error {
   border-color: var(--error-color);
+}
+
+.profile__input--readonly,
+.profile__input--readonly:hover {
+  color: var(--subtext0-color);
+  background-color: var(--secondary-pane2);
+  cursor: default;
 }
 
 .profile__textarea {

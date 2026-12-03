@@ -2,32 +2,34 @@
 
 ## Progress
 
-- Added a profile edit form for `fullName`, `phone`, and `preferences` that
-  calls `PATCH /api/me/profile` and refreshes the details from the response.
-- Per-field client validation mirrors the route limits (100/30/1000), and
-  server `error.fields` are mapped back onto the matching fields with
-  `aria-invalid` and `aria-describedby`.
-- Saving disables the button ("Saving...") and a live "Profile saved."
-  confirmation appears on success; network/server failures surface the message.
-- The details card now also shows phone and preferences, with "Not set"
-  fallbacks, and email is explicitly described as read-only.
+- Made the Profile email explicitly read-only in both places it appears:
+  the account-details row now shows a "Read-only" badge next to the address,
+  and the edit card includes a read-only email input with an explanatory hint.
+- Updated the edit-card intro so it no longer implies email can be changed
+  through the form.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/profile/page.tsx` passes with no warnings or errors.
+- `npx eslint app/profile/page.tsx` passes. ESLint ignores the CSS module
+  (expected, no matching configuration).
 - Touched files: `app/profile/page.tsx`,
   `app/ui/profile/profile.module.css`.
-- Blanking a field currently keeps the old value because the READ-ONLY route's
-  `parseBody` treats `null`/`""` as missing; the form hint documents this.
+- No email-change endpoint exists: the READ-ONLY
+  `app/api/me/profile/route.ts` PATCH handler accepts only `fullName`,
+  `phone`, and `preferences`.
 
 ## Blockers and READ-ONLY notes
 
 - No blockers for this item.
-- Clearing `phone`/`fullName` back to empty would need a READ-ONLY route change.
+- Supporting a real email change would need a READ-ONLY route/service change.
+- Blanking a field still keeps the old value because the READ-ONLY route's
+  `parseBody` treats `null`/`""` as missing; the form hint documents this.
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
 
 ## Exact next item
 
-- [ ] Keep email display read-only unless an email-change endpoint is added;
-  label it as such.
+- [ ] Show account role and, for admins, the queues/orgs they can manage.
+  Note: `/api/auth/me` currently returns only the account-level role, so the
+  owned-org/admin-queue half will need the READ-ONLY `/api/auth/me` expansion
+  tracked in section E unless it can be derived from existing `/api/queues`.
