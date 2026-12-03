@@ -120,6 +120,8 @@ type QueueListProps = {
   creatingQueue: boolean;
   submittingQueue: boolean;
   createError: string | null;
+  orgOptions: string[];
+  selectedOrgId: string | null;
   queueName: string;
   queueDescription: string;
   expectedDuration: string;
@@ -130,6 +132,7 @@ type QueueListProps = {
   onCancelCreate: () => void;
   onStartCreate: () => void;
   onRetryQueues: () => void;
+  onOrgChange: (value: string) => void;
   onNameChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
   onDurationChange: (value: string) => void;
@@ -144,6 +147,8 @@ function QueueList({
   creatingQueue,
   submittingQueue,
   createError,
+  orgOptions,
+  selectedOrgId,
   queueName,
   queueDescription,
   expectedDuration,
@@ -154,6 +159,7 @@ function QueueList({
   onCancelCreate,
   onStartCreate,
   onRetryQueues,
+  onOrgChange,
   onNameChange,
   onDescriptionChange,
   onDurationChange,
@@ -170,6 +176,30 @@ function QueueList({
       </h1>
       {creatingQueue ? (
         <form className={styles["admin-dashboard__form"]} onSubmit={onCreateQueue}>
+          {orgOptions.length > 1 ? (
+            <div className="form-field">
+              <label className="form-field__label" htmlFor="admin-queue-org">
+                Organization
+              </label>
+              <select
+                id="admin-queue-org"
+                className="form-field__input"
+                value={selectedOrgId ?? ""}
+                onChange={(e) => onOrgChange(e.target.value)}
+                required
+              >
+                <option value="" disabled>
+                  Choose an organization
+                </option>
+                {orgOptions.map((id) => (
+                  <option key={id} value={id}>
+                    {id}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
           <div className="form-field">
             <label className="form-field__label" htmlFor="admin-queue-name">
               Queue name
@@ -866,12 +896,15 @@ export default function Page() {
   const [editDuration, setEditDuration] = useState("");
   const [editPriority, setEditPriority] = useState<PriorityLevel>("LOW");
   const [editCapacity, setEditCapacity] = useState("");
+  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
   const selectedQueue = queues.find((queue) => queue.queueId === selectedQueueId);
   const selectedLine = selectedQueueId ? lines[selectedQueueId] : undefined;
-  // Creation needs an organization id. Until `/api/auth/me` exposes owned orgs,
-  // the first loaded queue's org is the best available source and keeps us off
-  // the old hard-coded "o0".
-  const orgId = queues[0]?.orgId ?? null;
+  // Creation needs an organization id, and `/api/auth/me` does not expose owned
+  // orgs yet, so the distinct orgs behind the loaded queues are the available
+  // choices. A single org is preselected; with several the owner must pick one.
+  const orgOptions = Array.from(new Set(queues.map((queue) => queue.orgId)));
+  const orgId =
+    orgOptions.length === 1 ? orgOptions[0] : orgOptions.includes(selectedOrgId ?? "") ? selectedOrgId : null;
 
   function queueListError(result: { status: number; message: string | null }): string {
     if (result.status === 403) {
@@ -958,7 +991,11 @@ export default function Page() {
     if (submittingQueue) return;
 
     if (!orgId) {
-      setCreateError("No organization is available to create a queue in yet.");
+      setCreateError(
+        orgOptions.length > 1
+          ? "Choose an organization to create the queue in."
+          : "No organization is available to create a queue in yet.",
+      );
       return;
     }
 
@@ -1441,6 +1478,8 @@ export default function Page() {
         creatingQueue={creatingQueue}
         submittingQueue={submittingQueue}
         createError={createError}
+        orgOptions={orgOptions}
+        selectedOrgId={orgId}
         queueName={queueName}
         queueDescription={queueDescription}
         expectedDuration={expectedDuration}
@@ -1457,6 +1496,7 @@ export default function Page() {
           setCreateError(null);
         }}
         onRetryQueues={() => void loadQueues()}
+        onOrgChange={setSelectedOrgId}
         onNameChange={setQueueName}
         onDescriptionChange={setQueueDescription}
         onDurationChange={setExpectedDuration}

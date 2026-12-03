@@ -2,46 +2,35 @@
 
 ## Progress
 
-- Completed the admin list/panel/manage state item.
-- `QueueList` and `Panel` now receive `queuesLoading` / `queuesError` from the
-  `/api/queues` fetch and render:
-  - a polite loading status while the list loads;
-  - a retryable `role="alert"` error, with permission copy for `403` and an
-    expired-session message for `401`;
-  - a real "No active queues" list empty state (the panel already had one).
-- Background refreshes after mutations use `loadQueues(false)`, so the current
-  list stays visible instead of flashing the loading state.
-- `QueueLine` now tracks `forbidden`; a `403` on
-  `/api/queues/:queueId/entries` renders a dedicated permission notice with a
-  retry and changes the current-user label to "Unavailable". Other load failures
-  keep the ordinary error banner. Successful reloads clear the permission flag.
-- Added `list-message`, `list-error`, and `line-forbidden` BEM styles using the
-  existing tokens. The existing account-level "Admin access required" state is
-  unchanged.
+- Completed the multi-organization selection item in the admin create flow.
+- `app/admin-dashboard/page.tsx` now derives distinct `orgId` values from the
+  loaded queue list. A single org is preselected automatically; when the list
+  spans more than one org, the create form shows a required "Organization"
+  select and refuses submission until one is chosen.
+- The create POST sends the chosen (or sole) queue org instead of always
+  `queues[0]`. A stale selection falls back to `null` when its org disappears
+  from the list, and the explicit-choice message covers the multi-org case.
+- No new CSS was needed; the select reuses the existing `form-field` block.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
 - `npx eslint app/admin-dashboard/page.tsx` passes.
 - `git diff --check` passes; only `app/admin-dashboard/page.tsx` and
-  `app/ui/admin-dashboard/admin-dashboard.module.css` changed.
+  `PROGRESS-LOGIC.md` changed (plus this handoff).
 - No READ-ONLY files were edited and `agent.sh` was not touched.
 
 ## Blockers and READ-ONLY notes
 
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
-- Queue creation, toggle, deactivation, editing, the waiting-list load, and
-  serve-next/remove remain blocked on the missing `POST` / `PATCH` / entries /
-  serve-next / DELETE handlers; those items stay `- [-]` and are covered by
-  section E's backend item.
-- `/api/auth/me` still only returns the account role, so owned orgs and
-  per-queue admin ids remain unavailable.
+- Queue creation still receives `405` in practice because `app/api/queues/route.ts`
+  (READ-ONLY) exports only `GET`; the same applies to toggle/deactivate/edit,
+  the entries list, serve-next, and remove.
+- `/api/auth/me` still returns only the account role, so orgs are derived from
+  the loaded queues rather than the caller's owned org ids.
+- The next two items are both backend/READ-ONLY and should be marked `- [-]`
+  with notes rather than implemented here.
 
 ## Exact next item
 
-- [ ] Select an org when an owner controls more than one; use the queue's org
-  for create calls. File: `app/admin-dashboard/page.tsx`. Today `orgId` is just
-  `queues[0]?.orgId`, so creation can target the wrong org. Prefer an owner-scoped
-  org list from `/api/auth/me` if available; otherwise derive distinct org ids
-  from the loaded queues and require an explicit choice before create. Do not
-  edit READ-ONLY routes.
+- [ ] **(backend, READ-ONLY)** Implement the missing admin endpoints: `POST /api/queues`, `PATCH /api/queues/:queueId`, `GET /api/queues/:queueId/entries`, `POST /api/queues/:queueId/serve-next`, `DELETE /api/queues/:queueId/entries/:entryId`, all using `requireOrgOwner` / `requireQueueAdmin`, `parseBody`, and the service layer.
