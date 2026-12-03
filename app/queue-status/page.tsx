@@ -6,6 +6,10 @@ import styles from "../ui/queue-status/queue-status.module.css";
 import { useQueueState } from "../ui/useQueueState";
 import { useSession } from "../ui/SessionProvider";
 import { useLiveRefresh } from "../ui/useLiveRefresh";
+import {
+  QUEUE_STATUS_COPY,
+  queueStatusBadge,
+} from "../ui/queueStatusCopy";
 import { formatTime } from "../lib/format";
 
 export default function QueueStatusPage() {
@@ -35,13 +39,6 @@ export default function QueueStatusPage() {
 
   // Keep the position fresh while the page is open and on tab return.
   useLiveRefresh(refreshQueue);
-
-  const statusClass =
-    state.status === "in-queue" && state.entry.status === "served"
-      ? "badge--success"
-      : state.status === "in-queue" && state.entry.status === "almost_ready"
-        ? "badge--warning"
-        : "badge--neutral";
 
   // Only show the skeleton for the first load; background polls keep the card.
   if (state.status === "loading") {
@@ -150,7 +147,7 @@ export default function QueueStatusPage() {
           className={`card ${styles["queue-status__card--served"]}`}
           role="status"
         >
-          <span className="badge badge--success">Served</span>
+          <span className={queueStatusBadge("served")}>Served</span>
 
           <h2 className={`${styles["queue-status__service"]} ${styles["queue-status__service--context-lg"]}`}>
             {state.serviceName ?? "Your queue"}
@@ -243,28 +240,14 @@ export default function QueueStatusPage() {
 
         <div className={styles["queue-status__status-row"]}>
           <span className={styles["queue-status__status-label"]}>Status</span>
-          <span className={`badge ${statusClass}`}>
-            {entry.status.replace("_", " ")}
+          <span className={queueStatusBadge(entry.status)}>
+            {QUEUE_STATUS_COPY[entry.status].label}
           </span>
         </div>
 
-        {entry.status === "waiting" && (
-          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
-            You are currently waiting in line.
-          </p>
-        )}
-
-        {entry.status === "almost_ready" && (
-          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
-            You are almost next! Please be ready.
-          </p>
-        )}
-
-        {entry.status === "served" && (
-          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
-            You have been served. Thank you!
-          </p>
-        )}
+        <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+          {QUEUE_STATUS_COPY[entry.status].hint}
+        </p>
 
         {error && (
           <p className={styles["queue-status__alert"]} role="alert">

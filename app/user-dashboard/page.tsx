@@ -14,6 +14,10 @@ import {
 } from "@/app/lib/apiMappers";
 import { TYPE_LABELS, formatTime, formatWait } from "@/app/lib/format";
 import type { QueueEntry, QueueStatus, Service } from "@/app/lib/types";
+import {
+  QUEUE_STATUS_COPY,
+  queueStatusBadge,
+} from "@/app/ui/queueStatusCopy";
 import styles from "@/app/ui/user-dashboard/user-dashboard.module.css";
 
 // Routes owned by the Join Queue / Queue Status screens. Change here if they differ.
@@ -21,27 +25,6 @@ const JOIN_QUEUE_PATH = "/join-queue";
 const QUEUE_STATUS_PATH = "/queue-status";
 
 const LATEST_NOTIFICATION_COUNT = 3;
-
-const STATUS_COPY: Record<QueueStatus, { label: string; hint: string }> = {
-  waiting: {
-    label: "Waiting",
-    hint: "You're in line. We'll let you know when you're close.",
-  },
-  almost_ready: {
-    label: "Almost ready",
-    hint: "You're almost up. Head to the service area.",
-  },
-  served: {
-    label: "Served",
-    hint: "You've been served. Thanks for waiting.",
-  },
-};
-
-const STATUS_BADGE: Record<QueueStatus, string> = {
-  waiting: "badge--neutral",
-  almost_ready: "badge--warning",
-  served: "badge--success",
-};
 
 const STATUS_DOT: Record<QueueStatus, string> = {
   waiting: styles["user-dashboard__dot--waiting"],
@@ -290,13 +273,13 @@ export default function UserDashboardPage() {
                   {currentServiceName ?? "Your queue"}
                 </p>
                 <span
-                  className={`badge ${styles["user-dashboard__badge"]} ${STATUS_BADGE[entry.status]}`}
+                  className={`${queueStatusBadge(entry.status)} ${styles["user-dashboard__badge"]}`}
                 >
                   <span
                     className={`${styles["user-dashboard__dot"]} ${STATUS_DOT[entry.status]}`}
                     aria-hidden="true"
                   />
-                  {STATUS_COPY[entry.status].label}
+                  {QUEUE_STATUS_COPY[entry.status].label}
                 </span>
               </div>
 
@@ -332,7 +315,7 @@ export default function UserDashboardPage() {
               <p
                 className={`${styles["user-dashboard__hint"]} ${styles["user-dashboard__hint--context-sm"]}`}
               >
-                {STATUS_COPY[entry.status].hint}
+                {QUEUE_STATUS_COPY[entry.status].hint}
               </p>
               <Link
                 href={QUEUE_STATUS_PATH}

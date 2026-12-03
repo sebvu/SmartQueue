@@ -6,19 +6,11 @@ import { apiRequest } from "@/app/lib/api";
 import { apiErrorMessage } from "@/app/ui/apiError";
 import { toHistoryItem, type ApiHistoryItem } from "@/app/lib/apiMappers";
 import type { HistoryItem } from "@/app/lib/types";
+import {
+  HISTORY_OUTCOME_COPY,
+  historyOutcomeBadge,
+} from "@/app/ui/queueStatusCopy";
 import styles from "@/app/ui/history/history.module.css";
-
-const OUTCOME_LABELS: Record<HistoryItem["outcome"], string> = {
-  served: "Served",
-  left: "Left the queue",
-  removed: "Removed by staff",
-};
-
-const OUTCOME_BADGE: Record<HistoryItem["outcome"], string> = {
-  served: "badge--success",
-  left: "badge--warning",
-  removed: "badge--error",
-};
 
 const OUTCOME_DOT: Record<HistoryItem["outcome"], string> = {
   served: styles["history__dot--served"],
@@ -247,13 +239,13 @@ export default function HistoryPage() {
                     </td>
                     <td className={styles["history__outcome-cell"]}>
                       <span
-                        className={`badge ${styles["history__badge"]} ${OUTCOME_BADGE[item.outcome]}`}
+                        className={`${styles["history__badge"]} ${historyOutcomeBadge(item.outcome)}`}
                       >
                         <span
                           className={`${styles["history__dot"]} ${OUTCOME_DOT[item.outcome]}`}
                           aria-hidden="true"
                         />
-                        {OUTCOME_LABELS[item.outcome]}
+                        {HISTORY_OUTCOME_COPY[item.outcome]}
                       </span>
                     </td>
                   </tr>
