@@ -64,7 +64,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 
 ## E. Admin dashboard
 
-- [ ] Replace the local `User` / `QueueOld` / `queueTest` classes with the shared server types and a typed front-end queue shape.
+- [x] Replace the local `User` / `QueueOld` / `queueTest` classes with the shared server types and a typed front-end queue shape. Done: the page now uses an `AdminQueue` type built from the READ-ONLY shared `Queue` type plus the local waitlist fields (`users`, `currentUser`, `queueLength`), a `QueueUser` alias from `PublicUser`, and a `createAdminQueue` factory instead of the old classes. Queue selection keys on the server-style `queueId` string, and the fetched legacy list is typed as `Queue[]`. The class methods became free handlers that update state instead of mutating objects in place, so add/remove/toggle now re-render. Legacy endpoints and the `q67` id generation are unchanged until the next items.
 - [ ] Load queues from `/api/queues` instead of legacy `../api/getQueues`, and map `queueId`/`queueLength`/`isOpen` correctly.
 - [ ] Remove hard-coded ids: queue ids must come from the server (not `q67${id}`), the org from the owner's organization (not `o0`), and test users from real account ids (not `u67`).
 - [ ] Replace local-only queue creation with `POST /api/queues` plus `orgId`, `name`, `description`, `expectedDurationMinutes`, `priorityLevel`, `maxCapacity`; handle `400`/`403` and refresh.

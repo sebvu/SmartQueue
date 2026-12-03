@@ -4,96 +4,50 @@ import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/app/ui/SessionProvider";
-import type { Queue } from "../lib/server/types";
+import type { PublicUser, Queue } from "../lib/server/types";
 
-class User {
-  id: number;
-  name: string;
-  constructor(id: number, name: string) {
-    this.id = id;
-    this.name = name;
-  }
+// The admin screen layers waitlist data on top of the shared server queue shape
+// until the entries endpoint exists.
+type QueueUser = Pick<PublicUser, "userId" | "name">;
+
+type AdminQueue = Queue & {
+  queueLength: number;
+  users: QueueUser[];
+  currentUser: QueueUser | null;
+};
+
+function createAdminQueue(
+  id: number,
+  name: string,
+  description: string,
+  expectedDurationMinutes: number,
+): AdminQueue {
+  const queueId = `q67${id}`;
+  return {
+    queueId,
+    serviceId: queueId,
+    orgId: "o0",
+    name,
+    description,
+    expectedDurationMinutes,
+    priorityLevel: "LOW",
+    isActive: true,
+    isOpen: true,
+    maxCapacity: 50,
+    createdAt: new Date().toISOString(),
+    queueLength: 0,
+    users: [],
+    currentUser: null,
+  };
 }
-
-class QueueOld {
-  id: number;
-  name: string;
-  currQueueLength: number;
-  open: boolean;
-  users: User[];
-  currentUser: User | null;
-  expectedDuration: number;
-  description: string;
-  constructor(id: number, name: string, description: string, expectedDuration: number) {
-    this.id = id;
-    this.name = name;
-    this.currQueueLength = 0;
-    this.open = true;
-    this.users = [];
-    this.currentUser = null;
-    this.description = description;
-    this.expectedDuration = expectedDuration;
-  }
-
-  async addUser(user: User) {
-    // The session-backed join endpoint resolves the caller from the cookie, so
-    // only the queue id is needed here.
-    const res = await fetch(`api/queues/q67${this.id}/join`, {
-      method: "POST",
-    });
-
-    if (!res.ok) return;
-
-    this.users.push(user);
-    this.currQueueLength = this.currQueueLength + 1;
-  }
-
-  removeUser(user: User) {
-    this.users = this.users.filter((currentUser) => currentUser !== user);
-    this.currQueueLength = this.currQueueLength - 1;
-  }
-
-  async serviceNextUser() {
-    // this.users.pop();
-    // this.currQueueLength = this.users.length;
-
-    const res = await fetch("api/serveUser", {
-      method: "PATCH",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        userId: "u67",
-        queueId: "q671"
-      })
-    })
-  }
-}
-
-interface queueTest {
-    queue_id: number;
-    org_id: number;
-    name: string;
-    description: string;
-    expected_duration_minutes: number;
-    priority_level: string;
-    is_active: boolean;
-    max_capacity: number;
-    is_gated: boolean;
-    waitlist_enabled: boolean;
-    geofence_enabled: boolean;
-    target_latitude: number | null;
-    target_longitude: number | null;
-    allowed_radius_meters: number;
-    created_at: string;
-}
-
 
 type QueueListProps = {
-  queues: QueueOld[];
+  queues: AdminQueue[];
   creatingQueue: boolean;
   queueName: string;
   queueDescription: string;
   expectedDuration: string;
-  onSelectQueue: (id: number | null) => void;
+  onSelectQueue: (id: string | null) => void;
   onCreateQueue: (e: React.FormEvent<HTMLFormElement>) => void;
   onCancelCreate: () => void;
   onStartCreate: () => void;
@@ -194,9 +148,9 @@ function QueueList({
       <ul className={styles["admin-dashboard__queue-list"]}>
         {queues.map((queue) => (
           <li
-            key={queue.id}
+            key={queue.queueId}
             className={`${styles["admin-dashboard__queue-item"]} ${styles["admin-dashboard__queue-item--context-sm"]}`}
-            onClick={() => onSelectQueue(queue.id)}
+            onClick={() => onSelectQueue(queue.queueId)}
           >
             {queue.name}
           </li>
@@ -207,9 +161,9 @@ function QueueList({
 }
 
 type PanelProps = {
-  queues: QueueOld[];
-  onUpdateStatus: (queue: QueueOld) => void;
-  onSelectQueue: (id: number) => void;
+  queues: AdminQueue[];
+  onUpdateStatus: (queue: AdminQueue) => void;
+  onSelectQueue: (id: string) => void;
 };
 
 function Panel({ queues, onUpdateStatus, onSelectQueue }: PanelProps) {
@@ -217,17 +171,17 @@ function Panel({ queues, onUpdateStatus, onSelectQueue }: PanelProps) {
     <section className={styles["admin-dashboard__content"]}>
       <ul className={styles["admin-dashboard__queue-panel"]}>
         {queues.map((queue) => (
-          <li key={queue.id} className={`card ${styles["admin-dashboard__panel-item"]}`}>
+          <li key={queue.queueId} className={`card ${styles["admin-dashboard__panel-item"]}`}>
             <div className={`${styles["admin-dashboard__panel-info"]} ${styles["admin-dashboard__panel-info--context-sm"]}`}>
               <p>{"Name: " + queue.name}</p>
-              <p>{"ID: " + queue.id}</p>
-              <p>{"Status: " + (queue.open ? "Open" : "Closed")}</p>
-              <p>{queue.expectedDuration + " minute wait"}</p>
+              <p>{"ID: " + queue.queueId}</p>
+              <p>{"Status: " + (queue.isOpen ? "Open" : "Closed")}</p>
+              <p>{queue.expectedDurationMinutes + " minute wait"}</p>
             </div>
 
             <div className={styles["admin-dashboard__panel-buttons"]}>
               <button className="button button--secondary" onClick={() => onUpdateStatus(queue)}>Open/Close</button>
-              <button className="button button--secondary" onClick={() => onSelectQueue(queue.id)}>Manage Queue</button>
+              <button className="button button--secondary" onClick={() => onSelectQueue(queue.queueId)}>Manage Queue</button>
             </div>
           </li>
         ))}
@@ -237,37 +191,46 @@ function Panel({ queues, onUpdateStatus, onSelectQueue }: PanelProps) {
 }
 
 type ManageQueueProps = {
-  queue: QueueOld | undefined;
+  queue: AdminQueue | undefined;
   currentUserName: string;
+  onServiceNext: () => void;
+  onAddUser: () => void;
+  onRemoveUser: (user: QueueUser) => void;
 };
 
-function ManageQueue({ queue, currentUserName }: ManageQueueProps) {
+function ManageQueue({
+  queue,
+  currentUserName,
+  onServiceNext,
+  onAddUser,
+  onRemoveUser,
+}: ManageQueueProps) {
   return (
     <section className={styles["admin-dashboard__content"]}>
       <div className={`${styles["admin-dashboard__manage-title"]} ${styles["admin-dashboard__manage-title--context-xl"]}`}>
         <span>{queue?.name}</span>
-        <span>{"ID: " + queue?.id}</span>
+        <span>{"ID: " + queue?.queueId}</span>
       </div>
       <div className={`${styles["admin-dashboard__description"]} ${styles["admin-dashboard__description--context-md"]}`}>Description: {queue?.description}</div>
       <div className={styles["admin-dashboard__divider"]}></div>
       <div className={`${styles["admin-dashboard__status-info"]} ${styles["admin-dashboard__status-info--context-sm"]}`}>
-        <p>{queue?.open ? "Open" : "Closed"}</p>
-        <p>{queue?.currQueueLength + " in Line"}</p>
-        <p>{queue?.expectedDuration + " minute wait"}</p>
-        <p>{"Current User: " + (queue?.currentUser ? queue?.currentUser : "None")}</p>
+        <p>{queue?.isOpen ? "Open" : "Closed"}</p>
+        <p>{queue?.queueLength + " in Line"}</p>
+        <p>{queue?.expectedDurationMinutes + " minute wait"}</p>
+        <p>{"Current User: " + (queue?.currentUser?.name ?? "None")}</p>
       </div>
       <div className={styles["admin-dashboard__actions"]}>
-        <button className="button button--primary" onClick={queue?.serviceNextUser}>Service Next User</button>
-        <button className="button button--secondary" onClick={() => queue?.addUser(new User(Date.now(), currentUserName || "TestUser"))}>Add TestUser</button>
+        <button className="button button--primary" onClick={onServiceNext}>Service Next User</button>
+        <button className="button button--secondary" onClick={onAddUser}>{`Add ${currentUserName || "TestUser"}`}</button>
       </div>
       <ul className={styles["admin-dashboard__users-list"]}>
         {queue?.users.map((user) => (
           <li
-            key={user.id}
+            key={user.userId}
             className={`${styles["admin-dashboard__user"]} ${styles["admin-dashboard__user--context-sm"]}`}
           >
             {user.name}
-            <button className="button button--danger" onClick={() => queue.removeUser(user)}>Remove</button>
+            <button className="button button--danger" onClick={() => onRemoveUser(user)}>Remove</button>
           </li>
         ))}
       </ul>
@@ -326,14 +289,14 @@ function NoAdminAccess({ signedIn }: NoAdminAccessProps) {
 export default function Page() {
   const { user, role, loading } = useSession();
   const isAdmin = role === "ADMIN";
-  const [queues, setQueues] = useState<QueueOld[]>([]);
-  const [selectedQueueId, setSelectedQueueId] = useState<number | null>(null);
+  const [queues, setQueues] = useState<AdminQueue[]>([]);
+  const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
   const [expectedDuration, setExpectedDuration] = useState("");
   const [creatingQueue, setCreatingQueue] = useState(false);
   const [queueName, setQueueName] = useState("");
   const [queueDescription, setQueueDescription] = useState("");
-  const [testQueues, setTestQueues] = useState<queueTest[]>([]);
-  const selectedQueue = queues.find((queue) => queue.id === selectedQueueId);
+  const [testQueues, setTestQueues] = useState<Queue[]>([]);
+  const selectedQueue = queues.find((queue) => queue.queueId === selectedQueueId);
 
   const currQueueId = useRef(1);
 
@@ -345,7 +308,7 @@ export default function Page() {
     const fetchQueues = async () => {
       const queueRes = await fetch("../api/getQueues");
 
-      const data: queueTest[] = await queueRes.json();
+      const data: Queue[] = await queueRes.json();
       setTestQueues(data);
     };
 
@@ -377,24 +340,24 @@ export default function Page() {
   async function createQueue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const newQueue = new QueueOld(
+    const newQueue = createAdminQueue(
       currQueueId.current,
       queueName,
       queueDescription,
       Number(expectedDuration),
     );
 
-    const res = await fetch("../api/addQueue", {
+    await fetch("../api/addQueue", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
-        queueId: `q67${currQueueId.current}`,
-        orgId: "o0",
-        name: queueName,
-        description: queueDescription,
-        expectedDuration: Number(expectedDuration),
-        priorityLevel: "LOW",
-        maxCapacity: 50
+        queueId: newQueue.queueId,
+        orgId: newQueue.orgId,
+        name: newQueue.name,
+        description: newQueue.description,
+        expectedDuration: newQueue.expectedDurationMinutes,
+        priorityLevel: newQueue.priorityLevel,
+        maxCapacity: newQueue.maxCapacity
       })
     });
 
@@ -411,22 +374,87 @@ export default function Page() {
     setCreatingQueue(false);
   }
 
-  function deleteQueue(id: number) {
-    setQueues((currentQueues) => currentQueues.filter((queue) => queue.id !== id))
+  function deleteQueue(id: string) {
+    setQueues((currentQueues) => currentQueues.filter((queue) => queue.queueId !== id))
   }
 
-  async function updateQueueStatus(queue: QueueOld) {
-    queue.open = (queue.open ? false : true);
-    const res = await fetch("api/editQueue", {
+  async function updateQueueStatus(queue: AdminQueue) {
+    const isOpen = !queue.isOpen;
+    await fetch("api/editQueue", {
       method: "PATCH",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
-        queueId: `q67${queue.id}`,
-        isOpen: queue.open,
+        queueId: queue.queueId,
+        isOpen,
       })
     })
+    setQueues((currentQueues) =>
+      currentQueues.map((currentQueue) =>
+        currentQueue.queueId === queue.queueId
+          ? { ...currentQueue, isOpen }
+          : currentQueue,
+      ),
+    );
   }
 
+  async function addUser(queue: AdminQueue | undefined) {
+    if (!queue) return;
+
+    // The session-backed join endpoint resolves the caller from the cookie, so
+    // only the queue id is needed here.
+    const res = await fetch(`api/queues/${queue.queueId}/join`, {
+      method: "POST",
+    });
+
+    if (!res.ok) return;
+
+    const nextUser: QueueUser = {
+      userId: user?.userId ?? `u67${Date.now()}`,
+      name: user?.name ?? "TestUser",
+    };
+    setQueues((currentQueues) =>
+      currentQueues.map((currentQueue) =>
+        currentQueue.queueId === queue.queueId
+          ? {
+              ...currentQueue,
+              users: [...currentQueue.users, nextUser],
+              queueLength: currentQueue.queueLength + 1,
+            }
+          : currentQueue,
+      ),
+    );
+  }
+
+  function removeUser(queue: AdminQueue | undefined, removedUser: QueueUser) {
+    if (!queue) return;
+
+    setQueues((currentQueues) =>
+      currentQueues.map((currentQueue) =>
+        currentQueue.queueId === queue.queueId
+          ? {
+              ...currentQueue,
+              users: currentQueue.users.filter(
+                (currentUser) => currentUser.userId !== removedUser.userId,
+              ),
+              queueLength: Math.max(0, currentQueue.queueLength - 1),
+            }
+          : currentQueue,
+      ),
+    );
+  }
+
+  async function serviceNextUser(queue: AdminQueue | undefined) {
+    if (!queue) return;
+
+    await fetch("api/serveUser", {
+      method: "PATCH",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        userId: "u67",
+        queueId: queue.queueId,
+      }),
+    });
+  }
 
   return (
     // must always return a root!
@@ -446,7 +474,13 @@ export default function Page() {
         onDurationChange={setExpectedDuration}
       />
       {selectedQueue ? (
-        <ManageQueue queue={selectedQueue} currentUserName={user?.name ?? ""} />
+        <ManageQueue
+          queue={selectedQueue}
+          currentUserName={user?.name ?? ""}
+          onServiceNext={() => serviceNextUser(selectedQueue)}
+          onAddUser={() => addUser(selectedQueue)}
+          onRemoveUser={(removedUser) => removeUser(selectedQueue, removedUser)}
+        />
       ) : (
         <Panel
           queues={queues}
