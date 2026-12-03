@@ -32,7 +32,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 - [x] Decide the root route: either make `/` redirect to `/home` or turn it into the real landing page; remove the "empty page on purpose" copy. Decision: `/` server-redirects to `/home`, and `/home` is now the public landing route. The placeholder copy in `app/page.tsx` is gone; its `page.module.css` remains unused but harmless.
 - [x] Make the `/home` "Sign Up" button a real link/action: `/registration` when signed out, `/user-dashboard` when signed in. The CTA is now a `next/link` whose target and label follow `useSession().user`; the signed-in state reads "Open dashboard".
 - [x] Point successful login and registration at `/user-dashboard`, not the `/home` placeholder. Both forms now `router.push("/user-dashboard")` after `refresh()`; the `/home` link stays only as the public landing route.
-- [ ] Show a "already signed in" shortcut on `/registration` rather than rendering the forms again.
+- [x] Show a "already signed in" shortcut on `/registration` rather than rendering the forms again. `/registration` now renders a signed-in card with the account name and a "Continue to dashboard" action (plus a log-out-and-switch-account action); `AppShell` keeps that route mounted instead of redirecting authenticated visitors away.
 - [ ] Keep validation behavior unchanged, but verify the server's field-error mapping still renders after the session redirect guard lands.
 - [ ] Ensure `/registration` clears stale mode/error state when switching login/register after a failed submit.
 

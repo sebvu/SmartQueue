@@ -56,10 +56,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, loading } = useSession();
   const isPublic = PUBLIC_ROUTES.includes(pathname);
+  // Registration renders its own "already signed in" shortcut instead of
+  // redirecting, so it stays mounted once the session resolves.
+  const isRegistration = pathname === "/registration";
   const [sidebarOpen, setSidebarOpen] = useState(readSidebarPreference);
   // Keep the skeleton up while the session resolves and while a visitor is
   // being redirected, so public and protected content never flashes.
-  const isGuarding = loading || (isPublic ? Boolean(user) : !user);
+  const isGuarding =
+    loading || (isPublic ? !isRegistration && Boolean(user) : !user);
 
   useEffect(() => {
     try {
@@ -73,10 +77,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
     if (loading) return;
     if (!isPublic && !user) {
       router.replace("/registration");
-    } else if (isPublic && user) {
+    } else if (isPublic && user && !isRegistration) {
       router.replace(AUTHENTICATED_HOME);
     }
-  }, [isPublic, loading, user, router]);
+  }, [isPublic, isRegistration, loading, user, router]);
 
   if (isGuarding) {
     return <SessionGuard />;

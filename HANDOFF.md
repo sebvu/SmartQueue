@@ -2,22 +2,23 @@
 
 ## Progress
 
-- Successful login (`app/ui/registration/login.tsx`) and registration (`app/ui/registration/register.tsx`) now navigate to `/user-dashboard` instead of the `/home` landing page.
-- Both handlers still `await refresh()` before navigating, so the session boundary remounts queue/notification stores for the new account.
-- `/home` remains the public landing route and the destination of the `/` redirect; only the post-auth redirect changed.
+- `/registration` now renders an "already signed in" card for authenticated visitors instead of the login/register forms.
+- The card shows the signed-in name and email, a primary "Continue to dashboard" link, and a "Log out and use another account" action that clears the session in place.
+- `AppShell` no longer treats `/registration` as a guarded/redirecting public route for authenticated users; the page stays mounted and shows the shortcut. `/home` and other public routes still redirect authenticated users to `/user-dashboard`.
+- Added BEM styles for the signed-in copy in `registration.module.css`, using existing tokens and context sizing.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/ui/registration/login.tsx app/ui/registration/register.tsx` passes.
-- Touched files: `app/ui/registration/login.tsx`, `app/ui/registration/register.tsx`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- `npx eslint app/registration/page.tsx app/ui/AppShell.tsx` passes.
+- Touched files: `app/registration/page.tsx`, `app/ui/AppShell.tsx`, `app/ui/registration/registration.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
 - No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Blockers and READ-ONLY notes
 
 - None for this item.
-- The `/registration` inverse guard still redirects authenticated users to `/user-dashboard`, so the in-form push and the guard agree on the destination. The next item should make that guard visible to the user instead of racing it.
+- `/registration` is an intentional exception to the inverse guard: authenticated users are no longer auto-redirected from it, because the shortcut now makes the signed-in state visible and gives an explicit way to continue or switch accounts.
 
 ## Exact next item
 
-- [ ] Show a "already signed in" shortcut on `/registration` rather than rendering the forms again.
+- [ ] Keep validation behavior unchanged, but verify the server's field-error mapping still renders after the session redirect guard lands.
