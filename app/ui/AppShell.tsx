@@ -28,7 +28,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <div className={styles["app-shell__header"]}>
         <UserHeader />
       </div>
-      <main className={styles["app-shell__main"]}>{children}</main>
+      <div className={styles["app-shell__main"]}>{children}</div>
     </div>
   );
 }
