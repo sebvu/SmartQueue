@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQueue } from "../lib/QueueContext";
+import Link from "next/link";
+import { useQueueState } from "../ui/useQueueState";
 import { apiGet } from "../lib/api";
 import { toService, type ApiQueueListItem } from "../lib/apiMappers";
 import type { Service } from "../lib/types";
@@ -17,7 +18,9 @@ export default function JoinQueuePage() {
   const [joining, setJoining] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const { queueEntry, error, joinQueue, leaveQueue } = useQueue();
+  const { state: queueState, error: queueError, joinQueue, leaveQueue } =
+    useQueueState();
+  const inQueue = queueState.status === "in-queue";
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +54,7 @@ export default function JoinQueuePage() {
   );
 
   async function handleJoin() {
-    if (!selectedService || !selectedService.isOpen || queueEntry || joining) {
+    if (!selectedService || !selectedService.isOpen || inQueue || joining) {
       return;
     }
 
@@ -119,7 +122,7 @@ export default function JoinQueuePage() {
                   onChange={(event) =>
                     setSelectedServiceId(event.target.value)
                   }
-                  disabled={!!queueEntry}
+                  disabled={inQueue}
                 >
                   <option value="">Select a service</option>
 
@@ -163,7 +166,7 @@ export default function JoinQueuePage() {
                 onClick={handleJoin}
                 disabled={
                   !selectedService.isOpen ||
-                  !!queueEntry ||
+                  inQueue ||
                   joining ||
                   loadingServices
                 }
@@ -174,19 +177,37 @@ export default function JoinQueuePage() {
           </div>
         )}
 
-        {error && (
+        {queueState.status === "signed-out" && (
+          <div className={styles["join-queue__notice"]}>
+            <p className={styles["join-queue__detail-text"]}>
+              You are signed out.
+            </p>
+            <p className={styles["join-queue__detail-text"]}>
+              Sign in to join a queue.
+            </p>
+
+            <div className={styles["join-queue__actions"]}>
+              <Link className="button button--secondary" href="/registration">
+                Sign in
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {queueError && queueState.status !== "signed-out" && (
           <p
             className={`${styles["join-queue__alert"]} ${styles["join-queue__alert--context-sm"]}`}
             role="alert"
           >
-            {error}
+            {queueError}
           </p>
         )}
 
-        {queueEntry && (
+        {queueState.status === "in-queue" && (
           <div className={styles["join-queue__notice"]}>
             <p className={styles["join-queue__detail-text"]}>
-              You are currently in a queue.
+              You are currently in the{" "}
+              {queueState.serviceName ?? "selected"} queue.
             </p>
             <p className={styles["join-queue__detail-text"]}>
               Please leave your current queue before joining another.

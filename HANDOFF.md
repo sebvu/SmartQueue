@@ -2,26 +2,26 @@
 
 ## Progress
 
-- Closed the polling/visibility-refresh item in section C.
-- Added `app/ui/useLiveRefresh.ts`, a shared client hook that refreshes on a 20s interval, on `visibilitychange` when the tab becomes visible, and on window focus.
-- The hook skips hidden tabs, coalesces the focus/visibility pair (4s minimum gap), and skips overlapping runs, so background tabs stay quiet and slow requests cannot stack.
-- `NotificationProvider` now polls `/api/me/notifications` only while a signed-in session exists. Background loads keep the current list and status instead of flashing the skeleton; the first load still shows the normal loading state.
-- `/queue-status` calls the same hook with `refreshQueue`, so position and "almost ready" changes arrive without a manual click. The page only renders the full skeleton on the first load and shows a `role="status"` "Refreshing queue status..." line during background refreshes.
-- Notifications continue to be loaded through the existing provider; no new endpoints or backend changes were needed.
+- Closed the 401 vs. "not in any queue" item in section C.
+- `app/lib/QueueContext.tsx` is READ-ONLY, so the queue store was left untouched. A new `app/ui/useQueueState.ts` hook combines it with `useSession()` and derives an explicit `loading | signed-out | not-in-queue | error | in-queue` state.
+- The signed-in session always wins over a stale queue error, so an expired cookie no longer renders as a broken queue. The global 401 interceptor in `SessionProvider` clears the session, which moves the derived state to `signed-out`.
+- `in-queue` carries the entry and resolved service name, so consumers no longer need to re-check `queueEntry` separately.
+- `/queue-status` now has distinct loading, signed-out (with sign-in link), load-error (with retry), real not-in-queue (with join link), and in-queue cards. A background refresh keeps the current card and shows "Refreshing...".
+- `/join-queue` disables the select/join action from the derived `in-queue` state, names the current queue in the notice, shows a sign-in notice when signed out, and keeps join/leave action errors visible.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
 - `npx eslint` passes on all touched files.
-- Touched files: `app/ui/useLiveRefresh.ts` (new), `app/ui/NotificationProvider.tsx`, `app/queue-status/page.tsx`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
-- No READ-ONLY, backend, schema, or `agent.sh` changes. `app/lib/QueueContext.tsx` remains untouched; polling is attached at its consumer because `app/lib/**` is READ-ONLY.
+- Touched files: `app/ui/useQueueState.ts` (new), `app/queue-status/page.tsx`, `app/join-queue/page.tsx`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Blockers and READ-ONLY notes
 
-- None for this item.
-- Still pending from section A: `/api/auth/me` only returns the account role, so per-queue owner/admin detection needs the READ-ONLY backend change tracked there.
-- Next item also depends on the READ-ONLY `QueueContext`: the 401/signed-out state has to be derived at the consumer or via a wrapper unless `app/lib/**` is opened up.
+- `app/lib/QueueContext.tsx` remains READ-ONLY. Its `error` is still a single untagged string and it has no request-status field; classification lives entirely in the consumer hook. If `app/lib/**` is ever opened, moving the status into the context would be cleaner.
+- Per-queue owner/admin detection still depends on the pending READ-ONLY `/api/auth/me` change from section A.
+- The `SERVING`/completed transition is still unresolved: `/api/me/entries` excludes `COMPLETED`, so a served entry drops to `not-in-queue` on the next poll.
 
 ## Exact next item
 
-- [ ] Rework `QueueContext` so `401` and "not in any queue" are different states; the current single `error` string cannot tell them apart.
+- [ ] Re-fetch the entry after `joinQueue`/`leaveQueue` and after `serve-next` notifications, rather than trusting only the mutation response.

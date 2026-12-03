@@ -1,31 +1,26 @@
 "use client";
 
+import Link from "next/link";
 import styles from "../ui/queue-status/queue-status.module.css";
-import { useQueue } from "../lib/QueueContext";
+import { useQueueState } from "../ui/useQueueState";
 import { useLiveRefresh } from "../ui/useLiveRefresh";
 
 export default function QueueStatusPage() {
-  const {
-    queueEntry,
-    serviceName,
-    error,
-    loading,
-    leaveQueue,
-    refreshQueue,
-  } = useQueue();
+  const { state, error, refreshing, leaveQueue, refreshQueue } =
+    useQueueState();
 
   // Keep the position fresh while the page is open and on tab return.
   useLiveRefresh(refreshQueue);
 
   const statusClass =
-    queueEntry?.status === "served"
+    state.status === "in-queue" && state.entry.status === "served"
       ? "badge--success"
-      : queueEntry?.status === "almost_ready"
+      : state.status === "in-queue" && state.entry.status === "almost_ready"
         ? "badge--warning"
         : "badge--neutral";
 
   // Only show the skeleton for the first load; background polls keep the card.
-  if (loading && !queueEntry) {
+  if (state.status === "loading") {
     return (
       <main className={`page ${styles["queue-status"]}`}>
         <header className="page__header">
@@ -42,7 +37,63 @@ export default function QueueStatusPage() {
     );
   }
 
-  if (!queueEntry) {
+  if (state.status === "signed-out") {
+    return (
+      <main className={`page ${styles["queue-status"]}`}>
+        <header className="page__header">
+          <h1 className={`page__title ${styles["queue-status__title"]} ${styles["queue-status__title--context-xl"]}`}>
+            Queue Status
+          </h1>
+        </header>
+
+        <section className="card">
+          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+            You are signed out, so there is no queue to show.
+          </p>
+
+          <div className={styles["queue-status__actions"]}>
+            <Link className="button button--primary" href="/registration">
+              Sign in
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <main className={`page ${styles["queue-status"]}`}>
+        <header className="page__header">
+          <h1 className={`page__title ${styles["queue-status__title"]} ${styles["queue-status__title--context-xl"]}`}>
+            Queue Status
+          </h1>
+        </header>
+
+        <section className="card">
+          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+            Your queue status could not be loaded.
+          </p>
+
+          <p className={styles["queue-status__alert"]} role="alert">
+            {state.message}
+          </p>
+
+          <div className={styles["queue-status__actions"]}>
+            <button
+              className="button button--primary"
+              onClick={refreshQueue}
+              disabled={refreshing}
+            >
+              Try again
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (state.status === "not-in-queue") {
     return (
       <main className={`page ${styles["queue-status"]}`}>
         <header className="page__header">
@@ -56,25 +107,24 @@ export default function QueueStatusPage() {
             You are not currently in a queue.
           </p>
 
-          {error && (
-            <p className={styles["queue-status__alert"]} role="alert">
-              {error}
-            </p>
-          )}
-
           <div className={styles["queue-status__actions"]}>
             <button
               className="button button--primary"
               onClick={refreshQueue}
-              disabled={loading}
+              disabled={refreshing}
             >
               Refresh Queue Status
             </button>
+            <Link className="button button--secondary" href="/join-queue">
+              Join a queue
+            </Link>
           </div>
         </section>
       </main>
     );
   }
+
+  const { entry, serviceName } = state;
 
   return (
     <main className={`page ${styles["queue-status"]}`}>
@@ -92,15 +142,13 @@ export default function QueueStatusPage() {
         <dl className={styles["queue-status__stats"]}>
           <div className={styles["queue-status__stat"]}>
             <dt className={styles["queue-status__stat-label"]}>Current position</dt>
-            <dd className={styles["queue-status__stat-value"]}>
-              {queueEntry.position}
-            </dd>
+            <dd className={styles["queue-status__stat-value"]}>{entry.position}</dd>
           </div>
 
           <div className={styles["queue-status__stat"]}>
             <dt className={styles["queue-status__stat-label"]}>Estimated wait</dt>
             <dd className={styles["queue-status__stat-value"]}>
-              {queueEntry.estimatedWaitMinutes} minutes
+              {entry.estimatedWaitMinutes} minutes
             </dd>
           </div>
         </dl>
@@ -108,23 +156,23 @@ export default function QueueStatusPage() {
         <div className={styles["queue-status__status-row"]}>
           <span className={styles["queue-status__status-label"]}>Status</span>
           <span className={`badge ${statusClass}`}>
-            {queueEntry.status.replace("_", " ")}
+            {entry.status.replace("_", " ")}
           </span>
         </div>
 
-        {queueEntry.status === "waiting" && (
+        {entry.status === "waiting" && (
           <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
             You are currently waiting in line.
           </p>
         )}
 
-        {queueEntry.status === "almost_ready" && (
+        {entry.status === "almost_ready" && (
           <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
             You are almost next! Please be ready.
           </p>
         )}
 
-        {queueEntry.status === "served" && (
+        {entry.status === "served" && (
           <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
             You have been served. Thank you!
           </p>
@@ -136,7 +184,7 @@ export default function QueueStatusPage() {
           </p>
         )}
 
-        {loading && (
+        {refreshing && (
           <p
             className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}
             role="status"
@@ -149,12 +197,12 @@ export default function QueueStatusPage() {
           <button
             className="button button--primary"
             onClick={refreshQueue}
-            disabled={loading}
+            disabled={refreshing}
           >
-            {loading ? "Refreshing..." : "Refresh Queue Status"}
+            {refreshing ? "Refreshing..." : "Refresh Queue Status"}
           </button>
 
-          {queueEntry.status !== "served" && (
+          {entry.status !== "served" && (
             <button className="button button--secondary" onClick={leaveQueue}>
               Leave Queue
             </button>
