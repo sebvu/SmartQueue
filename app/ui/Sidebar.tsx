@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "./SessionProvider";
 import styles from "./sidebar/sidebar.module.css";
 
 type NavItem = {
@@ -150,6 +151,16 @@ type SidebarProps = {
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
+  const { user, role } = useSession();
+
+  // Account and admin navigation only make sense once a session exists.
+  // The account-level ADMIN role is the only admin signal /api/auth/me exposes;
+  // per-queue owner/admin access is not distinguishable here yet.
+  const visibleGroups = GROUPS.filter((group) => {
+    if (group.heading === "Admin") return role === "ADMIN";
+    if (group.heading === "Account") return Boolean(user);
+    return true;
+  });
 
   return (
     <aside id="app-sidebar" className={styles.sidebar} inert={!open}>
@@ -178,7 +189,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         </button>
       </div>
       <nav className={styles.sidebar__nav} aria-label="Primary">
-        {GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <div className={styles.sidebar__group} key={group.heading}>
             <p className={styles.sidebar__heading}>{group.heading}</p>
             <ul className={styles.sidebar__list}>

@@ -7,6 +7,7 @@ import "./ui/style.css";
 import { NotificationProvider } from "./lib/NotificationContext";
 import { QueueProvider } from "./lib/QueueContext";
 import AppShell from "./ui/AppShell";
+import { SessionProvider } from "./ui/SessionProvider";
 import Toast from "./ui/Toast";
 
 const inter = Inter({
@@ -34,12 +35,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body data-new-gr-c-s-check-loaded="8.937.0" data-gr-ext-installed="">
-        <NotificationProvider>
-          <QueueProvider>
-            <AppShell>{children}</AppShell>
-          </QueueProvider>
-          <Toast />
-        </NotificationProvider>
+        <SessionProvider>
+          <NotificationProvider>
+            <QueueProvider>
+              <AppShell>{children}</AppShell>
+            </QueueProvider>
+            <Toast />
+          </NotificationProvider>
+        </SessionProvider>
       </body>
     </html>
   );

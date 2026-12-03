@@ -1,4 +1,4 @@
-- [ ] Sidebar admin link is shown to everyone; role-based visibility needs a product decision and auth-aware logic.
+- [x] Sidebar admin link is shown to everyone; role-based visibility needs a product decision and auth-aware logic. Resolved by the new session provider and role-based Sidebar filtering (see A).
 
 # SmartQueue logic backlog
 
@@ -14,15 +14,15 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 
 ## A. Session and auth foundation
 
-- [ ] Add a client session store/provider (new file, e.g. `app/ui/SessionProvider.tsx`) that calls `GET /api/auth/me`, exposes `{ user, role, loading, refresh, logout }`, and never stores the session token in JS.
-- [ ] Wrap the providers in `layout.tsx` with the session provider, preserving the current provider order and the `AppShell`/`Toast` placement.
+- [x] Add a client session store/provider (new file, e.g. `app/ui/SessionProvider.tsx`) that calls `GET /api/auth/me`, exposes `{ user, role, loading, refresh, logout }`, and never stores the session token in JS.
+- [x] Wrap the providers in `layout.tsx` with the session provider, preserving the current provider order and the `AppShell`/`Toast` placement.
 - [ ] Add a route guard in `AppShell`: public routes stay `/` and `/registration`; every other route redirects unauthenticated users to `/registration` and waits (skeleton/loading) instead of flashing content.
 - [ ] Add the inverse guard on `/registration` and the public landing: authenticated users go to `/user-dashboard` (or the decided landing target).
 - [ ] Add logout UI (header account menu or Profile) that calls `POST /api/auth/logout`, clears session/queue/notification state, and redirects to `/registration`.
 - [ ] Treat any `401` during normal fetches as an expired session: clear client state and redirect once, instead of leaving stale "not in a queue" screens.
 - [ ] Refresh session, queue, and notification state after login/register/logout so data never carries over between accounts.
 - [ ] Show the signed-in name and role in `UserHeader`; add an account menu with Profile, Settings, and Log out.
-- [ ] Decide admin visibility: show the Sidebar Admin group only for `role === "ADMIN"` or users owning/administering at least one queue. Hide the rest of Account/Admin when signed out. **(This resolves the first item.)**
+- [x] Decide admin visibility: show the Sidebar Admin group only for `role === "ADMIN"` or users owning/administering at least one queue. Hide the rest of Account/Admin when signed out. **(This resolves the first item.)** Note: `/api/auth/me` only returns the account role, so per-queue owner/admin users currently need `role === "ADMIN"`; expanding `/api/auth/me` is tracked in item A (backend, READ-ONLY).
 - [ ] Gate `/admin-dashboard` client-side to admins; show a clear "no admin access" state for ordinary users instead of a broken queue list.
 - [ ] Keep the public shell free of account/admin nav until a session exists.
 - [ ] Persist the sidebar open/closed preference (the current state resets on every reload).
