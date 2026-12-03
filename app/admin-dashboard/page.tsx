@@ -341,8 +341,8 @@ function QueueList({
           className={`${styles["admin-dashboard__list-message"]} ${styles["admin-dashboard__list-message--context-sm"]}`}
         >
           {hasOrganization
-            ? "No active queues yet. Create one to get started."
-            : "No organization or active queue yet. Create an organization, then add a queue."}
+            ? "No manageable queues yet. Create one to get started."
+            : "No organization or manageable queue yet. Create an organization, then add a queue."}
         </p>
       ) : (
         <ul className={styles["admin-dashboard__queue-list"]}>
@@ -377,6 +377,7 @@ type PanelProps = {
   onRequestDelete: (id: string) => void;
   onCancelDelete: () => void;
   onDeleteQueue: (queue: AdminQueue) => void;
+  onStartCreate: () => void;
 };
 
 function Panel({
@@ -395,6 +396,7 @@ function Panel({
   onRequestDelete,
   onCancelDelete,
   onDeleteQueue,
+  onStartCreate,
 }: PanelProps) {
   return (
     <section className={styles["admin-dashboard__content"]}>
@@ -436,17 +438,20 @@ function Panel({
         hasOrganization ? (
           <section className={`empty-state ${styles["admin-dashboard__empty"]}`} role="status" aria-live="polite">
             <h2 className={`${styles["admin-dashboard__empty-title"]} ${styles["admin-dashboard__empty-title--context-lg"]}`}>
-              No active queues
+              No manageable queues
             </h2>
             <p className={`${styles["admin-dashboard__empty-text"]} ${styles["admin-dashboard__empty-text--context-sm"]}`}>
               Deactivated queues stop accepting visitors and are hidden from this list. Create a new queue to keep
               managing a line.
             </p>
+            <button type="button" className="button button--primary" onClick={onStartCreate}>
+              Create a queue
+            </button>
           </section>
         ) : (
           <section className={`empty-state ${styles["admin-dashboard__empty"]}`} role="status" aria-live="polite">
             <h2 className={`${styles["admin-dashboard__empty-title"]} ${styles["admin-dashboard__empty-title--context-lg"]}`}>
-              No organization yet
+              No manageable queues yet
             </h2>
             <p className={`${styles["admin-dashboard__empty-text"]} ${styles["admin-dashboard__empty-text--context-sm"]}`}>
               Every queue belongs to an organization, and none is linked to this account yet. To get started:
@@ -460,6 +465,9 @@ function Panel({
               Already administer an organization? It may simply have no active queues, so create one from the queue
               list.
             </p>
+            <button type="button" className="button button--primary" onClick={onStartCreate}>
+              Start creating a queue
+            </button>
           </section>
         )
       ) : (
@@ -1597,6 +1605,10 @@ export default function Page() {
           onRequestDelete={requestDeleteQueue}
           onCancelDelete={cancelDeleteQueue}
           onDeleteQueue={deleteQueue}
+          onStartCreate={() => {
+            setCreatingQueue(true);
+            setCreateError(null);
+          }}
         />
       )}
     </main>
