@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNotifications } from "@/app/lib/NotificationContext";
 import { mockQueueEntry, mockServices } from "@/app/lib/mockData";
-import { apiGet } from "@/app/lib/api";
+import { apiRequest } from "@/app/lib/api";
 import {
   toCurrentEntry,
   toService,
@@ -50,56 +50,96 @@ const STATUS_DOT: Record<QueueStatus, string> = {
 
 // The signed-in user's current queue and the open queue list, from the API.
 // Sample data is only used as an explicit offline/demo fallback when a request fails.
+type DashboardStatus = "loading" | "ready" | "signed-out" | "error";
+
 type DashboardData = {
   entry: QueueEntry | null;
   // The queue summary embedded in the entry. It still names a deactivated queue
   // that `/api/queues` hides, so keep it as a fallback behind the queue list.
   entryQueueName: string | null;
   services: Service[];
-  loading: boolean;
+  status: DashboardStatus;
+  errorMessage: string | null;
   usingDemoData: boolean;
 };
+
+type DashboardState = DashboardData & { retry: () => void };
 
 const INITIAL_DATA: DashboardData = {
   entry: null,
   entryQueueName: null,
   services: [],
-  loading: true,
+  status: "loading",
+  errorMessage: null,
   usingDemoData: false,
 };
 
-function useDashboardData(): DashboardData {
+function useDashboardData(): DashboardState {
   const [data, setData] = useState<DashboardData>(INITIAL_DATA);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const retry = useCallback(() => {
+    setReloadKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      const [entries, queues] = await Promise.all([
-        apiGet<ApiMyEntry[]>("/api/me/entries"),
-        apiGet<ApiQueueListItem[]>("/api/queues"),
+      setData((previous) => ({
+        ...previous,
+        status: "loading",
+        errorMessage: null,
+        usingDemoData: false,
+      }));
+
+      const [entriesResult, queuesResult] = await Promise.all([
+        apiRequest<ApiMyEntry[]>("/api/me/entries", "GET"),
+        apiRequest<ApiQueueListItem[]>("/api/queues", "GET"),
       ]);
 
       if (cancelled) return;
 
-      if (!entries || !queues) {
+      // A 401 means the cookie expired; the interceptor will also redirect.
+      // Keep this state separate so the dashboard never shows a false
+      // "not in a queue" screen for a signed-out visitor.
+      if (entriesResult.status === 401 || queuesResult.status === 401) {
+        setData({
+          entry: null,
+          entryQueueName: null,
+          services: [],
+          status: "signed-out",
+          errorMessage: null,
+          usingDemoData: false,
+        });
+        return;
+      }
+
+      if (!entriesResult.ok || !queuesResult.ok) {
         setData({
           entry: mockQueueEntry,
           entryQueueName: null,
           services: mockServices,
-          loading: false,
+          status: "error",
+          errorMessage:
+            entriesResult.message ??
+            queuesResult.message ??
+            "Could not load your dashboard. Please try again.",
           usingDemoData: true,
         });
         return;
       }
 
+      const entries = entriesResult.data ?? [];
+      const queues = queuesResult.data ?? [];
       const current = entries.length > 0 ? toCurrentEntry(entries[0]) : null;
 
       setData({
         entry: current?.entry ?? null,
         entryQueueName: entries[0]?.queue?.name ?? null,
         services: queues.map(toService),
-        loading: false,
+        status: "ready",
+        errorMessage: null,
         usingDemoData: false,
       });
     }
@@ -109,15 +149,24 @@ function useDashboardData(): DashboardData {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
-  return data;
+  return { ...data, retry };
 }
 
 export default function UserDashboardPage() {
   const { notifications, unreadCount } = useNotifications();
-  const { entry, entryQueueName, services, loading, usingDemoData } =
-    useDashboardData();
+  const {
+    entry,
+    entryQueueName,
+    services,
+    status,
+    errorMessage,
+    usingDemoData,
+    retry,
+  } = useDashboardData();
+
+  const loading = status === "loading";
 
   const currentService = entry
     ? services.find((s) => s.id === entry.serviceId)
@@ -150,13 +199,27 @@ export default function UserDashboardPage() {
           Dashboard
         </h1>
 
-        {usingDemoData && (
-          <p
-            className={`${styles["user-dashboard__demo-note"]} ${styles["user-dashboard__demo-note--context-xs"]}`}
-            role="status"
+        {status === "error" && (
+          <div
+            className={styles["user-dashboard__error-banner"]}
+            role="alert"
           >
-            Live data could not be loaded. Showing sample data.
-          </p>
+            <p
+              className={`${styles["user-dashboard__error-text"]} ${styles["user-dashboard__error-text--context-sm"]}`}
+            >
+              {errorMessage ?? "Live data could not be loaded."}
+              {usingDemoData
+                ? " Showing sample data until the dashboard reconnects."
+                : ""}
+            </p>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={retry}
+            >
+              Try again
+            </button>
+          </div>
         )}
 
         <section
@@ -170,12 +233,49 @@ export default function UserDashboardPage() {
             Your queue
           </h2>
 
-          {loading ? (
-            <p
-              className={`${styles["user-dashboard__empty-text"]} ${styles["user-dashboard__empty-text--context-sm"]}`}
+          {status === "loading" ? (
+            <div
+              className={styles["user-dashboard__skeleton"]}
+              role="status"
+              aria-live="polite"
             >
-              Loading your queue...
-            </p>
+              <span
+                className={`${styles["user-dashboard__skeleton-line"]} ${styles["user-dashboard__skeleton-line--wide"]}`}
+                aria-hidden="true"
+              />
+              <span
+                className={styles["user-dashboard__skeleton-line"]}
+                aria-hidden="true"
+              />
+              <span
+                className={`${styles["user-dashboard__skeleton-line"]} ${styles["user-dashboard__skeleton-line--short"]}`}
+                aria-hidden="true"
+              />
+              <span className={styles["user-dashboard__sr-only"]}>
+                Loading your queue...
+              </span>
+            </div>
+          ) : status === "signed-out" ? (
+            <div
+              className={`empty-state ${styles["user-dashboard__empty-inline"]}`}
+            >
+              <p
+                className={`${styles["user-dashboard__empty-title"]} ${styles["user-dashboard__empty-title--context-md"]}`}
+              >
+                You&apos;re signed out
+              </p>
+              <p
+                className={`${styles["user-dashboard__empty-text"]} ${styles["user-dashboard__empty-text--context-sm"]}`}
+              >
+                Sign in to see your queue, join a line, and track your spot.
+              </p>
+              <Link
+                href="/registration"
+                className={`button button--primary ${styles["user-dashboard__sign-in"]}`}
+              >
+                Sign in
+              </Link>
+            </div>
           ) : entry ? (
             <>
               <div className={styles["user-dashboard__status-top"]}>
@@ -267,10 +367,28 @@ export default function UserDashboardPage() {
             </h2>
 
             {loading ? (
+              <div
+                className={styles["user-dashboard__skeleton"]}
+                role="status"
+                aria-live="polite"
+              >
+                <span
+                  className={styles["user-dashboard__skeleton-line"]}
+                  aria-hidden="true"
+                />
+                <span
+                  className={`${styles["user-dashboard__skeleton-line"]} ${styles["user-dashboard__skeleton-line--short"]}`}
+                  aria-hidden="true"
+                />
+                <span className={styles["user-dashboard__sr-only"]}>
+                  Loading services...
+                </span>
+              </div>
+            ) : status === "signed-out" ? (
               <p
                 className={`${styles["user-dashboard__empty-text"]} ${styles["user-dashboard__empty-text--context-sm"]}`}
               >
-                Loading services...
+                Sign in to see the services that are open right now.
               </p>
             ) : openServices.length === 0 ? (
               <p
