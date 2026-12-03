@@ -3,14 +3,14 @@
 
   /* base variables 
   - static variables all sizes are based off of */
-  --base-size: 0.75rem;
-  --base-response: 1vw;
+  --base-size: 0.6875rem;
+  --base-response: 0.8vw;
   --base-static-multiplier: 2.5; /* increase static regular base */
 
   /* clamp multipliers
   - determine ratio relative to base to clamp */
   --lower-clamp-ratio: 0.5;
-  --higher-clamp-ratio: 2;
+  --higher-clamp-ratio: 1.8;
 
   /* scale multipliers 
    - the ratio of scale up/down for every size change */
@@ -189,7 +189,7 @@
 
 /* Dynamic contexts */
 [class*="--context-xxxs"] {
-  font-size: var(--size-xxxs);
+  font-size: max(0.625rem, var(--size-xxxs));
 }
 [class*="--context-xxs"] {
   font-size: var(--size-xxs);
@@ -221,7 +221,7 @@
 
 /* Static contexts */
 [class*="--context-xxxs-static"] {
-  font-size: var(--size-xxxs-static);
+  font-size: max(0.625rem, var(--size-xxxs-static));
 }
 [class*="--context-xxs-static"] {
   font-size: var(--size-xxs-static);
@@ -249,4 +249,17 @@
 }
 [class*="--context-xxxl-static"] {
   font-size: var(--size-xxxl-static);
+}
+
+/* === REDUCED MOTION === */
+/* Collapse decorative motion for users who ask for it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -41,7 +41,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: `git status --short` shows only these two files staged.
   - Commit: `docs: add UI style remediation plan`
 
-- [ ] **T02 — Correct global density and motion tokens**
+- [x] **T02 — Correct global density and motion tokens**
   - Files: `app/ui/globals.css`
   - Change: Apply the guide's density settings: `--base-size: 0.6875rem`,
     `--base-response: 0.8vw`, `--higher-clamp-ratio: 1.8`; floor `xxxs` text at
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01 is complete; T02–T16 remain.
+**Total tasks: 16.** T01–T02 are complete; T03–T16 remain.
