@@ -115,7 +115,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: open/closed queue, already-in-queue, served, loading, error, 768px.
   - Commit: `style: condense queue action pages`
 
-- [ ] **T09 — Compact history and notifications lists**
+- [x] **T09 — Compact history and notifications lists**
   - Files: `app/ui/history/history.module.css`,
     `app/ui/notifications/notifications.module.css`
   - Change: Reduce table cell, notification-row, header, and empty-state padding;
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T08 are complete; T09–T16 remain.
+**Total tasks: 16.** T01–T09 are complete; T10–T16 remain.

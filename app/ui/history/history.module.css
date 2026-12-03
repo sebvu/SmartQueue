@@ -1,12 +1,12 @@
 .history {
-  gap: var(--space-lg);
+  gap: var(--space-md);
   max-width: 44rem;
 }
 
 /* ---- Header ---- */
 
 .history__header {
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
 }
 
 .history__title {
@@ -32,10 +32,10 @@
 .history__error-banner {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
   color: var(--subtext1-color);
   background-color: var(--secondary-pane1);
   border-left: 4px solid var(--error-color);
@@ -57,8 +57,8 @@
 .history__skeleton {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-lg);
+  gap: var(--space-xs);
+  padding: var(--space-md);
 }
 
 .history__skeleton-line {
@@ -108,7 +108,7 @@
 }
 
 .history__th {
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
   color: var(--subtext1-color);
   font-weight: 600;
   text-align: left;
@@ -126,7 +126,7 @@
 .history__date,
 .history__service,
 .history__outcome-cell {
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
   vertical-align: middle;
 }
 
@@ -177,7 +177,7 @@
 /* ---- Empty state ---- */
 
 .history__empty {
-  padding: var(--space-xl) var(--space-lg);
+  padding: var(--space-lg) var(--space-md);
 }
 
 .history__empty-title {
@@ -227,6 +227,6 @@
   .history__date,
   .history__service,
   .history__outcome-cell {
-    padding-inline: var(--space-sm);
+    padding-inline: var(--space-xs);
   }
 }

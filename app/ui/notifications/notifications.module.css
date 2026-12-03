@@ -1,5 +1,5 @@
 .notifications {
-  gap: var(--space-lg);
+  gap: var(--space-md);
   max-width: 44rem;
 }
 
@@ -8,7 +8,7 @@
 .notifications__header {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: flex-end;
   justify-content: space-between;
 }
@@ -35,7 +35,7 @@
 .notifications__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
   flex-shrink: 0;
 }
 
@@ -50,10 +50,10 @@
 .notifications__error-banner {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
   color: var(--subtext1-color);
   background-color: var(--secondary-pane1);
   border-left: 4px solid var(--error-color);
@@ -86,8 +86,8 @@
 .notifications__skeleton {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-lg);
+  gap: var(--space-xs);
+  padding: var(--space-md);
 }
 
 .notifications__skeleton-line {
@@ -139,7 +139,7 @@
   display: inline-flex;
   gap: var(--space-xs);
   align-items: center;
-  padding: var(--space-xxs) var(--space-sm);
+  padding: var(--space-xxxs) var(--space-xs);
   color: var(--subtext1-color);
   font-weight: 600;
   cursor: pointer;
@@ -186,9 +186,9 @@
 .notifications__item {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: center;
-  padding: var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
 }
 
 .notifications__item + .notifications__item {
@@ -261,7 +261,7 @@
 }
 
 .notifications__mark-one {
-  padding: var(--space-xxs) var(--space-sm);
+  padding: var(--space-xxxs) var(--space-xs);
   color: var(--mauve-color);
 }
 
@@ -272,7 +272,7 @@
 /* ---- Empty state ---- */
 
 .notifications__empty {
-  padding: var(--space-xl) var(--space-lg);
+  padding: var(--space-lg) var(--space-md);
 }
 
 .notifications__empty-title {
