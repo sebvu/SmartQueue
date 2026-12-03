@@ -1,28 +1,76 @@
 "use client";
 
 import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/app/ui/SessionProvider";
 import { apiRequest } from "../lib/api";
 import type { ApiQueueListItem } from "../lib/apiMappers";
-import type { PriorityLevel, PublicUser, Queue } from "../lib/server/types";
+import type { PriorityLevel, PublicUser, Queue, QueueEntry } from "../lib/server/types";
 
-// The admin screen layers waitlist data on top of the shared server queue shape
-// until the entries endpoint exists.
-type QueueUser = Pick<PublicUser, "userId" | "name">;
+// Someone in the line, as returned by the admin entries endpoint. Position is
+// 1-based among WAITING entries; it is null for the person being served.
+type QueueUser = Pick<PublicUser, "userId" | "name"> & {
+  entryId: string;
+  position: number | null;
+};
 
 type AdminQueue = Queue & {
   queueLength: number;
+};
+
+type QueueLine = {
   users: QueueUser[];
   currentUser: QueueUser | null;
+  loading: boolean;
+  error: string | null;
 };
+
+// `GET /api/queues/:queueId/entries` is specified as "full line with positions,
+// plus SERVING person". The endpoint does not exist yet, so the parser accepts
+// either a `{ entries, serving }` object or a flat entry array (with SERVING
+// included) and always splits the serving person out of the waiting list.
+type ApiAdminEntry = {
+  entry: Pick<QueueEntry, "entryId" | "userId" | "status">;
+  user: Pick<PublicUser, "userId" | "name"> | null;
+  position: number | null;
+};
+
+type ApiAdminEntries = {
+  entries: ApiAdminEntry[];
+  serving: ApiAdminEntry | null;
+};
+
+function toQueueUser(item: ApiAdminEntry): QueueUser {
+  return {
+    entryId: item.entry.entryId,
+    userId: item.user?.userId ?? item.entry.userId,
+    name: item.user?.name ?? "Unknown user",
+    position: item.position,
+  };
+}
+
+function normalizeLine(data: ApiAdminEntries | ApiAdminEntry[]): QueueLine {
+  const entries = Array.isArray(data) ? data : data.entries;
+  const serving = Array.isArray(data)
+    ? (entries.find((item) => item.entry.status === "SERVING") ?? null)
+    : (data.serving ?? null);
+  const waiting = Array.isArray(data)
+    ? entries.filter((item) => item.entry.status !== "SERVING")
+    : entries;
+
+  return {
+    users: waiting.map(toQueueUser),
+    currentUser: serving ? toQueueUser(serving) : null,
+    loading: false,
+    error: null,
+  };
+}
 
 // `/api/queues` returns the full queue plus live length/estimate/full stats.
 type ApiAdminQueueListItem = ApiQueueListItem &
   Pick<Queue, "serviceId" | "orgId" | "isActive" | "maxCapacity" | "createdAt">;
 
-// The waitlist fields stay local placeholders until the entries endpoint exists.
 function toAdminQueue(item: ApiAdminQueueListItem): AdminQueue {
   return {
     queueId: item.queueId,
@@ -37,8 +85,6 @@ function toAdminQueue(item: ApiAdminQueueListItem): AdminQueue {
     maxCapacity: item.maxCapacity,
     createdAt: item.createdAt,
     queueLength: item.queueLength,
-    users: [],
-    currentUser: null,
   };
 }
 
@@ -342,6 +388,10 @@ function Panel({
 
 type ManageQueueProps = {
   queue: AdminQueue | undefined;
+  users: QueueUser[];
+  currentUser: QueueUser | null;
+  entriesLoading: boolean;
+  entriesError: string | null;
   currentUserName: string;
   confirmingDelete: boolean;
   deleting: boolean;
@@ -357,6 +407,7 @@ type ManageQueueProps = {
   onServiceNext: () => void;
   onAddUser: () => void;
   onRemoveUser: (user: QueueUser) => void;
+  onRetryEntries: () => void;
   onRequestDelete: () => void;
   onCancelDelete: () => void;
   onDeleteQueue: () => void;
@@ -372,6 +423,10 @@ type ManageQueueProps = {
 
 function ManageQueue({
   queue,
+  users,
+  currentUser,
+  entriesLoading,
+  entriesError,
   currentUserName,
   confirmingDelete,
   deleting,
@@ -387,6 +442,7 @@ function ManageQueue({
   onServiceNext,
   onAddUser,
   onRemoveUser,
+  onRetryEntries,
   onRequestDelete,
   onCancelDelete,
   onDeleteQueue,
@@ -411,7 +467,7 @@ function ManageQueue({
         <p>{queue?.isOpen ? "Open" : "Closed"}</p>
         <p>{queue?.queueLength + " in Line"}</p>
         <p>{queue?.expectedDurationMinutes + " minute wait"}</p>
-        <p>{"Current User: " + (queue?.currentUser?.name ?? "None")}</p>
+        <p>{"Current User: " + (entriesLoading ? "Loading…" : (currentUser?.name ?? "None"))}</p>
       </div>
       {deleteError ? (
         <p
@@ -551,17 +607,46 @@ function ManageQueue({
           </button>
         )}
       </div>
-      <ul className={styles["admin-dashboard__users-list"]}>
-        {queue?.users.map((user) => (
-          <li
-            key={user.userId}
-            className={`${styles["admin-dashboard__user"]} ${styles["admin-dashboard__user--context-sm"]}`}
-          >
-            {user.name}
-            <button className="button button--danger" onClick={() => onRemoveUser(user)}>Remove</button>
-          </li>
-        ))}
-      </ul>
+      <section
+        className={styles["admin-dashboard__line"]}
+        aria-live="polite"
+        aria-busy={entriesLoading}
+      >
+        {entriesError ? (
+          <div className={`${styles["admin-dashboard__line-error"]} ${styles["admin-dashboard__line-error--context-sm"]}`} role="alert">
+            <p className={styles["admin-dashboard__line-message"]}>{entriesError}</p>
+            <button type="button" className="button button--secondary" onClick={onRetryEntries}>
+              Try again
+            </button>
+          </div>
+        ) : null}
+        {entriesLoading && users.length === 0 ? (
+          <p className={`${styles["admin-dashboard__line-message"]} ${styles["admin-dashboard__line-message--context-sm"]}`} role="status">
+            Loading waiting list…
+          </p>
+        ) : null}
+        {!entriesLoading && !entriesError && users.length === 0 ? (
+          <p className={`${styles["admin-dashboard__line-message"]} ${styles["admin-dashboard__line-message--context-sm"]}`}>
+            No one is waiting in this queue.
+          </p>
+        ) : null}
+        {users.length > 0 ? (
+          <ul className={styles["admin-dashboard__users-list"]}>
+            {users.map((queueUser, index) => (
+              <li
+                key={queueUser.entryId}
+                className={`${styles["admin-dashboard__user"]} ${styles["admin-dashboard__user--context-sm"]}`}
+              >
+                <span className={styles["admin-dashboard__user-position"]}>
+                  {"#" + (queueUser.position ?? index + 1)}
+                </span>
+                <span>{queueUser.name}</span>
+                <button className="button button--danger" onClick={() => onRemoveUser(queueUser)}>Remove</button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
     </section>
   );
 }
@@ -618,6 +703,8 @@ export default function Page() {
   const { user, role, loading } = useSession();
   const isAdmin = role === "ADMIN";
   const [queues, setQueues] = useState<AdminQueue[]>([]);
+  const [lines, setLines] = useState<Record<string, QueueLine>>({});
+  const entriesRequestRef = useRef(0);
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
   const [expectedDuration, setExpectedDuration] = useState("");
   const [creatingQueue, setCreatingQueue] = useState(false);
@@ -641,6 +728,7 @@ export default function Page() {
   const [editPriority, setEditPriority] = useState<PriorityLevel>("LOW");
   const [editCapacity, setEditCapacity] = useState("");
   const selectedQueue = queues.find((queue) => queue.queueId === selectedQueueId);
+  const selectedLine = selectedQueueId ? lines[selectedQueueId] : undefined;
   // Creation needs an organization id. Until `/api/auth/me` exposes owned orgs,
   // the first loaded queue's org is the best available source and keeps us off
   // the old hard-coded "o0".
@@ -803,10 +891,59 @@ export default function Page() {
     setDeletingQueueId(null);
   }
 
+  // Loads one queue's live line. The endpoint is READ-ONLY and not implemented
+  // yet, so a 404/405 still leaves the manage view usable and shows the
+  // server's message with a retry instead of silently rendering an empty list.
+  async function loadEntries(queueId: string) {
+    const requestId = ++entriesRequestRef.current;
+
+    setLines((currentLines) => ({
+      ...currentLines,
+      [queueId]: {
+        users: currentLines[queueId]?.users ?? [],
+        currentUser: currentLines[queueId]?.currentUser ?? null,
+        loading: true,
+        error: null,
+      },
+    }));
+
+    const result = await apiRequest<ApiAdminEntries | ApiAdminEntry[]>(
+      `/api/queues/${queueId}/entries`,
+      "GET",
+    );
+
+    if (requestId !== entriesRequestRef.current) return;
+
+    if (!result.ok || !result.data) {
+      setLines((currentLines) => ({
+        ...currentLines,
+        [queueId]: {
+          users: currentLines[queueId]?.users ?? [],
+          currentUser: currentLines[queueId]?.currentUser ?? null,
+          loading: false,
+          error:
+            result.status === 403
+              ? result.message ?? "You do not have permission to view this queue."
+              : result.status === 404 || result.status === 405
+                ? result.message ?? "The waiting list endpoint is not available yet."
+                : result.message ?? "Could not load the waiting list.",
+        },
+      }));
+      return;
+    }
+
+    setLines((currentLines) => ({
+      ...currentLines,
+      [queueId]: normalizeLine(result.data as ApiAdminEntries | ApiAdminEntry[]),
+    }));
+  }
+
   function selectQueue(id: string | null) {
     setSelectedQueueId(id);
     setEditingQueueId(null);
     setEditError(null);
+
+    if (id) void loadEntries(id);
   }
 
   function startEditQueue(queue: AdminQueue) {
@@ -960,40 +1097,71 @@ export default function Page() {
     if (!res.ok) return;
 
     const body = (await res.json().catch(() => null)) as
-      | { data?: { entry?: { userId?: string } } }
+      | { data?: { entry?: { entryId?: string; userId?: string } } }
       | null;
     const joinedUserId = body?.data?.entry?.userId ?? user?.userId;
 
     if (!joinedUserId) return;
 
     const nextUser: QueueUser = {
+      entryId: body?.data?.entry?.entryId ?? joinedUserId,
       userId: joinedUserId,
       name: user?.name ?? "TestUser",
+      position: null,
     };
+    setLines((currentLines) => {
+      const line = currentLines[queue.queueId];
+      const users = [...(line?.users ?? []), nextUser];
+      return {
+        ...currentLines,
+        [queue.queueId]: {
+          users: users.map((queueUser, index) => ({ ...queueUser, position: index + 1 })),
+          currentUser: line?.currentUser ?? null,
+          loading: false,
+          error: null,
+        },
+      };
+    });
     setQueues((currentQueues) =>
       currentQueues.map((currentQueue) =>
         currentQueue.queueId === queue.queueId
           ? {
               ...currentQueue,
-              users: [...currentQueue.users, nextUser],
               queueLength: currentQueue.queueLength + 1,
             }
           : currentQueue,
       ),
     );
+
+    // Reconcile the local row with server ordering/positions. A missing
+    // endpoint leaves the optimistic row in place behind the error banner.
+    await loadEntries(queue.queueId);
   }
 
   function removeUser(queue: AdminQueue | undefined, removedUser: QueueUser) {
     if (!queue) return;
 
+    setLines((currentLines) => {
+      const line = currentLines[queue.queueId];
+      if (!line) return currentLines;
+
+      const users = line.users.filter(
+        (queueUser) => queueUser.entryId !== removedUser.entryId,
+      );
+
+      return {
+        ...currentLines,
+        [queue.queueId]: {
+          ...line,
+          users: users.map((queueUser, index) => ({ ...queueUser, position: index + 1 })),
+        },
+      };
+    });
     setQueues((currentQueues) =>
       currentQueues.map((currentQueue) =>
         currentQueue.queueId === queue.queueId
           ? {
               ...currentQueue,
-              users: currentQueue.users.filter(
-                (currentUser) => currentUser.userId !== removedUser.userId,
-              ),
               queueLength: Math.max(0, currentQueue.queueLength - 1),
             }
           : currentQueue,
@@ -1047,6 +1215,10 @@ export default function Page() {
       {selectedQueue ? (
         <ManageQueue
           queue={selectedQueue}
+          users={selectedLine?.users ?? []}
+          currentUser={selectedLine?.currentUser ?? null}
+          entriesLoading={selectedLine?.loading ?? true}
+          entriesError={selectedLine?.error ?? null}
           currentUserName={user?.name ?? ""}
           confirmingDelete={confirmingDeleteId === selectedQueue.queueId}
           deleting={deletingQueueId === selectedQueue.queueId}
@@ -1062,6 +1234,7 @@ export default function Page() {
           onServiceNext={() => serviceNextUser(selectedQueue)}
           onAddUser={() => addUser(selectedQueue)}
           onRemoveUser={(removedUser) => removeUser(selectedQueue, removedUser)}
+          onRetryEntries={() => loadEntries(selectedQueue.queueId)}
           onRequestDelete={() => requestDeleteQueue(selectedQueue.queueId)}
           onCancelDelete={cancelDeleteQueue}
           onDeleteQueue={() => deleteQueue(selectedQueue)}

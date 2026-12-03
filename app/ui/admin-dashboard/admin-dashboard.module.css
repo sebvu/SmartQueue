@@ -250,6 +250,45 @@
   list-style: none;
 }
 
+.admin-dashboard__line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.admin-dashboard__line-message {
+  margin: 0;
+  color: var(--subtext1-color);
+}
+
+.admin-dashboard__line-message--context-sm {
+  line-height: 1.4;
+}
+
+.admin-dashboard__line-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  background-color: var(--secondary-pane2);
+  border: 1px solid var(--error-color);
+  border-radius: var(--radius-md);
+}
+
+.admin-dashboard__line-error .admin-dashboard__line-message {
+  color: var(--error-color);
+}
+
+.admin-dashboard__line-error--context-sm {
+  line-height: 1.4;
+}
+
+.admin-dashboard__user-position {
+  color: var(--link-tags-pills-color);
+  font-weight: 700;
+}
+
 .admin-dashboard__user {
   display: flex;
   gap: var(--space-xs);
