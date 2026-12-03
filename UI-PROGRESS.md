@@ -96,7 +96,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: light/dark themes, 768px, 200% zoom; confirm no duplicate alt reading.
   - Commit: `style: add logo beside SmartQueue wordmarks`
 
-- [ ] **T07 — Vertically condense the user dashboard**
+- [x] **T07 — Vertically condense the user dashboard**
   - Files: `app/ui/user-dashboard/user-dashboard.module.css`
   - Change: Reduce page/card/columns gaps, stat gaps, service-row and notification
     summary padding; keep status-card emphasis and skeleton sizing.
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T06 are complete; T07–T16 remain.
+**Total tasks: 16.** T01–T07 are complete; T08–T16 remain.

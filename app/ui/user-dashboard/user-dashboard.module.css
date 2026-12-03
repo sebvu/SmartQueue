@@ -1,5 +1,5 @@
 .user-dashboard {
-  gap: var(--space-lg);
+  gap: var(--space-xs);
 }
 
 .user-dashboard__title {
@@ -18,7 +18,7 @@
   gap: var(--space-sm);
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
   color: var(--subtext1-color);
   background-color: var(--secondary-pane1);
   border-left: 4px solid var(--error-color);
@@ -38,8 +38,8 @@
 .user-dashboard__skeleton {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding-block: var(--space-xs);
+  gap: var(--space-xs);
+  padding-block: var(--space-xxs);
 }
 
 .user-dashboard__skeleton-line {
@@ -89,7 +89,7 @@
 /* ---- Queue status card ---- */
 
 .user-dashboard__status-card {
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   border-left-width: 4px;
   border-left-color: var(--mauve-color);
 }
@@ -97,7 +97,7 @@
 .user-dashboard__status-top {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: center;
   justify-content: space-between;
 }
@@ -139,7 +139,7 @@
 .user-dashboard__stats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xl);
+  gap: var(--space-sm);
   margin: 0;
 }
 
@@ -186,7 +186,7 @@
 .user-dashboard__columns {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-lg);
+  gap: var(--space-sm);
 }
 
 @media (min-width: 52rem) {
@@ -197,12 +197,12 @@
 }
 
 .user-dashboard__panel {
-  gap: var(--space-sm);
+  gap: var(--space-xxs);
 }
 
 .user-dashboard__panel-header {
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: baseline;
   justify-content: space-between;
 }
@@ -241,10 +241,10 @@
 .user-dashboard__service-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: center;
   justify-content: space-between;
-  padding-block: var(--space-sm);
+  padding-block: var(--space-xxs);
 }
 
 .user-dashboard__service-row + .user-dashboard__service-row {
@@ -303,8 +303,8 @@
 /* ---- Notifications summary ---- */
 
 .user-dashboard__note-row {
-  padding: var(--space-sm);
-  margin-inline: calc(var(--space-sm) * -1);
+  padding: var(--space-xxs);
+  margin-inline: calc(var(--space-xxs) * -1);
   border-radius: var(--radius-md);
 }
 
@@ -345,7 +345,7 @@
 /* ---- Empty states ---- */
 
 .user-dashboard__empty-inline {
-  gap: var(--space-xs);
+  gap: var(--space-xxxs);
 }
 
 .user-dashboard__empty-title {
@@ -394,6 +394,6 @@
 
 @media (max-width: 34rem) {
   .user-dashboard__stats {
-    gap: var(--space-lg);
+    gap: var(--space-sm);
   }
 }
