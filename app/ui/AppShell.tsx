@@ -7,7 +7,7 @@ import UserHeader from "@/app/ui/UserHeader";
 import { useSession } from "@/app/ui/SessionProvider";
 import styles from "@/app/ui/app-shell/app-shell.module.css";
 
-const PUBLIC_ROUTES = ["/", "/registration"];
+const PUBLIC_ROUTES = ["/", "/home", "/registration"];
 const AUTHENTICATED_HOME = "/user-dashboard";
 const SIDEBAR_STORAGE_KEY = "smartqueue:sidebar-open";
 

@@ -29,7 +29,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 
 ## B. Landing and registration flow
 
-- [ ] Decide the root route: either make `/` redirect to `/home` or turn it into the real landing page; remove the "empty page on purpose" copy.
+- [x] Decide the root route: either make `/` redirect to `/home` or turn it into the real landing page; remove the "empty page on purpose" copy. Decision: `/` server-redirects to `/home`, and `/home` is now the public landing route. The placeholder copy in `app/page.tsx` is gone; its `page.module.css` remains unused but harmless.
 - [ ] Make the `/home` "Sign Up" button a real link/action: `/registration` when signed out, `/user-dashboard` when signed in.
 - [ ] Point successful login and registration at `/user-dashboard`, not the `/home` placeholder.
 - [ ] Show a "already signed in" shortcut on `/registration` rather than rendering the forms again.
