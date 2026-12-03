@@ -1,178 +1,159 @@
-
-.page {
+.history {
+  gap: var(--space-lg);
   max-width: 44rem;
-  margin-inline: auto;
-  padding: 2rem 1.25rem 4rem;
-  color: var(--text-color);
 }
 
 /* ---- Header ---- */
 
-.header {
-  margin-bottom: 1.25rem;
+.history__header {
+  gap: var(--space-xs);
 }
 
-.title {
-  font-size: 1.875rem;
+.history__title {
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
 }
 
-.summary {
-  margin-top: 0.25rem;
+.history__title--context-xxl {
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.history__summary {
+  margin: 0;
   color: var(--subtext1-color);
-  font-size: 0.9375rem;
+}
+
+.history__summary--context-sm {
+  line-height: 1.5;
 }
 
 /* ---- Table ---- */
 
-.card {
+.history__card {
+  padding: 0;
   overflow-x: auto;
-  border: 1px solid var(--surface0-color);
-  border-radius: 0.875rem;
-  background: var(--secondary-pane1);
 }
 
-.table {
+.history__table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.th {
-  padding: 0.75rem 1.125rem;
-  border-bottom: 1px solid var(--surface0-color);
+.history__th {
+  padding: var(--space-sm) var(--space-md);
   color: var(--subtext1-color);
-  font-size: 0.8125rem;
   font-weight: 600;
   text-align: left;
+  border-bottom: 1px solid var(--overlay0-color);
 }
 
-.row + .row {
-  border-top: 1px solid var(--surface0-color);
+.history__th--context-xs {
+  line-height: 1.4;
 }
 
-.date,
-.service,
-.outcomeCell {
-  padding: 0.875rem 1.125rem;
+.history__row + .history__row {
+  border-top: 1px solid var(--overlay0-color);
+}
+
+.history__date,
+.history__service,
+.history__outcome-cell {
+  padding: var(--space-sm) var(--space-md);
   vertical-align: middle;
 }
 
-.date {
+.history__date {
   color: var(--subtext1-color);
-  font-size: 0.9375rem;
   white-space: nowrap;
 }
 
-.service {
-  font-size: 1rem;
+.history__date--context-sm {
+  line-height: 1.5;
+}
+
+.history__service {
   font-weight: 600;
+}
+
+.history__service--context-sm {
+  line-height: 1.5;
 }
 
 /* ---- Outcome badge (same pattern as the dashboard status badge) ---- */
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--surface1-color);
-  border-radius: 1rem;
-  background: var(--background-pane);
-  color: var(--text-color);
-  font-size: 0.875rem;
+.history__badge {
+  gap: var(--space-xs);
   font-weight: 600;
   white-space: nowrap;
 }
 
-.dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--overlay1-color);
+.history__dot {
+  width: 0.5em;
+  height: 0.5em;
+  background-color: var(--overlay1-color);
+  border-radius: var(--radius-pill);
 }
 
-.served .dot {
-  background: var(--green-color);
+.history__dot--served {
+  background-color: var(--green-color);
 }
 
-.left .dot {
-  background: var(--yellow-color);
+.history__dot--left {
+  background-color: var(--yellow-color);
 }
 
-.removed .dot {
-  background: var(--red-color);
+.history__dot--removed {
+  background-color: var(--red-color);
 }
 
 /* ---- Empty state ---- */
 
-.empty {
-  padding: 3rem 1.5rem;
-  border: 1px dashed var(--surface1-color);
-  border-radius: 0.875rem;
-  text-align: center;
+.history__empty {
+  padding: var(--space-xl) var(--space-lg);
 }
 
-.emptyTitle {
-  font-size: 1.125rem;
+.history__empty-title {
+  margin: 0;
+  color: var(--text-color);
   font-weight: 700;
 }
 
-.emptyText {
+.history__empty-title--context-md {
+  line-height: 1.3;
+}
+
+.history__empty-text {
   max-width: 28rem;
-  margin: 0.375rem auto 0;
+  margin: 0;
   color: var(--subtext1-color);
 }
 
-.emptyLink {
-  display: inline-block;
-  margin-top: 1rem;
-  color: var(--mauve-color);
-  font-size: 0.875rem;
-  font-weight: 600;
+.history__empty-text--context-sm {
+  line-height: 1.5;
+}
+
+.history__empty-link {
   text-decoration: none;
-}
-
-.emptyLink:hover {
-  text-decoration: underline;
-}
-
-.emptyLink:focus-visible {
-  outline: 2px solid var(--mauve-color);
-  outline-offset: 2px;
 }
 
 /* ---- Utilities ---- */
 
-.srOnly {
+.history__sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip-path: inset(50%);
   white-space: nowrap;
+  clip-path: inset(50%);
 }
 
 /* ---- Small screens ---- */
 
 @media (max-width: 34rem) {
-  .page {
-    padding-top: 1.5rem;
-  }
-
-  .th,
-  .date,
-  .service,
-  .outcomeCell {
-    padding-inline: 0.75rem;
-  }
-
-  .date {
-    font-size: 0.8125rem;
-  }
-
-  .service {
-    font-size: 0.9375rem;
+  .history__th,
+  .history__date,
+  .history__service,
+  .history__outcome-cell {
+    padding-inline: var(--space-sm);
   }
 }

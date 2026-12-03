@@ -14,10 +14,16 @@ const OUTCOME_LABELS: Record<HistoryItem["outcome"], string> = {
   removed: "Removed by staff",
 };
 
-const OUTCOME_CLASS: Record<HistoryItem["outcome"], string> = {
-  served: styles.served,
-  left: styles.left,
-  removed: styles.removed,
+const OUTCOME_BADGE: Record<HistoryItem["outcome"], string> = {
+  served: "badge--success",
+  left: "badge--warning",
+  removed: "badge--error",
+};
+
+const OUTCOME_DOT: Record<HistoryItem["outcome"], string> = {
+  served: styles["history__dot--served"],
+  left: styles["history__dot--left"],
+  removed: styles["history__dot--removed"],
 };
 
 // History dates are plain "YYYY-MM-DD" strings. Parsing them directly treats them
@@ -50,10 +56,16 @@ export default function HistoryPage() {
 
   return (
     <>
-      <main className={styles.page}>
-        <header className={styles.header}>
-          <h1 className={styles.title}>History</h1>
-          <p className={styles.summary}>
+      <main className={`page ${styles.history}`}>
+        <header className={`page__header ${styles["history__header"]}`}>
+          <h1
+            className={`page__title ${styles["history__title"]} ${styles["history__title--context-xxl"]}`}
+          >
+            History
+          </h1>
+          <p
+            className={`page__subtitle ${styles["history__summary"]} ${styles["history__summary--context-sm"]}`}
+          >
             {items.length === 0
               ? "No past visits"
               : `${items.length} ${items.length === 1 ? "visit" : "visits"}, ${servedCount} served`}
@@ -61,42 +73,73 @@ export default function HistoryPage() {
         </header>
 
         {items.length === 0 ? (
-          <section className={styles.empty}>
-            <h2 className={styles.emptyTitle}>No history yet</h2>
-            <p className={styles.emptyText}>
+          <section className={`empty-state ${styles["history__empty"]}`}>
+            <h2
+              className={`${styles["history__empty-title"]} ${styles["history__empty-title--context-md"]}`}
+            >
+              No history yet
+            </h2>
+            <p
+              className={`${styles["history__empty-text"]} ${styles["history__empty-text--context-sm"]}`}
+            >
               Once you&apos;ve joined a queue, your past visits will show up here.
             </p>
-            <Link href="/user-dashboard" className={styles.emptyLink}>
+            <Link
+              href="/user-dashboard"
+              className={`button button--secondary ${styles["history__empty-link"]}`}
+            >
               Go to dashboard
             </Link>
           </section>
         ) : (
-          <div className={styles.card}>
-            <table className={styles.table}>
-              <caption className={styles.srOnly}>Past queue visits, newest first</caption>
+          <div className={`card ${styles["history__card"]}`}>
+            <table className={styles["history__table"]}>
+              <caption className={styles["history__sr-only"]}>
+                Past queue visits, newest first
+              </caption>
               <thead>
                 <tr>
-                  <th scope="col" className={styles.th}>
+                  <th
+                    scope="col"
+                    className={`${styles["history__th"]} ${styles["history__th--context-xs"]}`}
+                  >
                     Date
                   </th>
-                  <th scope="col" className={styles.th}>
+                  <th
+                    scope="col"
+                    className={`${styles["history__th"]} ${styles["history__th--context-xs"]}`}
+                  >
                     Service
                   </th>
-                  <th scope="col" className={styles.th}>
+                  <th
+                    scope="col"
+                    className={`${styles["history__th"]} ${styles["history__th--context-xs"]}`}
+                  >
                     Outcome
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={item.id} className={styles.row}>
-                    <td className={styles.date}>
+                  <tr key={item.id} className={styles["history__row"]}>
+                    <td
+                      className={`${styles["history__date"]} ${styles["history__date--context-sm"]}`}
+                    >
                       <time dateTime={item.date}>{formatDate(item.date)}</time>
                     </td>
-                    <td className={styles.service}>{item.serviceName}</td>
-                    <td className={styles.outcomeCell}>
-                      <span className={`${styles.badge} ${OUTCOME_CLASS[item.outcome]}`}>
-                        <span className={styles.dot} aria-hidden="true" />
+                    <td
+                      className={`${styles["history__service"]} ${styles["history__service--context-sm"]}`}
+                    >
+                      {item.serviceName}
+                    </td>
+                    <td className={styles["history__outcome-cell"]}>
+                      <span
+                        className={`badge ${styles["history__badge"]} ${OUTCOME_BADGE[item.outcome]}`}
+                      >
+                        <span
+                          className={`${styles["history__dot"]} ${OUTCOME_DOT[item.outcome]}`}
+                          aria-hidden="true"
+                        />
                         {OUTCOME_LABELS[item.outcome]}
                       </span>
                     </td>
