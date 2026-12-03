@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQueueState } from "../ui/useQueueState";
+import { useSession } from "../ui/SessionProvider";
 import { apiGet } from "../lib/api";
 import { toService, type ApiQueueListItem } from "../lib/apiMappers";
 import type { Service } from "../lib/types";
@@ -56,10 +57,20 @@ function JoinQueueContent() {
   const [joining, setJoining] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [requestedServiceMissing, setRequestedServiceMissing] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
   const { state: queueState, error: queueError, joinQueue, leaveQueue } =
     useQueueState();
+  const { refresh: refreshSession } = useSession();
   const inQueue = queueState.status === "in-queue";
+  const signedOut = queueState.status === "signed-out";
+
+  async function retry() {
+    // Re-check the session first: a direct API failure can leave the page
+    // mounted even though the guard would normally have redirected.
+    await refreshSession();
+    setReloadToken((token) => token + 1);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -97,7 +108,7 @@ function JoinQueueContent() {
     return () => {
       cancelled = true;
     };
-  }, [requestedServiceId]);
+  }, [requestedServiceId, reloadToken]);
 
   const selectedService = services.find(
     (service) => service.id === selectedServiceId
@@ -145,12 +156,25 @@ function JoinQueueContent() {
         ) : (
           <>
             {loadError && (
-              <p
-                className={`${styles["join-queue__alert"]} ${styles["join-queue__alert--context-sm"]}`}
-                role="alert"
-              >
-                {loadError}
-              </p>
+              <>
+                <p
+                  className={`${styles["join-queue__alert"]} ${styles["join-queue__alert--context-sm"]}`}
+                  role="alert"
+                >
+                  {loadError}
+                </p>
+
+                <div className={styles["join-queue__actions"]}>
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    onClick={() => void retry()}
+                    disabled={loadingServices}
+                  >
+                    Try again
+                  </button>
+                </div>
+              </>
             )}
 
             {!loadError && services.length === 0 && (
@@ -227,6 +251,7 @@ function JoinQueueContent() {
                 disabled={
                   !selectedService.isOpen ||
                   inQueue ||
+                  signedOut ||
                   joining ||
                   loadingServices
                 }
@@ -237,19 +262,29 @@ function JoinQueueContent() {
           </div>
         )}
 
-        {queueState.status === "signed-out" && (
+        {signedOut && (
           <div className={styles["join-queue__notice"]}>
             <p className={styles["join-queue__detail-text"]}>
               You are signed out.
             </p>
             <p className={styles["join-queue__detail-text"]}>
-              Sign in to join a queue.
+              {queueError
+                ? "Your session could not be confirmed, so joining is unavailable."
+                : "Sign in to join a queue."}
             </p>
 
             <div className={styles["join-queue__actions"]}>
               <Link className="button button--secondary" href="/registration">
                 Sign in
               </Link>
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => void retry()}
+                disabled={loadingServices}
+              >
+                Try again
+              </button>
             </div>
           </div>
         )}

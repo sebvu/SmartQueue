@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import styles from "../ui/queue-status/queue-status.module.css";
 import { useQueueState } from "../ui/useQueueState";
+import { useSession } from "../ui/SessionProvider";
 import { useLiveRefresh } from "../ui/useLiveRefresh";
 import { formatTime } from "../lib/format";
 
@@ -15,6 +17,21 @@ export default function QueueStatusPage() {
     refreshQueue,
     dismissServed,
   } = useQueueState();
+  const { refresh: refreshSession } = useSession();
+  const [retrying, setRetrying] = useState(false);
+
+  async function retrySession() {
+    // A direct API failure can sign the user out without the guard running.
+    // Re-check the session, then fetch the entry again.
+    setRetrying(true);
+
+    try {
+      await refreshSession();
+      await refreshQueue();
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   // Keep the position fresh while the page is open and on tab return.
   useLiveRefresh(refreshQueue);
@@ -58,10 +75,30 @@ export default function QueueStatusPage() {
             You are signed out, so there is no queue to show.
           </p>
 
+          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+            {error
+              ? "Your session could not be confirmed."
+              : "Sign in to see your position and updates."}
+          </p>
+
+          {error && (
+            <p className={styles["queue-status__alert"]} role="alert">
+              {error}
+            </p>
+          )}
+
           <div className={styles["queue-status__actions"]}>
             <Link className="button button--primary" href="/registration">
               Sign in
             </Link>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => void retrySession()}
+              disabled={retrying}
+            >
+              {retrying ? "Checking..." : "Try again"}
+            </button>
           </div>
         </section>
       </main>
