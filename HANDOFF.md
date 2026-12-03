@@ -2,48 +2,46 @@
 
 ## Progress
 
-- Attempted the per-user "Remove" item and marked it `- [-]`: it targets
-  `DELETE /api/queues/:queueId/entries/:entryId`, which has no READ-ONLY route
-  file yet (`app/api/queues/[queueId]/entries/**` does not exist).
-- Added a local `deleteRequest` helper in `app/admin-dashboard/page.tsx` because
-  the READ-ONLY `apiRequest` only types `GET`, `PATCH`, and `POST`. It mirrors
-  `ApiResult` so the screen still gets a status and server message.
-- Remove now clears the row and decrements the queue length optimistically,
-  disables only the clicked button as "Removing...", and restores the previous
-  users and length if the request fails.
-- `403`, `404`/`405`, `409`, and generic failures map to specific-or-verbatim
-  messages in an alert banner. Success reloads the entries line and
-  `/api/queues` so positions and length come back from the server.
+- Completed the admin list/panel/manage state item.
+- `QueueList` and `Panel` now receive `queuesLoading` / `queuesError` from the
+  `/api/queues` fetch and render:
+  - a polite loading status while the list loads;
+  - a retryable `role="alert"` error, with permission copy for `403` and an
+    expired-session message for `401`;
+  - a real "No active queues" list empty state (the panel already had one).
+- Background refreshes after mutations use `loadQueues(false)`, so the current
+  list stays visible instead of flashing the loading state.
+- `QueueLine` now tracks `forbidden`; a `403` on
+  `/api/queues/:queueId/entries` renders a dedicated permission notice with a
+  retry and changes the current-user label to "Unavailable". Other load failures
+  keep the ordinary error banner. Successful reloads clear the permission flag.
+- Added `list-message`, `list-error`, and `line-forbidden` BEM styles using the
+  existing tokens. The existing account-level "Admin access required" state is
+  unchanged.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
 - `npx eslint app/admin-dashboard/page.tsx` passes.
-- `git diff` inspected; only `app/admin-dashboard/page.tsx` changed.
+- `git diff --check` passes; only `app/admin-dashboard/page.tsx` and
+  `app/ui/admin-dashboard/admin-dashboard.module.css` changed.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
-- Because the DELETE route is missing, the button currently receives `404`/`405`
-  and shows "The remove endpoint is not available yet." while the row rolls back.
 
 ## Blockers and READ-ONLY notes
 
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
-- `app/api/queues/[queueId]/entries/[entryId]/route.ts` needs a `DELETE` that
-  calls `requireQueueAdmin`, verifies the entry belongs to the queue, moves it to
-  `REMOVED`, and returns the updated position/length; this is already covered by
-  section E's backend item.
-- `GET /api/queues/:queueId/entries` is also still missing, so the automatic
-  reload after a successful remove will surface the waiting-list error until
-  both handlers exist.
 - Queue creation, toggle, deactivation, editing, the waiting-list load, and
-  serve-next remain blocked on the missing `POST` / `PATCH` / entries /
-  serve-next handlers (all `- [-]`).
+  serve-next/remove remain blocked on the missing `POST` / `PATCH` / entries /
+  serve-next / DELETE handlers; those items stay `- [-]` and are covered by
+  section E's backend item.
 - `/api/auth/me` still only returns the account role, so owned orgs and
   per-queue admin ids remain unavailable.
 
 ## Exact next item
 
-- [ ] Add loading, empty, error, and permission states to the admin
-  list/panel/manage views. File: `app/admin-dashboard/page.tsx` (queue list,
-  `Panel`, and `ManageQueue`). The manage view already has entries/error states;
-  audit the queue-list and panel views and add the missing loading/error/
-  permission variants without touching READ-ONLY routes.
+- [ ] Select an org when an owner controls more than one; use the queue's org
+  for create calls. File: `app/admin-dashboard/page.tsx`. Today `orgId` is just
+  `queues[0]?.orgId`, so creation can target the wrong org. Prefer an owner-scoped
+  org list from `/api/auth/me` if available; otherwise derive distinct org ids
+  from the loaded queues and require an explicit choice before create. Do not
+  edit READ-ONLY routes.

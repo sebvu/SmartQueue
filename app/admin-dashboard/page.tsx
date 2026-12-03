@@ -24,6 +24,7 @@ type QueueLine = {
   currentUser: QueueUser | null;
   loading: boolean;
   error: string | null;
+  forbidden: boolean;
 };
 
 // `GET /api/queues/:queueId/entries` is specified as "full line with positions,
@@ -64,6 +65,7 @@ function normalizeLine(data: ApiAdminEntries | ApiAdminEntry[]): QueueLine {
     currentUser: serving ? toQueueUser(serving) : null,
     loading: false,
     error: null,
+    forbidden: false,
   };
 }
 
@@ -113,6 +115,8 @@ function toAdminQueue(item: ApiAdminQueueListItem): AdminQueue {
 
 type QueueListProps = {
   queues: AdminQueue[];
+  loading: boolean;
+  error: string | null;
   creatingQueue: boolean;
   submittingQueue: boolean;
   createError: string | null;
@@ -125,6 +129,7 @@ type QueueListProps = {
   onCreateQueue: (e: React.FormEvent<HTMLFormElement>) => void;
   onCancelCreate: () => void;
   onStartCreate: () => void;
+  onRetryQueues: () => void;
   onNameChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
   onDurationChange: (value: string) => void;
@@ -134,6 +139,8 @@ type QueueListProps = {
 
 function QueueList({
   queues,
+  loading,
+  error,
   creatingQueue,
   submittingQueue,
   createError,
@@ -146,6 +153,7 @@ function QueueList({
   onCreateQueue,
   onCancelCreate,
   onStartCreate,
+  onRetryQueues,
   onNameChange,
   onDescriptionChange,
   onDurationChange,
@@ -269,28 +277,57 @@ function QueueList({
           Create Queue
         </button>
       )}
-      <ul className={styles["admin-dashboard__queue-list"]}>
-        {queues.map((queue) => (
-          <li
-            key={queue.queueId}
-            className={`${styles["admin-dashboard__queue-item"]} ${styles["admin-dashboard__queue-item--context-sm"]}`}
-            onClick={() => onSelectQueue(queue.queueId)}
-          >
-            {queue.name}
-          </li>
-        ))}
-      </ul>
+      {error ? (
+        <div
+          className={`${styles["admin-dashboard__list-error"]} ${styles["admin-dashboard__list-error--context-sm"]}`}
+          role="alert"
+        >
+          <p className={styles["admin-dashboard__list-message"]}>{error}</p>
+          <button type="button" className="button button--secondary" onClick={onRetryQueues}>
+            Try again
+          </button>
+        </div>
+      ) : loading ? (
+        <p
+          className={`${styles["admin-dashboard__list-message"]} ${styles["admin-dashboard__list-message--context-sm"]}`}
+          role="status"
+          aria-live="polite"
+        >
+          Loading queues…
+        </p>
+      ) : queues.length === 0 ? (
+        <p
+          className={`${styles["admin-dashboard__list-message"]} ${styles["admin-dashboard__list-message--context-sm"]}`}
+        >
+          No active queues yet. Create one to get started.
+        </p>
+      ) : (
+        <ul className={styles["admin-dashboard__queue-list"]}>
+          {queues.map((queue) => (
+            <li
+              key={queue.queueId}
+              className={`${styles["admin-dashboard__queue-item"]} ${styles["admin-dashboard__queue-item--context-sm"]}`}
+              onClick={() => onSelectQueue(queue.queueId)}
+            >
+              {queue.name}
+            </li>
+          ))}
+        </ul>
+      )}
     </aside>
   );
 }
 
 type PanelProps = {
   queues: AdminQueue[];
+  loading: boolean;
+  error: string | null;
   updatingStatusId: string | null;
   statusError: string | null;
   confirmingDeleteId: string | null;
   deletingQueueId: string | null;
   deleteError: string | null;
+  onRetryQueues: () => void;
   onUpdateStatus: (queue: AdminQueue) => void;
   onSelectQueue: (id: string) => void;
   onRequestDelete: (id: string) => void;
@@ -300,11 +337,14 @@ type PanelProps = {
 
 function Panel({
   queues,
+  loading,
+  error,
   updatingStatusId,
   statusError,
   confirmingDeleteId,
   deletingQueueId,
   deleteError,
+  onRetryQueues,
   onUpdateStatus,
   onSelectQueue,
   onRequestDelete,
@@ -329,7 +369,25 @@ function Panel({
           {deleteError}
         </p>
       ) : null}
-      {queues.length === 0 ? (
+      {error ? (
+        <div
+          className={`${styles["admin-dashboard__list-error"]} ${styles["admin-dashboard__list-error--context-sm"]}`}
+          role="alert"
+        >
+          <p className={styles["admin-dashboard__list-message"]}>{error}</p>
+          <button type="button" className="button button--secondary" onClick={onRetryQueues}>
+            Try again
+          </button>
+        </div>
+      ) : loading ? (
+        <p
+          className={`${styles["admin-dashboard__list-message"]} ${styles["admin-dashboard__list-message--context-sm"]}`}
+          role="status"
+          aria-live="polite"
+        >
+          Loading queues…
+        </p>
+      ) : queues.length === 0 ? (
         <section className={`empty-state ${styles["admin-dashboard__empty"]}`} role="status" aria-live="polite">
           <h2 className={`${styles["admin-dashboard__empty-title"]} ${styles["admin-dashboard__empty-title--context-lg"]}`}>
             No active queues
@@ -415,6 +473,7 @@ type ManageQueueProps = {
   currentUser: QueueUser | null;
   entriesLoading: boolean;
   entriesError: string | null;
+  entriesForbidden: boolean;
   currentUserName: string;
   confirmingDelete: boolean;
   deleting: boolean;
@@ -454,6 +513,7 @@ function ManageQueue({
   currentUser,
   entriesLoading,
   entriesError,
+  entriesForbidden,
   currentUserName,
   confirmingDelete,
   deleting,
@@ -498,7 +558,7 @@ function ManageQueue({
         <p>{queue?.isOpen ? "Open" : "Closed"}</p>
         <p>{queue?.queueLength + " in Line"}</p>
         <p>{queue?.expectedDurationMinutes + " minute wait"}</p>
-        <p>{"Current User: " + (entriesLoading ? "Loading…" : (currentUser?.name ?? "None"))}</p>
+        <p>{"Current User: " + (entriesLoading ? "Loading…" : entriesForbidden ? "Unavailable" : (currentUser?.name ?? "None"))}</p>
       </div>
       {deleteError ? (
         <p
@@ -665,7 +725,21 @@ function ManageQueue({
         aria-live="polite"
         aria-busy={entriesLoading}
       >
-        {entriesError ? (
+        {entriesForbidden ? (
+          <div
+            className={`${styles["admin-dashboard__line-forbidden"]} ${styles["admin-dashboard__line-forbidden--context-sm"]}`}
+            role="status"
+            aria-live="polite"
+          >
+            <p className={styles["admin-dashboard__line-message"]}>
+              {entriesError ?? "You do not have permission to view this queue."}
+            </p>
+            <button type="button" className="button button--secondary" onClick={onRetryEntries}>
+              Try again
+            </button>
+          </div>
+        ) : null}
+        {entriesError && !entriesForbidden ? (
           <div className={`${styles["admin-dashboard__line-error"]} ${styles["admin-dashboard__line-error--context-sm"]}`} role="alert">
             <p className={styles["admin-dashboard__line-message"]}>{entriesError}</p>
             <button type="button" className="button button--secondary" onClick={onRetryEntries}>
@@ -762,6 +836,8 @@ export default function Page() {
   const { user, role, loading } = useSession();
   const isAdmin = role === "ADMIN";
   const [queues, setQueues] = useState<AdminQueue[]>([]);
+  const [queuesLoading, setQueuesLoading] = useState(true);
+  const [queuesError, setQueuesError] = useState<string | null>(null);
   const [lines, setLines] = useState<Record<string, QueueLine>>({});
   const entriesRequestRef = useRef(0);
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
@@ -797,6 +873,16 @@ export default function Page() {
   // the old hard-coded "o0".
   const orgId = queues[0]?.orgId ?? null;
 
+  function queueListError(result: { status: number; message: string | null }): string {
+    if (result.status === 403) {
+      return result.message ?? "You do not have permission to view these queues.";
+    }
+    if (result.status === 401) {
+      return result.message ?? "Your session expired. Sign in again to manage queues.";
+    }
+    return result.message ?? "Could not load queues. Try again.";
+  }
+
   useEffect(() => {
     // Ordinary users can still open this route directly, so skip the queue
     // fetch until the session confirms an administrator.
@@ -804,23 +890,44 @@ export default function Page() {
 
     let cancelled = false;
 
-    const fetchQueues = async () => {
-      const result = await apiRequest<ApiAdminQueueListItem[]>("/api/queues", "GET");
-      if (cancelled || !result.ok || !result.data) return;
-      setQueues(result.data.map(toAdminQueue));
-    };
+    apiRequest<ApiAdminQueueListItem[]>("/api/queues", "GET").then((result) => {
+      if (cancelled) return;
 
-    fetchQueues();
+      setQueuesLoading(false);
+
+      if (!result.ok) {
+        setQueuesError(queueListError(result));
+        return;
+      }
+
+      setQueues(result.data?.map(toAdminQueue) ?? []);
+    });
 
     return () => {
       cancelled = true;
     };
   }, [isAdmin, loading]);
 
-  async function refreshQueues() {
+  async function loadQueues(showLoading = true) {
+    if (showLoading) setQueuesLoading(true);
+    setQueuesError(null);
+
     const result = await apiRequest<ApiAdminQueueListItem[]>("/api/queues", "GET");
-    if (!result.ok || !result.data) return;
-    setQueues(result.data.map(toAdminQueue));
+
+    if (showLoading) setQueuesLoading(false);
+
+    if (!result.ok) {
+      setQueuesError(queueListError(result));
+      return;
+    }
+
+    setQueues(result.data?.map(toAdminQueue) ?? []);
+  }
+
+  async function refreshQueues() {
+    // A background refresh keeps the current list visible instead of swapping
+    // it for the loading state.
+    await loadQueues(false);
   }
 
   if (loading) {
@@ -967,6 +1074,7 @@ export default function Page() {
         currentUser: currentLines[queueId]?.currentUser ?? null,
         loading: true,
         error: null,
+        forbidden: false,
       },
     }));
 
@@ -990,6 +1098,7 @@ export default function Page() {
               : result.status === 404 || result.status === 405
                 ? result.message ?? "The waiting list endpoint is not available yet."
                 : result.message ?? "Could not load the waiting list.",
+          forbidden: result.status === 403,
         },
       }));
       return;
@@ -1184,6 +1293,7 @@ export default function Page() {
           currentUser: line?.currentUser ?? null,
           loading: false,
           error: null,
+          forbidden: false,
         },
       };
     });
@@ -1326,6 +1436,8 @@ export default function Page() {
     <main className={`page ${styles["admin-dashboard"]}`}>
       <QueueList
         queues={queues}
+        loading={queuesLoading}
+        error={queuesError}
         creatingQueue={creatingQueue}
         submittingQueue={submittingQueue}
         createError={createError}
@@ -1344,6 +1456,7 @@ export default function Page() {
           setCreatingQueue(true);
           setCreateError(null);
         }}
+        onRetryQueues={() => void loadQueues()}
         onNameChange={setQueueName}
         onDescriptionChange={setQueueDescription}
         onDurationChange={setExpectedDuration}
@@ -1357,6 +1470,7 @@ export default function Page() {
           currentUser={selectedLine?.currentUser ?? null}
           entriesLoading={selectedLine?.loading ?? true}
           entriesError={selectedLine?.error ?? null}
+          entriesForbidden={selectedLine?.forbidden ?? false}
           currentUserName={user?.name ?? ""}
           confirmingDelete={confirmingDeleteId === selectedQueue.queueId}
           deleting={deletingQueueId === selectedQueue.queueId}
@@ -1392,11 +1506,14 @@ export default function Page() {
       ) : (
         <Panel
           queues={queues}
+          loading={queuesLoading}
+          error={queuesError}
           updatingStatusId={updatingStatusId}
           statusError={statusError}
           confirmingDeleteId={confirmingDeleteId}
           deletingQueueId={deletingQueueId}
           deleteError={deleteError}
+          onRetryQueues={() => void loadQueues()}
           onUpdateStatus={updateQueueStatus}
           onSelectQueue={selectQueue}
           onRequestDelete={requestDeleteQueue}
