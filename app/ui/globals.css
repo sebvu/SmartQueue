@@ -103,6 +103,39 @@
   --sapphire-color: #209fb5;
   --blue-color: #1e66f5;
   --lavender-color: #7287fd;
+
+  /* === LAYOUT, SPACING, RADII, SHADOWS, TRANSITIONS === */
+  /* New shared tokens. Spacing and radii are derived from the static size
+     scale above, so they do not scale with the viewport. */
+  --space-xxxs: var(--size-xxxs-static);
+  --space-xxs: var(--size-xxs-static);
+  --space-xs: var(--size-xs-static);
+  --space-sm: var(--size-sm-static);
+  --space-md: var(--size-md-static);
+  --space-lg: var(--size-lg-static);
+  --space-xl: var(--size-xl-static);
+  --space-xxl: var(--size-xxl-static);
+  --space-xxxl: var(--size-xxxl-static);
+
+  --radius-sm: var(--size-xxxs-static);
+  --radius-md: var(--size-xxs-static);
+  --radius-lg: var(--size-xs-static);
+  --radius-xl: var(--size-sm-static);
+  --radius-pill: calc(var(--size-xxxl-static) * 3);
+
+  --shadow-sm: 0 var(--space-xxxs) var(--space-xs)
+    rgb(from var(--overlay0-color) r g b / 25%);
+  --shadow-md: 0 var(--space-xxs) var(--space-md)
+    rgb(from var(--overlay0-color) r g b / 30%);
+
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+  --transition-slow: 320ms ease;
+
+  --sidebar-width: calc(var(--size-xxxl-static) * 3);
+  --header-height: calc(var(--size-xxl-static) * 1);
+  --content-max-width: calc(var(--size-xxxl-static) * 16);
+  --tap-target: var(--size-xxl-static);
 }
 
 :root[data-theme="dark"] {

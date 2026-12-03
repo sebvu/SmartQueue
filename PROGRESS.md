@@ -5,7 +5,7 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 ## Step 2: Global styles and shared blocks
 
 - [x] `app/ui/reset.css` — already sensible; leave alone (no changes needed).
-- [ ] `app/ui/globals.css` — source of truth; add a commented new token section at the bottom of `:root` (spacing, radii, shadows, transitions, layout widths). Keep misspelled `--selection-bacground` and note the typo.
+- [x] `app/ui/globals.css` — added commented shared token section at the bottom of `:root` (spacing, radii, shadows, transitions, layout widths) derived from static size tokens. Kept misspelled `--selection-bacground` and noted the typo below.
 - [ ] `app/ui/blocks.css` — create global shared BEM blocks (`page`, `card`, `button`, `form-field`, `badge`, `empty-state`).
 - [ ] `app/ui/style.css` — legacy global styles; normalize hard-coded values (e.g., `4rem 2rem` padding) to tokens and note duplication with `blocks.css`; keep file and import.
 
@@ -48,3 +48,5 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 - No READ-ONLY file was modified.
 - `app/page.tsx` imports `./page.module.css`, which does not exist; create it during Step 5.
 - Admin link visibility in `Sidebar.tsx` is shown to everyone for now; needs a human decision later.
+- `globals.css` has a pre-existing typo: `--selection-bacground` (missing "k"). Kept as-is because other files may already reference it.
+- New shared tokens added to `globals.css`: `--space-*`, `--radius-*`, `--shadow-sm/md`, `--transition-*`, `--sidebar-width`, `--header-height`, `--content-max-width`, `--tap-target`.
