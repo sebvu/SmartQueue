@@ -12,7 +12,7 @@ export default function Page() {
 
     async function loadProfile() {
       try {
-        const response = await fetch("api/me/profile", {
+        const response = await fetch("/api/me/profile", {
           method: "GET",
           credentials: "include",
         });
