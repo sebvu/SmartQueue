@@ -60,6 +60,62 @@
   line-height: 1.4;
 }
 
+/* ---- Edit form ---- */
+
+.profile__hint {
+  margin: 0;
+  color: var(--subtext1-color);
+}
+
+.profile__hint--context-sm {
+  line-height: 1.5;
+}
+
+.profile__form {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.profile__input--error {
+  border-color: var(--error-color);
+}
+
+.profile__textarea {
+  min-height: 7rem;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.profile__field-error--context-sm {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.profile__save-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.profile__save-status--success {
+  color: var(--success-color);
+}
+
+.profile__save-status--error {
+  color: var(--error-color);
+}
+
+.profile__save-status--context-sm {
+  line-height: 1.4;
+}
+
+.profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+}
+
 /* ---- Error banner ---- */
 
 .profile__error-banner {

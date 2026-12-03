@@ -2,26 +2,32 @@
 
 ## Progress
 
-- Added distinct loading, error, and `401` states to the Profile page.
-- The page now loads `/api/me/profile` through `apiRequest`, so a real failure
-  exposes the server/network message and a working "Try again" retry.
-- `401` renders a signed-out card with a sign-in link instead of stale details.
-- Loading renders a reduced-motion-aware skeleton with a live-region label.
-- No READ-ONLY, backend, schema, or `agent.sh` changes.
+- Added a profile edit form for `fullName`, `phone`, and `preferences` that
+  calls `PATCH /api/me/profile` and refreshes the details from the response.
+- Per-field client validation mirrors the route limits (100/30/1000), and
+  server `error.fields` are mapped back onto the matching fields with
+  `aria-invalid` and `aria-describedby`.
+- Saving disables the button ("Saving...") and a live "Profile saved."
+  confirmation appears on success; network/server failures surface the message.
+- The details card now also shows phone and preferences, with "Not set"
+  fallbacks, and email is explicitly described as read-only.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
 - `npx eslint app/profile/page.tsx` passes with no warnings or errors.
-- Touched files: `app/profile/page.tsx`, `app/ui/profile/profile.module.css`.
-- The Profile page still has no edit form; that is the next item in section D.
+- Touched files: `app/profile/page.tsx`,
+  `app/ui/profile/profile.module.css`.
+- Blanking a field currently keeps the old value because the READ-ONLY route's
+  `parseBody` treats `null`/`""` as missing; the form hint documents this.
 
 ## Blockers and READ-ONLY notes
 
-- None for this item.
+- No blockers for this item.
+- Clearing `phone`/`fullName` back to empty would need a READ-ONLY route change.
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
 
 ## Exact next item
 
-- [ ] Add an edit form for `fullName`, `phone`, and `preferences` using
-  `PATCH /api/me/profile`; show per-field validation and a saved confirmation.
+- [ ] Keep email display read-only unless an email-change endpoint is added;
+  label it as such.

@@ -6,6 +6,9 @@ import { apiRequest } from "@/app/lib/api";
 import styles from "@/app/ui/profile/profile.module.css";
 
 type ProfileStatus = "loading" | "ready" | "signed-out" | "error";
+type SaveState = "idle" | "saving" | "saved";
+type FormField = "fullName" | "phone" | "preferences";
+type FieldErrors = Partial<Record<FormField, string>>;
 
 type ProfileResponse = {
   userId: string;
@@ -15,12 +18,106 @@ type ProfileResponse = {
   preferences: Record<string, unknown> | null;
 };
 
+type FormValues = {
+  fullName: string;
+  phone: string;
+  preferences: string;
+};
+
+type ProfileSaveResult = {
+  ok: boolean;
+  status: number;
+  data: ProfileResponse | null;
+  message: string | null;
+  fields: FieldErrors;
+};
+
+const MAX_FULL_NAME = 100;
+const MAX_PHONE = 30;
+const MAX_PREFERENCES = 1000;
+
+function emptyForm(values?: ProfileResponse | null): FormValues {
+  return {
+    fullName: values?.fullName ?? "",
+    phone: values?.phone ?? "",
+    preferences: values?.preferences
+      ? JSON.stringify(values.preferences, null, 2)
+      : "",
+  };
+}
+
+// Mirrors the server rules in app/api/me/profile/route.ts without editing it.
+function validate(values: FormValues): FieldErrors {
+  const errors: FieldErrors = {};
+  const fullName = values.fullName.trim();
+  const phone = values.phone.trim();
+  const preferences = values.preferences.trim();
+
+  if (fullName.length > MAX_FULL_NAME) {
+    errors.fullName = `Full name must be at most ${MAX_FULL_NAME} characters.`;
+  }
+  if (phone.length > MAX_PHONE) {
+    errors.phone = `Phone must be at most ${MAX_PHONE} characters.`;
+  }
+
+  if (preferences) {
+    try {
+      const parsed = JSON.parse(preferences) as unknown;
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        errors.preferences = "Preferences must be a JSON object.";
+      } else if (JSON.stringify(parsed).length > MAX_PREFERENCES) {
+        errors.preferences = `Preferences must be at most ${MAX_PREFERENCES} characters as JSON.`;
+      }
+    } catch {
+      errors.preferences = "Preferences must be valid JSON.";
+    }
+  }
+
+  return errors;
+}
+
+// Like apiRequest, but also returns the server's per-field validation errors.
+async function saveProfile(body: Record<string, unknown>): Promise<ProfileSaveResult> {
+  try {
+    const res = await fetch("/api/me/profile", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: ProfileResponse;
+      error?: { message?: string; fields?: FieldErrors };
+    };
+    return {
+      ok: res.ok,
+      status: res.status,
+      data: json.data ?? null,
+      message: json.error?.message ?? null,
+      fields: json.error?.fields ?? {},
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      data: null,
+      message: "Could not reach the server.",
+      fields: {},
+    };
+  }
+}
+
 export default function Page() {
-  const [username, setUsername] = useState("N/A");
-  const [email, setEmail] = useState("N/A");
+  const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [status, setStatus] = useState<ProfileStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  const [values, setValues] = useState<FormValues>(emptyForm());
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [touched, setTouched] = useState<Partial<Record<FormField, boolean>>>({});
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const retry = useCallback(() => {
     setReloadKey((key) => key + 1);
@@ -52,8 +149,8 @@ export default function Page() {
         return;
       }
 
-      setUsername(result.data.fullName || "Not set");
-      setEmail(result.data.email);
+      setProfile(result.data);
+      setValues(emptyForm(result.data));
       setStatus("ready");
     }
 
@@ -63,6 +160,81 @@ export default function Page() {
       cancelled = true;
     };
   }, [reloadKey]);
+
+  const change =
+    (field: FormField) =>
+    (
+      event: React.ChangeEvent<
+        HTMLInputElement | HTMLTextAreaElement
+      >
+    ) => {
+      const value = event.target.value;
+      setValues((current) => ({ ...current, [field]: value }));
+      setTouched((current) => ({ ...current, [field]: true }));
+      setFieldErrors((current) => ({ ...current, [field]: undefined }));
+      setSaveState("idle");
+      setSaveMessage(null);
+    };
+
+  const blur = (field: FormField) => () => {
+    setTouched((current) => ({ ...current, [field]: true }));
+  };
+
+  const fieldError = (field: FormField) =>
+    fieldErrors[field] ??
+    (touched[field] ? validate(values)[field] : undefined);
+
+  const inputClass = (field: FormField) =>
+    fieldError(field)
+      ? `form-field__input ${styles["profile__input--error"]}`
+      : "form-field__input";
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setTouched({ fullName: true, phone: true, preferences: true });
+    setFieldErrors({});
+    setSaveMessage(null);
+
+    const errors = validate(values);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setSaveState("idle");
+      return;
+    }
+
+    const fullName = values.fullName.trim();
+    const phone = values.phone.trim();
+    const preferences = values.preferences.trim();
+
+    const body: Record<string, unknown> = {};
+    if (fullName) body.fullName = fullName;
+    if (phone) body.phone = phone;
+    if (preferences) body.preferences = JSON.parse(preferences) as unknown;
+
+    setSaveState("saving");
+    const result = await saveProfile(body);
+
+    if (result.status === 401) {
+      setStatus("signed-out");
+      return;
+    }
+
+    if (!result.ok || !result.data) {
+      setFieldErrors(result.fields);
+      setSaveMessage(
+        result.message ?? "Could not save your profile. Please try again."
+      );
+      setSaveState("idle");
+      return;
+    }
+
+    setProfile(result.data);
+    setValues(emptyForm(result.data));
+    setTouched({});
+    setFieldErrors({});
+    setSaveState("saved");
+    setSaveMessage("Profile saved.");
+  };
 
   return (
     <main className={`page ${styles.profile}`}>
@@ -148,33 +320,192 @@ export default function Page() {
           </p>
         </section>
       ) : (
-        <section className="card" aria-labelledby="profile-details-heading">
-          <h2
-            id="profile-details-heading"
-            className={`${styles["profile__heading"]} ${styles["profile__heading--context-md"]}`}
-          >
-            Account details
-          </h2>
+        <>
+          <section className="card" aria-labelledby="profile-details-heading">
+            <h2
+              id="profile-details-heading"
+              className={`${styles["profile__heading"]} ${styles["profile__heading--context-md"]}`}
+            >
+              Account details
+            </h2>
 
-          <dl className={styles["profile__details"]}>
-            <div className={styles["profile__row"]}>
-              <dt className={styles["profile__label"]}>Username</dt>
-              <dd
-                className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
-              >
-                {username}
-              </dd>
-            </div>
-            <div className={styles["profile__row"]}>
-              <dt className={styles["profile__label"]}>Email</dt>
-              <dd
-                className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
-              >
-                {email}
-              </dd>
-            </div>
-          </dl>
-        </section>
+            <dl className={styles["profile__details"]}>
+              <div className={styles["profile__row"]}>
+                <dt className={styles["profile__label"]}>Full name</dt>
+                <dd
+                  className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
+                >
+                  {profile?.fullName || "Not set"}
+                </dd>
+              </div>
+              <div className={styles["profile__row"]}>
+                <dt className={styles["profile__label"]}>Email</dt>
+                <dd
+                  className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
+                >
+                  {profile?.email}
+                </dd>
+              </div>
+              <div className={styles["profile__row"]}>
+                <dt className={styles["profile__label"]}>Phone</dt>
+                <dd
+                  className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
+                >
+                  {profile?.phone || "Not set"}
+                </dd>
+              </div>
+              <div className={styles["profile__row"]}>
+                <dt className={styles["profile__label"]}>Preferences</dt>
+                <dd
+                  className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
+                >
+                  {profile?.preferences
+                    ? JSON.stringify(profile.preferences)
+                    : "Not set"}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="card" aria-labelledby="profile-edit-heading">
+            <h2
+              id="profile-edit-heading"
+              className={`${styles["profile__heading"]} ${styles["profile__heading--context-md"]}`}
+            >
+              Edit profile
+            </h2>
+            <p
+              className={`${styles["profile__hint"]} ${styles["profile__hint--context-sm"]}`}
+            >
+              Leave a field blank to keep its current value. Email stays
+              read-only until an email-change endpoint exists.
+            </p>
+
+            <form className={styles["profile__form"]} onSubmit={handleSubmit} noValidate>
+              <div className="form-field">
+                <label
+                  className="form-field__label"
+                  htmlFor="profile-full-name"
+                >
+                  Full name
+                </label>
+                <input
+                  id="profile-full-name"
+                  className={inputClass("fullName")}
+                  type="text"
+                  value={values.fullName}
+                  onChange={change("fullName")}
+                  onBlur={blur("fullName")}
+                  maxLength={MAX_FULL_NAME}
+                  autoComplete="name"
+                  aria-invalid={Boolean(fieldError("fullName"))}
+                  aria-describedby={
+                    fieldError("fullName") ? "profile-full-name-error" : undefined
+                  }
+                />
+                {fieldError("fullName") && (
+                  <p
+                    id="profile-full-name-error"
+                    className={`form-field__error ${styles["profile__field-error--context-sm"]}`}
+                  >
+                    {fieldError("fullName")}
+                  </p>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label className="form-field__label" htmlFor="profile-phone">
+                  Phone
+                </label>
+                <input
+                  id="profile-phone"
+                  className={inputClass("phone")}
+                  type="tel"
+                  value={values.phone}
+                  onChange={change("phone")}
+                  onBlur={blur("phone")}
+                  maxLength={MAX_PHONE}
+                  autoComplete="tel"
+                  aria-invalid={Boolean(fieldError("phone"))}
+                  aria-describedby={
+                    fieldError("phone") ? "profile-phone-error" : undefined
+                  }
+                />
+                {fieldError("phone") && (
+                  <p
+                    id="profile-phone-error"
+                    className={`form-field__error ${styles["profile__field-error--context-sm"]}`}
+                  >
+                    {fieldError("phone")}
+                  </p>
+                )}
+              </div>
+
+              <div className="form-field">
+                <label
+                  className="form-field__label"
+                  htmlFor="profile-preferences"
+                >
+                  Preferences (JSON object)
+                </label>
+                <textarea
+                  id="profile-preferences"
+                  className={`${inputClass("preferences")} ${styles["profile__textarea"]}`}
+                  value={values.preferences}
+                  onChange={change("preferences")}
+                  onBlur={blur("preferences")}
+                  rows={5}
+                  spellCheck={false}
+                  placeholder='{ "emailAlerts": true }'
+                  aria-invalid={Boolean(fieldError("preferences"))}
+                  aria-describedby={
+                    fieldError("preferences")
+                      ? "profile-preferences-error"
+                      : "profile-preferences-hint"
+                  }
+                />
+                {fieldError("preferences") ? (
+                  <p
+                    id="profile-preferences-error"
+                    className={`form-field__error ${styles["profile__field-error--context-sm"]}`}
+                  >
+                    {fieldError("preferences")}
+                  </p>
+                ) : (
+                  <p
+                    id="profile-preferences-hint"
+                    className={`form-field__hint ${styles["profile__hint--context-sm"]}`}
+                  >
+                    Stored as a JSON object, up to {MAX_PREFERENCES} characters.
+                  </p>
+                )}
+              </div>
+
+              {saveMessage && (
+                <p
+                  className={
+                    saveState === "saved"
+                      ? `${styles["profile__save-status"]} ${styles["profile__save-status--success"]} ${styles["profile__save-status--context-sm"]}`
+                      : `${styles["profile__save-status"]} ${styles["profile__save-status--error"]} ${styles["profile__save-status--context-sm"]}`
+                  }
+                  role={saveState === "saved" ? "status" : "alert"}
+                >
+                  {saveMessage}
+                </p>
+              )}
+
+              <div className={styles["profile__actions"]}>
+                <button
+                  type="submit"
+                  className="button button--primary"
+                  disabled={saveState === "saving"}
+                >
+                  {saveState === "saving" ? "Saving..." : "Save changes"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </>
       )}
     </main>
   );
