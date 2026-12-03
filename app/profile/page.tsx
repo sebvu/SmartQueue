@@ -1,32 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "@/app/ui/profile/profile.module.css";
 
 export default function Page() {
   const [username, setUsername] = useState("N/A");
   const [email, setEmail] = useState("N/A");
 
-  // set username and email to display
-  (async () => {
-    try {
-      const response = await fetch("api/me/profile", {
-        method: "GET",
-        credentials: "include",
-      });
+  useEffect(() => {
+    let cancelled = false;
 
-      if (!response.ok) {
-        throw new Error("API call for get profile failed");
+    async function loadProfile() {
+      try {
+        const response = await fetch("api/me/profile", {
+          method: "GET",
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          throw new Error("API call for get profile failed");
+        }
+
+        const data = (await response.json()).data;
+
+        if (cancelled) return;
+
+        setUsername(data.fullName);
+        setEmail(data.email);
+      } catch (err) {
+        if (!cancelled) {
+          console.error(err);
+        }
       }
-
-      const data = (await response.json()).data;
-
-      setUsername(data.fullName);
-      setEmail(data.email);
-    } catch (err) {
-      console.error(err);
     }
-  })();
+
+    loadProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <main className={`page ${styles.profile}`}>
