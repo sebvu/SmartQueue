@@ -2,17 +2,24 @@
 
 ## Progress
 
-- Completed the next unchecked item (section F: "no manageable queues" state
-  with a create link).
-- The admin panel's two empty states now use "No manageable queues" /
-  "No manageable queues yet" wording instead of "No active queues" /
-  "No organization yet".
-- Both empty states include a primary create action that opens the create form
-  in the queue list, so the empty dashboard has a next step:
-  - With an inferred organization: "Create a queue".
-  - Without one: "Start creating a queue", alongside the existing
-    create-organization prerequisite steps.
-- The queue list's empty copy now matches the same wording.
+- Completed section F: "Audit every admin mutation for optimistic UI and failure
+  rollback (open/close, create, edit, deactivate, serve, remove)."
+- Audit outcome:
+  - `open/close` and `remove` are optimistic with full rollback to the captured
+    previous value and a server reload after success.
+  - `create`, `edit`, `deactivate`, and `serve` are server-authoritative; they
+    disable the active action, keep the form/line intact on failure, and only
+    apply changes after success.
+- Two gaps found by the audit were fixed in
+  `app/admin-dashboard/page.tsx`:
+  - Adding yourself silently ignored join failures. It now uses `apiRequest`,
+    shows a status-specific alert (`401`/`404`/`405`/`409`/fallback), disables
+    the button as "Adding..." while in flight, and still reloads the line on
+    success.
+  - Mutations could overlap and race. Handlers now guard other in-flight
+    mutations, and affected buttons/confirmation controls are disabled while
+    another action runs (status update vs. deactivate, serve/remove/add vs. one
+    another, multiple remove buttons).
 
 ## Current state
 
@@ -25,16 +32,13 @@
 
 ## Blockers and READ-ONLY notes
 
-- "Manageable" still cannot be filtered per queue: `/api/auth/me` exposes only
-  the account role and `/api/queues` returns every active queue, so an
-  account-level `ADMIN` sees all queues. The new state is ready for the
-  `ownedOrgIds`/`adminQueueIds` signal tracked in section E item 80 / F item 85.
-- There is still no create-organization page or endpoint; the no-org state
-  remains explanatory and can only open the queue form (which keeps the org
-  hint).
-- Section E admin endpoint blockers remain: create/edit/serve/remove still
-  receive `404`/`405` until the missing READ-ONLY handlers land.
+- Admin create/edit/deactivate/serve/remove still receive `404`/`405` until the
+  READ-ONLY backend item (section E) adds the missing route handlers. The UI
+  already handles those statuses and rolls back.
+- The per-queue `ownedOrgIds`/`adminQueueIds` signal is still unavailable from
+  `/api/auth/me`, so the dashboard continues to treat every loaded active queue
+  as manageable.
 
 ## Exact next item
 
-- [ ] Audit every admin mutation for optimistic UI and failure rollback (open/close, create, edit, deactivate, serve, remove).
+- [ ] Surface `403` and `409` messages verbatim instead of a generic failure.

@@ -497,7 +497,7 @@ function Panel({
                   <button
                     className="button button--secondary"
                     onClick={() => onSelectQueue(queue.queueId)}
-                    disabled={isDeleting}
+                    disabled={isDeleting || isUpdating}
                   >
                     Manage Queue
                   </button>
@@ -508,7 +508,7 @@ function Panel({
                         <button
                           className="button button--danger"
                           onClick={() => onDeleteQueue(queue)}
-                          disabled={isDeleting}
+                          disabled={isDeleting || isUpdating}
                         >
                           {isDeleting ? "Deactivating..." : "Confirm"}
                         </button>
@@ -525,7 +525,7 @@ function Panel({
                     <button
                       className="button button--danger"
                       onClick={() => onRequestDelete(queue.queueId)}
-                      disabled={isDeleting}
+                      disabled={isDeleting || isUpdating}
                     >
                       Deactivate
                     </button>
@@ -550,12 +550,15 @@ type ManageQueueProps = {
   currentUserName: string;
   confirmingDelete: boolean;
   deleting: boolean;
+  updatingStatus: boolean;
   deleteError: string | null;
   editing: boolean;
   savingEdit: boolean;
   editError: string | null;
   serving: boolean;
   serveError: string | null;
+  addingUser: boolean;
+  addUserError: string | null;
   removingEntryId: string | null;
   removeError: string | null;
   editName: string;
@@ -590,12 +593,15 @@ function ManageQueue({
   currentUserName,
   confirmingDelete,
   deleting,
+  updatingStatus,
   deleteError,
   editing,
   savingEdit,
   editError,
   serving,
   serveError,
+  addingUser,
+  addUserError,
   removingEntryId,
   removeError,
   editName,
@@ -747,15 +753,25 @@ function ManageQueue({
         <button
           className="button button--primary"
           onClick={onServiceNext}
-          disabled={serving}
+          disabled={
+            serving || addingUser || Boolean(removingEntryId) || deleting || savingEdit || editing
+          }
         >
           {serving ? "Serving..." : "Service Next User"}
         </button>
-        <button className="button button--secondary" onClick={onAddUser}>{`Add ${currentUserName || "TestUser"}`}</button>
+        <button
+          className="button button--secondary"
+          onClick={onAddUser}
+          disabled={
+            addingUser || serving || Boolean(removingEntryId) || deleting || savingEdit || editing
+          }
+        >
+          {addingUser ? "Adding..." : `Add ${currentUserName || "TestUser"}`}
+        </button>
         <button
           className="button button--secondary"
           onClick={onStartEdit}
-          disabled={editing || deleting}
+          disabled={editing || deleting || serving || addingUser || Boolean(removingEntryId)}
         >
           Edit details
         </button>
@@ -763,7 +779,11 @@ function ManageQueue({
           <div className={`${styles["admin-dashboard__confirm"]} ${styles["admin-dashboard__confirm--context-sm"]}`}>
             <p className={styles["admin-dashboard__confirm-text"]}>Deactivate this queue?</p>
             <div className={styles["admin-dashboard__confirm-actions"]}>
-              <button className="button button--danger" onClick={onDeleteQueue} disabled={deleting}>
+              <button
+                className="button button--danger"
+                onClick={onDeleteQueue}
+                disabled={deleting || updatingStatus || serving || addingUser || Boolean(removingEntryId)}
+              >
                 {deleting ? "Deactivating..." : "Confirm"}
               </button>
               <button className="button button--secondary" onClick={onCancelDelete} disabled={deleting}>
@@ -772,11 +792,23 @@ function ManageQueue({
             </div>
           </div>
         ) : (
-          <button className="button button--danger" onClick={onRequestDelete} disabled={deleting}>
+          <button
+            className="button button--danger"
+            onClick={onRequestDelete}
+            disabled={deleting || updatingStatus || serving || addingUser || Boolean(removingEntryId)}
+          >
             Deactivate Queue
           </button>
         )}
       </div>
+      {addUserError ? (
+        <p
+          role="alert"
+          className={`${styles["admin-dashboard__status-error"]} ${styles["admin-dashboard__status-error--context-sm"]}`}
+        >
+          {addUserError}
+        </p>
+      ) : null}
       {serveError ? (
         <p
           role="alert"
@@ -844,7 +876,9 @@ function ManageQueue({
                 <button
                   className="button button--danger"
                   onClick={() => onRemoveUser(queueUser)}
-                  disabled={removingEntryId === queueUser.entryId}
+                  disabled={
+                    Boolean(removingEntryId) || serving || addingUser || savingEdit || deleting
+                  }
                 >
                   {removingEntryId === queueUser.entryId ? "Removing..." : "Remove"}
                 </button>
@@ -932,6 +966,8 @@ export default function Page() {
   const [editError, setEditError] = useState<string | null>(null);
   const [servingQueueId, setServingQueueId] = useState<string | null>(null);
   const [serveError, setServeError] = useState<string | null>(null);
+  const [addingQueueId, setAddingQueueId] = useState<string | null>(null);
+  const [addUserError, setAddUserError] = useState<string | null>(null);
   const [removingEntryId, setRemovingEntryId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -1109,7 +1145,16 @@ export default function Page() {
   // `/api/queues` (which only lists active queues), so a successful response
   // removes the row and falls back to the empty state when nothing is left.
   async function deleteQueue(queue: AdminQueue) {
-    if (deletingQueueId) return;
+    if (
+      deletingQueueId ||
+      updatingStatusId === queue.queueId ||
+      addingQueueId ||
+      removingEntryId ||
+      servingQueueId ||
+      savingEdit
+    ) {
+      return;
+    }
 
     setDeleteError(null);
     setDeletingQueueId(queue.queueId);
@@ -1196,6 +1241,7 @@ export default function Page() {
     setEditingQueueId(null);
     setEditError(null);
     setServeError(null);
+    setAddUserError(null);
     setRemoveError(null);
 
     if (id) void loadEntries(id);
@@ -1299,7 +1345,16 @@ export default function Page() {
   // server rejects it. A successful change reloads the list so the row shows the
   // server's own state instead of trusting the optimistic copy.
   async function updateQueueStatus(queue: AdminQueue) {
-    if (updatingStatusId) return;
+    if (
+      updatingStatusId ||
+      deletingQueueId ||
+      addingQueueId ||
+      removingEntryId ||
+      servingQueueId ||
+      savingEdit
+    ) {
+      return;
+    }
 
     const isOpen = !queue.isOpen;
     setStatusError(null);
@@ -1341,25 +1396,53 @@ export default function Page() {
   }
 
   async function addUser(queue: AdminQueue | undefined) {
-    if (!queue) return;
+    if (
+      !queue ||
+      addingQueueId ||
+      servingQueueId ||
+      removingEntryId ||
+      deletingQueueId ||
+      savingEdit
+    ) {
+      return;
+    }
+
+    setAddUserError(null);
+    setAddingQueueId(queue.queueId);
 
     // The session-backed join endpoint resolves the caller from the cookie, so
     // only the queue id is needed here. Its response carries the real account id.
-    const res = await fetch(`api/queues/${queue.queueId}/join`, {
-      method: "POST",
-    });
+    const result = await apiRequest<{ entry?: { entryId?: string; userId?: string } }>(
+      `/api/queues/${queue.queueId}/join`,
+      "POST",
+    );
 
-    if (!res.ok) return;
+    if (!result.ok || !result.data) {
+      setAddUserError(
+        result.status === 401
+          ? result.message ?? "Your session expired. Sign in again to add yourself."
+          : result.status === 404
+            ? result.message ?? `"${queue.name}" no longer exists. Refresh and try again.`
+            : result.status === 405
+              ? result.message ?? "The join endpoint is not available yet."
+              : result.status === 409
+                ? result.message ?? `You cannot join "${queue.name}" right now.`
+                : result.message ?? `Could not add yourself to "${queue.name}". Try again.`,
+      );
+      setAddingQueueId(null);
+      return;
+    }
 
-    const body = (await res.json().catch(() => null)) as
-      | { data?: { entry?: { entryId?: string; userId?: string } } }
-      | null;
-    const joinedUserId = body?.data?.entry?.userId ?? user?.userId;
+    const joinedUserId = result.data.entry?.userId ?? user?.userId;
 
-    if (!joinedUserId) return;
+    if (!joinedUserId) {
+      setAddUserError(`Could not read your account from the join response for "${queue.name}".`);
+      setAddingQueueId(null);
+      return;
+    }
 
     const nextUser: QueueUser = {
-      entryId: body?.data?.entry?.entryId ?? joinedUserId,
+      entryId: result.data.entry?.entryId ?? joinedUserId,
       userId: joinedUserId,
       name: user?.name ?? "TestUser",
       position: null,
@@ -1389,6 +1472,8 @@ export default function Page() {
       ),
     );
 
+    setAddingQueueId(null);
+
     // Reconcile the local row with server ordering/positions. A missing
     // endpoint leaves the optimistic row in place behind the error banner.
     await loadEntries(queue.queueId);
@@ -1399,7 +1484,16 @@ export default function Page() {
   // queue length if the server rejects it. On success the line and list reload
   // so positions/length come back from the server instead of the optimistic copy.
   async function removeUser(queue: AdminQueue | undefined, removedUser: QueueUser) {
-    if (!queue || removingEntryId) return;
+    if (
+      !queue ||
+      removingEntryId ||
+      servingQueueId ||
+      addingQueueId ||
+      deletingQueueId ||
+      savingEdit
+    ) {
+      return;
+    }
 
     const previousUsers = lines[queue.queueId]?.users ?? [];
     const previousLength = queue.queueLength;
@@ -1479,7 +1573,16 @@ export default function Page() {
   // READ-ONLY/missing, so a 404/405 leaves a retryable message while the
   // current line stays on screen.
   async function serviceNextUser(queue: AdminQueue | undefined) {
-    if (!queue || servingQueueId) return;
+    if (
+      !queue ||
+      servingQueueId ||
+      addingQueueId ||
+      removingEntryId ||
+      deletingQueueId ||
+      savingEdit
+    ) {
+      return;
+    }
 
     setServeError(null);
     setServingQueueId(queue.queueId);
@@ -1559,12 +1662,15 @@ export default function Page() {
           currentUserName={user?.name ?? ""}
           confirmingDelete={confirmingDeleteId === selectedQueue.queueId}
           deleting={deletingQueueId === selectedQueue.queueId}
+          updatingStatus={updatingStatusId === selectedQueue.queueId}
           deleteError={deleteError}
           editing={editingQueueId === selectedQueue.queueId}
           savingEdit={savingEdit}
           editError={editError}
           serving={servingQueueId === selectedQueue.queueId}
           serveError={serveError}
+          addingUser={addingQueueId === selectedQueue.queueId}
+          addUserError={addUserError}
           removingEntryId={removingEntryId}
           removeError={removeError}
           editName={editName}
