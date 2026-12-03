@@ -75,6 +75,22 @@
   gap: var(--space-sm);
 }
 
+.admin-dashboard__edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background-color: var(--secondary-pane2);
+  border: 1px solid var(--overlay0-color);
+  border-radius: var(--radius-md);
+}
+
+.admin-dashboard__edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
 .admin-dashboard__create {
   align-self: center;
 }

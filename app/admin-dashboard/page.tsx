@@ -346,12 +346,28 @@ type ManageQueueProps = {
   confirmingDelete: boolean;
   deleting: boolean;
   deleteError: string | null;
+  editing: boolean;
+  savingEdit: boolean;
+  editError: string | null;
+  editName: string;
+  editDescription: string;
+  editDuration: string;
+  editPriority: PriorityLevel;
+  editCapacity: string;
   onServiceNext: () => void;
   onAddUser: () => void;
   onRemoveUser: (user: QueueUser) => void;
   onRequestDelete: () => void;
   onCancelDelete: () => void;
   onDeleteQueue: () => void;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  onSaveEdit: (e: React.FormEvent<HTMLFormElement>) => void;
+  onEditNameChange: (value: string) => void;
+  onEditDescriptionChange: (value: string) => void;
+  onEditDurationChange: (value: string) => void;
+  onEditPriorityChange: (value: PriorityLevel) => void;
+  onEditCapacityChange: (value: string) => void;
 };
 
 function ManageQueue({
@@ -360,12 +376,28 @@ function ManageQueue({
   confirmingDelete,
   deleting,
   deleteError,
+  editing,
+  savingEdit,
+  editError,
+  editName,
+  editDescription,
+  editDuration,
+  editPriority,
+  editCapacity,
   onServiceNext,
   onAddUser,
   onRemoveUser,
   onRequestDelete,
   onCancelDelete,
   onDeleteQueue,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
+  onEditNameChange,
+  onEditDescriptionChange,
+  onEditDurationChange,
+  onEditPriorityChange,
+  onEditCapacityChange,
 }: ManageQueueProps) {
   return (
     <section className={styles["admin-dashboard__content"]}>
@@ -389,9 +421,118 @@ function ManageQueue({
           {deleteError}
         </p>
       ) : null}
+      {editing ? (
+        <form
+          className={styles["admin-dashboard__edit-form"]}
+          onSubmit={onSaveEdit}
+        >
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="admin-queue-edit-name">
+              Queue name
+            </label>
+            <input
+              id="admin-queue-edit-name"
+              className="form-field__input"
+              type="text"
+              value={editName}
+              onChange={(e) => onEditNameChange(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="admin-queue-edit-description">
+              Description
+            </label>
+            <textarea
+              id="admin-queue-edit-description"
+              className="form-field__input"
+              value={editDescription}
+              onChange={(e) => onEditDescriptionChange(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="admin-queue-edit-duration">
+              Expected duration (minutes)
+            </label>
+            <input
+              id="admin-queue-edit-duration"
+              className="form-field__input"
+              type="number"
+              value={editDuration}
+              onChange={(e) => onEditDurationChange(e.target.value)}
+              min="1"
+              required
+            />
+          </div>
+
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="admin-queue-edit-priority">
+              Priority
+            </label>
+            <select
+              id="admin-queue-edit-priority"
+              className="form-field__input"
+              value={editPriority}
+              onChange={(e) => onEditPriorityChange(e.target.value as PriorityLevel)}
+            >
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+            </select>
+          </div>
+
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="admin-queue-edit-capacity">
+              Max capacity
+            </label>
+            <input
+              id="admin-queue-edit-capacity"
+              className="form-field__input"
+              type="number"
+              value={editCapacity}
+              onChange={(e) => onEditCapacityChange(e.target.value)}
+              min="1"
+              required
+            />
+          </div>
+
+          {editError ? (
+            <p
+              role="alert"
+              className={`${styles["admin-dashboard__form-error"]} ${styles["admin-dashboard__form-error--context-sm"]}`}
+            >
+              {editError}
+            </p>
+          ) : null}
+
+          <div className={styles["admin-dashboard__edit-actions"]}>
+            <button type="submit" className="button button--primary" disabled={savingEdit}>
+              {savingEdit ? "Saving..." : "Save changes"}
+            </button>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={onCancelEdit}
+              disabled={savingEdit}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
       <div className={styles["admin-dashboard__actions"]}>
         <button className="button button--primary" onClick={onServiceNext}>Service Next User</button>
         <button className="button button--secondary" onClick={onAddUser}>{`Add ${currentUserName || "TestUser"}`}</button>
+        <button
+          className="button button--secondary"
+          onClick={onStartEdit}
+          disabled={editing || deleting}
+        >
+          Edit details
+        </button>
         {confirmingDelete ? (
           <div className={`${styles["admin-dashboard__confirm"]} ${styles["admin-dashboard__confirm--context-sm"]}`}>
             <p className={styles["admin-dashboard__confirm-text"]}>Deactivate this queue?</p>
@@ -491,6 +632,14 @@ export default function Page() {
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [deletingQueueId, setDeletingQueueId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [editingQueueId, setEditingQueueId] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editDuration, setEditDuration] = useState("");
+  const [editPriority, setEditPriority] = useState<PriorityLevel>("LOW");
+  const [editCapacity, setEditCapacity] = useState("");
   const selectedQueue = queues.find((queue) => queue.queueId === selectedQueueId);
   // Creation needs an organization id. Until `/api/auth/me` exposes owned orgs,
   // the first loaded queue's org is the best available source and keeps us off
@@ -654,6 +803,106 @@ export default function Page() {
     setDeletingQueueId(null);
   }
 
+  function selectQueue(id: string | null) {
+    setSelectedQueueId(id);
+    setEditingQueueId(null);
+    setEditError(null);
+  }
+
+  function startEditQueue(queue: AdminQueue) {
+    if (savingEdit) return;
+
+    setEditingQueueId(queue.queueId);
+    setEditName(queue.name);
+    setEditDescription(queue.description);
+    setEditDuration(String(queue.expectedDurationMinutes));
+    setEditPriority(queue.priorityLevel);
+    setEditCapacity(String(queue.maxCapacity));
+    setEditError(null);
+  }
+
+  function cancelEditQueue() {
+    if (savingEdit) return;
+
+    setEditingQueueId(null);
+    setEditError(null);
+  }
+
+  // Editing reuses the create form's validation shape. The queue id stays a
+  // server value; only the editable details are sent back.
+  async function saveQueueEdit(
+    e: React.FormEvent<HTMLFormElement>,
+    queue: AdminQueue | undefined,
+  ) {
+    e.preventDefault();
+
+    if (!queue || savingEdit) return;
+
+    const duration = Number(editDuration);
+    const capacity = Number(editCapacity);
+
+    if (
+      !editName.trim() ||
+      !editDescription.trim() ||
+      !Number.isFinite(duration) ||
+      duration < 1 ||
+      !Number.isFinite(capacity) ||
+      capacity < 1
+    ) {
+      setEditError("Enter a name, description, duration, and capacity first.");
+      return;
+    }
+
+    setEditError(null);
+    setSavingEdit(true);
+
+    const result = await apiRequest<Queue>(
+      `/api/queues/${queue.queueId}`,
+      "PATCH",
+      {
+        name: editName.trim(),
+        description: editDescription.trim(),
+        expectedDurationMinutes: duration,
+        priorityLevel: editPriority,
+        maxCapacity: capacity,
+      },
+    );
+
+    setSavingEdit(false);
+
+    if (!result.ok) {
+      setEditError(
+        result.status === 403
+          ? result.message ?? `You do not have permission to edit "${queue.name}".`
+          : result.status === 404
+            ? result.message ?? `"${queue.name}" no longer exists. Refresh and try again.`
+            : result.status === 400
+              ? result.message ?? "Check the queue details and try again."
+              : result.status === 409
+                ? result.message ?? `"${queue.name}" changed on the server. Refresh and try again.`
+                : result.message ?? `Could not save "${queue.name}". Try again.`,
+      );
+      return;
+    }
+
+    setQueues((currentQueues) =>
+      currentQueues.map((currentQueue) =>
+        currentQueue.queueId === queue.queueId
+          ? {
+              ...currentQueue,
+              name: editName.trim(),
+              description: editDescription.trim(),
+              expectedDurationMinutes: duration,
+              priorityLevel: editPriority,
+              maxCapacity: capacity,
+            }
+          : currentQueue,
+      ),
+    );
+    setEditingQueueId(null);
+    await refreshQueues();
+  }
+
   // Optimistically flip the queue, then roll back to the previous value if the
   // server rejects it. A successful change reloads the list so the row shows the
   // server's own state instead of trusting the optimistic copy.
@@ -779,7 +1028,7 @@ export default function Page() {
         expectedDuration={expectedDuration}
         priorityLevel={priorityLevel}
         maxCapacity={maxCapacity}
-        onSelectQueue={setSelectedQueueId}
+        onSelectQueue={selectQueue}
         onCreateQueue={createQueue}
         onCancelCreate={() => {
           setCreatingQueue(false);
@@ -802,12 +1051,28 @@ export default function Page() {
           confirmingDelete={confirmingDeleteId === selectedQueue.queueId}
           deleting={deletingQueueId === selectedQueue.queueId}
           deleteError={deleteError}
+          editing={editingQueueId === selectedQueue.queueId}
+          savingEdit={savingEdit}
+          editError={editError}
+          editName={editName}
+          editDescription={editDescription}
+          editDuration={editDuration}
+          editPriority={editPriority}
+          editCapacity={editCapacity}
           onServiceNext={() => serviceNextUser(selectedQueue)}
           onAddUser={() => addUser(selectedQueue)}
           onRemoveUser={(removedUser) => removeUser(selectedQueue, removedUser)}
           onRequestDelete={() => requestDeleteQueue(selectedQueue.queueId)}
           onCancelDelete={cancelDeleteQueue}
           onDeleteQueue={() => deleteQueue(selectedQueue)}
+          onStartEdit={() => startEditQueue(selectedQueue)}
+          onCancelEdit={cancelEditQueue}
+          onSaveEdit={(e) => saveQueueEdit(e, selectedQueue)}
+          onEditNameChange={setEditName}
+          onEditDescriptionChange={setEditDescription}
+          onEditDurationChange={setEditDuration}
+          onEditPriorityChange={setEditPriority}
+          onEditCapacityChange={setEditCapacity}
         />
       ) : (
         <Panel
@@ -818,7 +1083,7 @@ export default function Page() {
           deletingQueueId={deletingQueueId}
           deleteError={deleteError}
           onUpdateStatus={updateQueueStatus}
-          onSelectQueue={setSelectedQueueId}
+          onSelectQueue={selectQueue}
           onRequestDelete={requestDeleteQueue}
           onCancelDelete={cancelDeleteQueue}
           onDeleteQueue={deleteQueue}
