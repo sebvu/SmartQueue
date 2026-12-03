@@ -59,3 +59,116 @@
 .profile__value--context-sm {
   line-height: 1.4;
 }
+
+/* ---- Error banner ---- */
+
+.profile__error-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  color: var(--subtext1-color);
+  background-color: var(--secondary-pane1);
+  border-left: 4px solid var(--error-color);
+  border-radius: var(--radius-md);
+}
+
+.profile__error-text {
+  flex: 1;
+  min-width: 12rem;
+  margin: 0;
+}
+
+.profile__error-text--context-sm {
+  line-height: 1.5;
+}
+
+/* ---- Loading skeleton ---- */
+
+.profile__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.profile__skeleton-line {
+  display: block;
+  width: 100%;
+  height: 1em;
+  background-color: var(--surface1-color);
+  border-radius: var(--radius-sm);
+  animation: profile-pulse 1.4s ease-in-out infinite;
+}
+
+.profile__skeleton-line--wide {
+  width: 70%;
+}
+
+.profile__skeleton-line--short {
+  width: 40%;
+}
+
+@keyframes profile-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile__skeleton-line {
+    animation: none;
+  }
+}
+
+/* ---- Empty states ---- */
+
+.profile__empty {
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.profile__empty-title {
+  margin: 0;
+  color: var(--text-color);
+  font-weight: 700;
+}
+
+.profile__empty-title--context-md {
+  line-height: 1.3;
+}
+
+.profile__empty-text {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--subtext1-color);
+}
+
+.profile__empty-text--context-sm {
+  line-height: 1.5;
+}
+
+.profile__empty-link {
+  text-decoration: none;
+}
+
+.profile__empty-link:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
+}
+
+/* ---- Utilities ---- */
+
+.profile__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}

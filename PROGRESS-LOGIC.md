@@ -56,7 +56,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 
 - [x] Move the profile `fetch("api/me/profile")` out of the render body into an effect (or a hook) so it does not fire on every render. The request now runs once from a `useEffect` with a cancellation flag so late responses cannot set state after unmount.
 - [x] Use `/api/me/profile` with a same-origin absolute path (`/api/me/profile`), which also removes the static-build `Invalid URL` warning. Done: the Profile fetch now targets `/api/me/profile`.
-- [ ] Add loading, error, and `401` states to the Profile page.
+- [x] Add loading, error, and `401` states to the Profile page. Done: the page now uses `apiRequest` and tracks `loading | ready | signed-out | error`. Loading shows a reduced-motion-aware skeleton, a `401` shows a signed-out card with a sign-in link, and a real failure shows the server/network message with a "Try again" retry. The profile card keeps a "Not set" fallback for a missing name.
 - [ ] Add an edit form for `fullName`, `phone`, and `preferences` using `PATCH /api/me/profile`; show per-field validation and a saved confirmation.
 - [ ] Keep email display read-only unless an email-change endpoint is added; label it as such.
 - [ ] Show account role and, for admins, the queues/orgs they can manage.
