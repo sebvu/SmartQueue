@@ -166,7 +166,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: long seeded and temporary long names across all affected pages.
   - Commit: `style: truncate long names consistently`
 
-- [ ] **T14 — Normalize hover, focus, and target sizes**
+- [x] **T14 — Normalize hover, focus, and target sizes**
   - Files: `app/ui/*/*.module.css` (only rules that need it)
   - Change: Pair every hover-only affordance with `:focus-visible`, add the guide's
     `1.05`/`1.08`/`1.1` scale only where interaction warrants it, and ensure
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T13 are complete; T14–T16 remain.
+**Total tasks: 16.** T01–T14 are complete; T15–T16 remain.

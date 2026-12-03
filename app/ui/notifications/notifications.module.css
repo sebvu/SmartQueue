@@ -139,6 +139,8 @@
   display: inline-flex;
   gap: var(--space-xs);
   align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target);
   padding: var(--space-xxxs) var(--space-xs);
   color: var(--subtext1-color);
   font-weight: 600;
@@ -146,14 +148,20 @@
   background-color: transparent;
   border: 0;
   border-radius: var(--radius-sm);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .notifications__filter--context-sm {
   line-height: 1.4;
 }
 
-.notifications__filter:hover {
+.notifications__filter:hover,
+.notifications__filter:focus-visible {
   color: var(--text-color);
+  transform: scale(1.05);
 }
 
 .notifications__filter[aria-pressed="true"] {

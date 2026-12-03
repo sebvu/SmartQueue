@@ -108,17 +108,22 @@
 }
 
 .registration__toggle-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
   padding: 0;
   margin-left: var(--space-xxxs);
   color: var(--link-tags-pills-color);
   font: inherit;
   font-weight: 700;
+  vertical-align: middle;
   cursor: pointer;
   background: none;
   border: 0;
 }
 
-.registration__toggle-link:hover {
+.registration__toggle-link:hover,
+.registration__toggle-link:focus-visible {
   text-decoration: underline;
 }
 

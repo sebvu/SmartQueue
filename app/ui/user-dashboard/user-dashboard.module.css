@@ -313,6 +313,17 @@
   color: var(--link-tags-pills-color);
   font-weight: 600;
   text-decoration: underline;
+  transition: color var(--transition-fast);
+}
+
+.user-dashboard__note-link:hover,
+.user-dashboard__note-link:focus-visible {
+  color: var(--mauve-color);
+}
+
+.user-dashboard__note-link:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
 }
 
 /* ---- Notifications summary ---- */
@@ -358,7 +369,8 @@
   line-height: 1.4;
 }
 
-.user-dashboard__view-all:hover {
+.user-dashboard__view-all:hover,
+.user-dashboard__view-all:focus-visible {
   text-decoration: underline;
 }
 

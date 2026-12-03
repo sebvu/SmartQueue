@@ -14,11 +14,12 @@
 - T11 — tightened public home (`app/ui/home/home.module.css`): hero gap `xl → md` (mobile `sm`), copy gap `lg → sm`, title set to `--size-xxxl` with `1.1` line-height and `-0.01em` tracking instead of `calc(xxxl * 2)`, logo gap `xs → xxs`, CTA padding `xs/lg → xxs/md`, `40ch` subtitle measure, `min-width: 0` on copy/title, nowrap title, and a 48rem rule that gives copy the full width. Title/logo center alignment, gradient, decorative logo, and CTA gradient emphasis kept.
 - T12 — condensed admin dashboard (`app/ui/admin-dashboard/admin-dashboard.module.css`): denied shell gap `lg → md` and padding `lg → md`; rail gap/padding `md → sm` with the `0 0 18rem` desktop basis kept; create/edit form gaps `sm → xs` and edit padding `md → sm`; action/confirm/list gaps and status/error/hint padding stepped down one or two tokens; content gap `md → sm`, padding `lg → md` (mobile `sm`), panel padding `md → sm`; status-info gap `xl → md`; users/line gaps `xs → xxs`, user row padding `xs/sm → xxxs/sm`; panel info got `flex: 1 1 12rem; min-width: 0`, user rows/wrappers got `flex-wrap`/`min-width: 0`, and the action row got `align-items: flex-start` so the inline confirm does not stretch sibling buttons. Rail, panel-card borders, empty-state, and 48rem column stack kept.
 - T13 — repo-wide truncation and titles: added single-line ellipsis (`min-width: 0`, `nowrap`, `overflow: hidden`, `text-overflow: ellipsis`) to the header identity/name, history service cell, admin queue item/panel value/manage title/user name, profile values/org title/queue name, and dashboard current/service names. Added native `title` attributes on every truncated user/service/queue/org name and on clamped descriptions. Notification and dashboard note messages are now multi-line clamped to three lines with a `title`. Added `min-width: 0` + `minmax(0, 1fr)` to the dashboard columns/panels, profile rows/grids, and admin queue rail so long names cannot widen the page.
+- T14 — normalized hover/focus and targets: `blocks.css` buttons now share a `--mauve-color` `:focus-visible` ring, recover primary/danger hover fills on focus, and scale `1.05` with a transform transition; hover/focus pairs were added to header brand/nav/trigger/menu items, notification filters, admin queue heading/items, toast links/close, theme toggle, dashboard note/view-all links, join notice links, and the registration toggle. Icon controls scale `1.1` (bell, toast close, open-sidebar) and the open-sidebar width moved to `--tap-target`. Header links/trigger/menu items, notification filters, registration toggle, admin queue heading/items, and the toast close now meet `--tap-target` (the admin queue item centers text with `calc((var(--tap-target) - 1.4em) / 2)` padding so its ellipsis keeps working). All scales use only `1.05`/`1.1` and existing transition tokens; transforms are declared on resting rules for symmetric exits.
 
 ## Verification
 
 - `npx tsc --noEmit` passes.
-- `npm run lint` reports only the two baseline findings (`QueueContext.tsx:73`, `getQueues/route.ts:4`).
+- `npm run lint` was not rerun for T14 because only CSS Modules plus `blocks.css` changed; the last run reported only the two baseline findings (`QueueContext.tsx:73`, `getQueues/route.ts:4`).
 - Token-only spacing; no new hex, radii, durations, scales, or font sizes.
 - `git diff --check` is clean.
 - Headless Firefox (Marionette) injected 120-character names into every truncated element at 1440px. The document width stayed at the 1440px viewport on the header, dashboard, history, profile, notifications, admin list, and admin manage views; every probe reported `nowrap` + `hidden` + `ellipsis` with `scrollWidth > clientWidth`, so names clip instead of escaping. Clamped notification messages stayed at three lines (67px at 22px line-height) and titles were present on every probe.
@@ -27,7 +28,7 @@
 
 ## Next
 
-- T14 — Normalize hover, focus, and target sizes (`app/ui/*/*.module.css`, only rules that need it).
+- T15 — Remove the legacy blue token reference (`app/ui/user-dashboard/user-dashboard.module.css`).
 
 ## Pending visual checks
 
@@ -38,3 +39,4 @@
 - T08: page-level loading cards (only the app-shell session loader was captured).
 - T12: admin loading skeleton and genuine empty state (no queues) in light and dark.
 - T13: admin waiting-list user row with a real long user name (entries endpoint unimplemented, so verified by CSS inspection only).
+- T14: keyboard-only pass over header, sidebar, buttons, filters, menus, toasts, and admin rows to confirm every focus ring is visible, hover/focus scales feel even, and the enlarged tap targets do not crowd the header, filters, toast, or admin queue rail. No browser is installed, so this pass is pending and T14 was checked by CSS inspection only.

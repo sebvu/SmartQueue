@@ -76,15 +76,16 @@
   line-height: 1.4;
 }
 
-.toast__link:hover {
+.toast__link:hover,
+.toast__link:focus-visible {
   text-decoration: underline;
 }
 
 .toast__close {
   display: grid;
   place-items: center;
-  width: calc(var(--space-md) * 0.8);
-  height: calc(var(--space-md) * 0.8);
+  width: var(--tap-target);
+  height: var(--tap-target);
   color: var(--subtext1-color);
   cursor: pointer;
   background-color: transparent;
@@ -92,7 +93,8 @@
   border-radius: var(--radius-sm);
   transition:
     background-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .toast__close svg {
@@ -100,9 +102,11 @@
   height: 1em;
 }
 
-.toast__close:hover {
+.toast__close:hover,
+.toast__close:focus-visible {
   color: var(--text-color);
   background-color: var(--surface0-color);
+  transform: scale(1.1);
 }
 
 .toast__link:focus-visible,

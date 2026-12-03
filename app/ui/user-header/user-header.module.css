@@ -22,6 +22,7 @@
   color: var(--text-color);
   font-weight: 700;
   text-decoration: none;
+  transition: color var(--transition-fast);
 }
 
 .user-header__brand::before {
@@ -39,6 +40,11 @@
   letter-spacing: -0.01em;
 }
 
+.user-header__brand:hover,
+.user-header__brand:focus-visible {
+  color: var(--mauve-color);
+}
+
 .user-header__nav {
   display: flex;
   gap: var(--space-xxxs);
@@ -46,6 +52,9 @@
 }
 
 .user-header__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
   padding: var(--space-xxs) var(--space-sm);
   color: var(--subtext1-color);
   font-weight: 600;
@@ -60,7 +69,8 @@
   line-height: 1.4;
 }
 
-.user-header__link:hover {
+.user-header__link:hover,
+.user-header__link:focus-visible {
   color: var(--text-color);
   background-color: var(--surface0-color);
 }
@@ -82,6 +92,7 @@
   display: flex;
   gap: var(--space-xs);
   align-items: center;
+  min-height: var(--tap-target);
   padding: var(--space-xxxs) var(--space-xs);
   color: var(--text-color);
   font: inherit;
@@ -95,6 +106,7 @@
 }
 
 .user-header__trigger:hover,
+.user-header__trigger:focus-visible,
 .user-header__trigger[aria-expanded="true"] {
   background-color: var(--surface0-color);
   border-color: var(--overlay0-color);
@@ -170,7 +182,9 @@
 
 .user-header__menu-item {
   display: flex;
+  align-items: center;
   width: 100%;
+  min-height: var(--tap-target);
   padding: var(--space-xxs) var(--space-sm);
   color: var(--text-color);
   font: inherit;
@@ -186,7 +200,8 @@
     color var(--transition-fast);
 }
 
-.user-header__menu-item:hover:not(:disabled) {
+.user-header__menu-item:hover:not(:disabled),
+.user-header__menu-item:focus-visible:not(:disabled) {
   background-color: var(--surface0-color);
 }
 

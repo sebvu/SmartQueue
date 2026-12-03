@@ -7,11 +7,15 @@
   height: var(--tap-target);
   color: var(--text-color);
   border-radius: var(--radius-pill);
-  transition: background-color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
-.notification-bell:hover {
+.notification-bell:hover,
+.notification-bell:focus-visible {
   background-color: var(--surface0-color);
+  transform: scale(1.1);
 }
 
 .notification-bell:focus-visible {

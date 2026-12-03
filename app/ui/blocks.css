@@ -79,12 +79,20 @@
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
-.button:hover:not(:disabled) {
+.button:hover:not(:disabled),
+.button:focus-visible:not(:disabled) {
   background-color: var(--surface1-color);
   border-color: var(--overlay0-color);
+  transform: scale(1.05);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
 }
 
 .button:active:not(:disabled) {
@@ -102,7 +110,8 @@
   border-color: var(--mauve-color);
 }
 
-.button--primary:hover:not(:disabled) {
+.button--primary:hover:not(:disabled),
+.button--primary:focus-visible:not(:disabled) {
   background-color: color-mix(in srgb, var(--mauve-color) 85%, var(--text-color));
   border-color: color-mix(in srgb, var(--mauve-color) 85%, var(--text-color));
 }
@@ -123,7 +132,8 @@
   border-color: var(--error-color);
 }
 
-.button--danger:hover:not(:disabled) {
+.button--danger:hover:not(:disabled),
+.button--danger:focus-visible:not(:disabled) {
   background-color: color-mix(in srgb, var(--error-color) 85%, var(--text-color));
   border-color: color-mix(in srgb, var(--error-color) 85%, var(--text-color));
 }
