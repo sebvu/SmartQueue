@@ -81,7 +81,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 
 ## F. Roles, organizations, and admin correctness
 
-- [ ] Confirm the demo/admin accounts (`owner@example.com`, `admin@example.com`, and seeded `ADMIN` users) can actually manage the seeded orgs/queues.
+- [x] Confirm the demo/admin accounts (`owner@example.com`, `admin@example.com`, and seeded `ADMIN` users) can actually manage the seeded orgs/queues. Verified against the seed data and the access helpers: `u1` (`owner@example.com`) owns `o1` (queues q1–q5), `u2` (`admin@example.com`) has admin rows for q1/q2/q4, `u6` owns `o2`, and `u7` has admin rows for q6/q7. Every seeded `ADMIN` therefore resolves to `OWNER` or `ADMIN` on at least one seeded queue, while `u3` remains `USER` on q1 and `u2` is correctly rejected as an owner of o1. The `foundation`/`database` tests pass and an explicit temporary audit over all seeded `ADMIN` users passed. Caveat: the client still allows the account role to open the dashboard and lists every active queue rather than only manageable ones (next item), and most end-to-end mutations remain unavailable until the section E backend handlers land.
 - [ ] Distinguish account `role === "ADMIN"` from per-queue `OWNER`/`ADMIN` access; the Sidebar and guard should not grant queue powers from the account role alone.
 - [ ] Add an explicit no-organization state for admins who own none, with a create-organization step or an explanatory empty state.
 - [ ] Add a "no manageable queues" state and a link to create one where allowed.

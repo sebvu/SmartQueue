@@ -2,50 +2,42 @@
 
 ## Progress
 
-- Worked the next unchecked item (section E, expose owned org ids and admin
-  queue ids from `/api/auth/me`) and marked it `- [-]` because it needs a
-  READ-ONLY backend edit.
-- Audited every dependency without changing application code:
-  - `app/api/auth/me/route.ts` is a three-line READ-ONLY `GET` handler that
-    only returns `toPublicUser(requireUser(request))`.
-  - `getOwnedOrgIds()` and `getAdminQueueIds()` already exist in READ-ONLY
-    `app/lib/server/access.ts` and wrap `repo.listOwnedOrgIds` /
-    `repo.listAdminQueueIds`.
-  - The editable call sites that currently use the account role as the only
-    admin signal are the Sidebar Admin group, the `/admin-dashboard` gate, and
-    the Profile "Account access" loader.
-- Recorded a concrete implementation path in `PROGRESS-LOGIC.md` so the
-  backend and the follow-up UI work do not need reverse-engineering.
+- Worked the next unchecked item (section F, confirm the seeded demo/admin
+  accounts can manage their seeded orgs/queues) and marked it `- [x]`.
+- Audited `app/lib/server/mockData.ts` against `app/lib/server/access.ts`:
+  - `u1` / `owner@example.com` owns `o1` (queues q1–q5).
+  - `u2` / `admin@example.com` has admin rows for q1, q2, and q4.
+  - `u6` / `priya@example.com` owns `o2`; `u7` / `marcus@example.com` has admin
+    rows for q6 and q7.
+  - Every seeded account with `role === "ADMIN"` resolves to `OWNER` or `ADMIN`
+    on at least one seeded queue; `u3` stays `USER` on q1.
+- Ran `npx vitest run app/lib/server/foundation.test.ts
+  app/lib/server/database.test.ts` (47 passed), then a temporary audit test over
+  every seeded `ADMIN` account (2 passed). The temp test was removed, so no
+  READ-ONLY file changed.
 
 ## Current state
 
 - `git status` was clean before the item.
+- No application code changed; only `PROGRESS-LOGIC.md` and this handoff.
 - `npx tsc --noEmit` passes.
 - `git diff --check` passes.
-- Only `PROGRESS-LOGIC.md` and this handoff changed; no application code was
-  edited.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
-- The earlier section E blocked items remain `- [-]`: the admin endpoints still
-  do not exist, so admin create/edit/serve/remove calls still need backend
-  handlers before they can succeed end to end.
+- The section E backend items remain blocked: admin create/edit/serve/remove
+  still need the missing route handlers before they work end to end.
 
 ## Blockers and READ-ONLY notes
 
-- `app/api/**`, `app/lib/**`, and the auth/validation files are READ-ONLY under
-  `PROMPT.md`, so `/api/auth/me` cannot be extended in this pass.
-- The missing `/api/auth/me` fields cannot be faked client-side; adding optional
-  types now would change no runtime behavior.
-- Intended implementation (documented in the progress log): return
-  `{ ...toPublicUser(user), ownedOrgIds, adminQueueIds }` from the existing
-  handler using the two existing access helpers, preferably typed as a
-  dedicated `MeResponse` rather than widening `PublicUser`, which is shared by
-  login/register. A dedicated `GET /api/me/manageable-queues` route is a valid
-  alternative.
-- After the backend field exists, update `SessionUser`, the Sidebar Admin
-  visibility, the `/admin-dashboard` gate, and the Profile managed-queue loader
-  to accept per-queue access. Do not treat the account-level `ADMIN` role as
-  proof of queue ownership.
+- The seed data grants the intended permissions, but the admin dashboard still
+  uses the account-level `ADMIN` role as its gate and loads every active queue
+  from `/api/queues`, not only queues the account owns or administers. This is
+  the next item and is fixable in UI code.
+- The missing admin endpoints (`POST /api/queues`, `PATCH
+  /api/queues/:queueId`, entries, serve-next, delete entry) are still READ-ONLY
+  backend work tracked in section E.
 
 ## Exact next item
 
-- [ ] Confirm the demo/admin accounts (`owner@example.com`, `admin@example.com`, and seeded `ADMIN` users) can actually manage the seeded orgs/queues.
+- [ ] Distinguish account `role === "ADMIN"` from per-queue `OWNER`/`ADMIN`
+  access; the Sidebar and guard should not grant queue powers from the account
+  role alone.
