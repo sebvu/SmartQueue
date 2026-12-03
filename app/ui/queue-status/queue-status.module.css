@@ -1,18 +1,79 @@
-.container {
-  padding: 40px;
-  max-width: 600px;
+.queue-status {
+  max-width: 40rem;
 }
 
-.card {
-  padding: 24px;
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  margin-top: 20px;
+.queue-status__title {
+  font-weight: 700;
 }
 
-.card button {
-  margin-right: 10px;
-  margin-top: 15px;
-  padding: 10px 16px;
-  cursor: pointer;
+.queue-status__title--context-xl {
+  letter-spacing: -0.01em;
+}
+
+.queue-status__text {
+  margin: 0;
+  color: var(--subtext1-color);
+}
+
+.queue-status__text--context-sm {
+  line-height: 1.5;
+}
+
+.queue-status__alert {
+  margin: 0;
+  color: var(--error-color);
+}
+
+.queue-status__service {
+  margin: 0;
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.queue-status__service--context-lg {
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.queue-status__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.queue-status__stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxxs);
+  padding: var(--space-sm);
+  background-color: var(--secondary-pane2);
+  border-radius: var(--radius-md);
+}
+
+.queue-status__stat-label {
+  color: var(--subtext0-color);
+}
+
+.queue-status__stat-value {
+  margin: 0;
+  color: var(--text-color);
+  font-weight: 700;
+}
+
+.queue-status__status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.queue-status__status-label {
+  color: var(--subtext0-color);
+}
+
+.queue-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }

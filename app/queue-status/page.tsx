@@ -1,4 +1,3 @@
-
 "use client";
 
 import styles from "../ui/queue-status/queue-status.module.css";
@@ -14,80 +13,140 @@ export default function QueueStatusPage() {
     refreshQueue,
   } = useQueue();
 
+  const statusClass =
+    queueEntry?.status === "served"
+      ? "badge--success"
+      : queueEntry?.status === "almost_ready"
+        ? "badge--warning"
+        : "badge--neutral";
+
   if (loading) {
     return (
-      <main className={styles.container}>
-        <h1>Queue Status</h1>
-        <div className={styles.card}>
-          <p>Loading your queue information...</p>
-        </div>
+      <main className={`page ${styles["queue-status"]}`}>
+        <header className="page__header">
+          <h1 className={`page__title ${styles["queue-status__title"]} ${styles["queue-status__title--context-xl"]}`}>
+            Queue Status
+          </h1>
+        </header>
+        <section className="card">
+          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+            Loading your queue information...
+          </p>
+        </section>
       </main>
     );
   }
 
   if (!queueEntry) {
     return (
-      <main className={styles.container}>
-        <h1>Queue Status</h1>
+      <main className={`page ${styles["queue-status"]}`}>
+        <header className="page__header">
+          <h1 className={`page__title ${styles["queue-status__title"]} ${styles["queue-status__title--context-xl"]}`}>
+            Queue Status
+          </h1>
+        </header>
 
-        <div className={styles.card}>
-          <p>You are not currently in a queue.</p>
+        <section className="card">
+          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+            You are not currently in a queue.
+          </p>
 
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <p className={styles["queue-status__alert"]} role="alert">
+              {error}
+            </p>
+          )}
 
-          <button onClick={refreshQueue} disabled={loading}>
-            Refresh Queue Status
-          </button>
-        </div>
+          <div className={styles["queue-status__actions"]}>
+            <button
+              className="button button--primary"
+              onClick={refreshQueue}
+              disabled={loading}
+            >
+              Refresh Queue Status
+            </button>
+          </div>
+        </section>
       </main>
     );
   }
 
   return (
-    <main className={styles.container}>
-      <h1>Queue Status</h1>
+    <main className={`page ${styles["queue-status"]}`}>
+      <header className="page__header">
+        <h1 className={`page__title ${styles["queue-status__title"]} ${styles["queue-status__title--context-xl"]}`}>
+          Queue Status
+        </h1>
+      </header>
 
-      <div className={styles.card}>
-        <h2>{serviceName ?? "Your Service Queue"}</h2>
+      <section className="card">
+        <h2 className={`${styles["queue-status__service"]} ${styles["queue-status__service--context-lg"]}`}>
+          {serviceName ?? "Your Service Queue"}
+        </h2>
 
-        <p>
-          Current position: {queueEntry.position}
-        </p>
+        <dl className={styles["queue-status__stats"]}>
+          <div className={styles["queue-status__stat"]}>
+            <dt className={styles["queue-status__stat-label"]}>Current position</dt>
+            <dd className={styles["queue-status__stat-value"]}>
+              {queueEntry.position}
+            </dd>
+          </div>
 
-        <p>
-          Estimated wait: {queueEntry.estimatedWaitMinutes} minutes
-        </p>
+          <div className={styles["queue-status__stat"]}>
+            <dt className={styles["queue-status__stat-label"]}>Estimated wait</dt>
+            <dd className={styles["queue-status__stat-value"]}>
+              {queueEntry.estimatedWaitMinutes} minutes
+            </dd>
+          </div>
+        </dl>
 
-        <p>
-          Status: {queueEntry.status.replace("_", " ")}
-        </p>
+        <div className={styles["queue-status__status-row"]}>
+          <span className={styles["queue-status__status-label"]}>Status</span>
+          <span className={`badge ${statusClass}`}>
+            {queueEntry.status.replace("_", " ")}
+          </span>
+        </div>
 
         {queueEntry.status === "waiting" && (
-          <p>You are currently waiting in line.</p>
+          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+            You are currently waiting in line.
+          </p>
         )}
 
         {queueEntry.status === "almost_ready" && (
-          <p>You are almost next! Please be ready.</p>
+          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+            You are almost next! Please be ready.
+          </p>
         )}
 
         {queueEntry.status === "served" && (
-          <p>You have been served. Thank you!</p>
+          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+            You have been served. Thank you!
+          </p>
         )}
 
         {error && (
-          <p role="alert">{error}</p>
+          <p className={styles["queue-status__alert"]} role="alert">
+            {error}
+          </p>
         )}
 
-        <button onClick={refreshQueue} disabled={loading}>
-          {loading ? "Refreshing..." : "Refresh Queue Status"}
-        </button>
-
-        {queueEntry.status !== "served" && (
-          <button onClick={leaveQueue}>
-            Leave Queue
+        <div className={styles["queue-status__actions"]}>
+          <button
+            className="button button--primary"
+            onClick={refreshQueue}
+            disabled={loading}
+          >
+            {loading ? "Refreshing..." : "Refresh Queue Status"}
           </button>
-        )}
-      </div>
+
+          {queueEntry.status !== "served" && (
+            <button className="button button--secondary" onClick={leaveQueue}>
+              Leave Queue
+            </button>
+          )}
+        </div>
+      </section>
     </main>
   );
 }
