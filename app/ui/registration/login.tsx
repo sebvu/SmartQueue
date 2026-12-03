@@ -149,7 +149,7 @@ export default function Login({ onToggleMode }: LoginProps) {
       </form>
 
       <p className={`${styles["registration__toggle"]} ${styles["registration__toggle--context-sm"]}`}>
-        Don't have an account?
+        Don&apos;t have an account?
         <button
           type="button"
           onClick={onToggleMode}
