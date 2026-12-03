@@ -86,7 +86,7 @@ handlers, imports, data flow, copy, or API code.
     collapsed/open, keyboard focus, 1440px and 768px.
   - Commit: `style: align sidebar with signature rail spec`
 
-- [ ] **T06 — Place the logo beside SmartQueue wordmarks**
+- [x] **T06 — Place the logo beside SmartQueue wordmarks**
   - Files: `app/ui/home/home.module.css`, `app/ui/user-header/user-header.module.css`
   - Change: Add `/logo.png` as a decorative `::after` on the home `SmartQueue!`
     heading and `::before` on the header `SmartQueue` brand. Use `inline-flex`,
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T05 are complete; T06–T16 remain.
+**Total tasks: 16.** T01–T06 are complete; T07–T16 remain.

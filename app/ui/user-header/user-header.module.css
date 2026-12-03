@@ -15,9 +15,24 @@
 }
 
 .user-header__brand {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-xxs);
+  align-items: center;
   color: var(--text-color);
   font-weight: 700;
   text-decoration: none;
+}
+
+.user-header__brand::before {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  content: "";
+  background-image: url("/logo.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
 }
 
 .user-header__brand--context-md {

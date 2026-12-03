@@ -16,6 +16,10 @@
 }
 
 .home__title {
+  display: inline-flex;
+  gap: var(--space-xs);
+  align-items: center;
+  max-width: 100%;
   background-image: linear-gradient(
     to left,
     var(--red-color),
@@ -25,6 +29,17 @@
   font-size: calc(var(--size-xxxl) * 2);
   line-height: 1.05;
   background-clip: text;
+}
+
+.home__title::after {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  content: "";
+  background-image: url("/logo.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
 }
 
 .home__subtitle {
