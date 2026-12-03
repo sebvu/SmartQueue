@@ -12,6 +12,19 @@
   line-height: 1.2;
 }
 
+.user-dashboard__demo-note {
+  padding: var(--space-sm);
+  margin: 0;
+  color: var(--subtext1-color);
+  background-color: var(--secondary-pane1);
+  border-left: 4px solid var(--warning-color);
+  border-radius: var(--radius-md);
+}
+
+.user-dashboard__demo-note--context-xs {
+  line-height: 1.4;
+}
+
 .user-dashboard__section-title {
   margin: 0;
   color: var(--text-color);

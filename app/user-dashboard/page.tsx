@@ -5,9 +5,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useNotifications } from "@/app/lib/NotificationContext";
 import { mockQueueEntry, mockServices } from "@/app/lib/mockData";
 import { apiGet } from "@/app/lib/api";
-import { toCurrentEntry, type ApiMyEntry } from "@/app/lib/apiMappers";
+import {
+  toCurrentEntry,
+  toService,
+  type ApiMyEntry,
+  type ApiQueueListItem,
+} from "@/app/lib/apiMappers";
 import { TYPE_LABELS, formatTime, formatWait } from "@/app/lib/format";
-import type { QueueEntry, QueueStatus } from "@/app/lib/types";
+import type { QueueEntry, QueueStatus, Service } from "@/app/lib/types";
 import styles from "@/app/ui/user-dashboard/user-dashboard.module.css";
 
 // Routes owned by the Join Queue / Queue Status screens. Change here if they differ.
@@ -43,40 +48,84 @@ const STATUS_DOT: Record<QueueStatus, string> = {
   served: styles["user-dashboard__dot--served"],
 };
 
-// The signed-in user's current queue, from the API. Falls back to the sample entry
-// if the request fails (for example, not logged in yet).
-type Current = { entry: QueueEntry | null; serviceName: string | null };
+// The signed-in user's current queue and the open queue list, from the API.
+// Sample data is only used as an explicit offline/demo fallback when a request fails.
+type DashboardData = {
+  entry: QueueEntry | null;
+  serviceName: string | null;
+  services: Service[];
+  loading: boolean;
+  usingDemoData: boolean;
+};
 
-function useCurrentEntry(): Current {
-  const [current, setCurrent] = useState<Current>({
-    entry: mockQueueEntry,
-    serviceName: null,
-  });
+const INITIAL_DATA: DashboardData = {
+  entry: null,
+  serviceName: null,
+  services: [],
+  loading: true,
+  usingDemoData: false,
+};
+
+function useDashboardData(): DashboardData {
+  const [data, setData] = useState<DashboardData>(INITIAL_DATA);
 
   useEffect(() => {
     let cancelled = false;
-    apiGet<ApiMyEntry[]>("/api/me/entries").then((data) => {
-      if (cancelled || !data) return;
-      setCurrent(data.length > 0 ? toCurrentEntry(data[0]) : { entry: null, serviceName: null });
-    });
+
+    async function load() {
+      const [entries, queues] = await Promise.all([
+        apiGet<ApiMyEntry[]>("/api/me/entries"),
+        apiGet<ApiQueueListItem[]>("/api/queues"),
+      ]);
+
+      if (cancelled) return;
+
+      if (!entries || !queues) {
+        setData({
+          entry: mockQueueEntry,
+          serviceName: null,
+          services: mockServices,
+          loading: false,
+          usingDemoData: true,
+        });
+        return;
+      }
+
+      const current =
+        entries.length > 0
+          ? toCurrentEntry(entries[0])
+          : { entry: null, serviceName: null };
+
+      setData({
+        entry: current.entry,
+        serviceName: current.serviceName,
+        services: queues.map(toService),
+        loading: false,
+        usingDemoData: false,
+      });
+    }
+
+    void load();
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  return current;
+  return data;
 }
 
 export default function UserDashboardPage() {
   const { notifications, unreadCount } = useNotifications();
-  const { entry, serviceName } = useCurrentEntry();
+  const { entry, serviceName, services, loading, usingDemoData } =
+    useDashboardData();
 
   const currentService = entry
-    ? mockServices.find((s) => s.id === entry.serviceId)
+    ? services.find((s) => s.id === entry.serviceId)
     : undefined;
 
-  const openServices = mockServices.filter((s) => s.isOpen);
-  const closedCount = mockServices.length - openServices.length;
+  const openServices = services.filter((s) => s.isOpen);
+  const closedCount = services.length - openServices.length;
 
   const latest = useMemo(
     () =>
@@ -98,6 +147,15 @@ export default function UserDashboardPage() {
           Dashboard
         </h1>
 
+        {usingDemoData && (
+          <p
+            className={`${styles["user-dashboard__demo-note"]} ${styles["user-dashboard__demo-note--context-xs"]}`}
+            role="status"
+          >
+            Live data could not be loaded. Showing sample data.
+          </p>
+        )}
+
         <section
           className={`card ${styles["user-dashboard__status-card"]}`}
           aria-labelledby="status-heading"
@@ -109,7 +167,13 @@ export default function UserDashboardPage() {
             Your queue
           </h2>
 
-          {entry ? (
+          {loading ? (
+            <p
+              className={`${styles["user-dashboard__empty-text"]} ${styles["user-dashboard__empty-text--context-sm"]}`}
+            >
+              Loading your queue...
+            </p>
+          ) : entry ? (
             <>
               <div className={styles["user-dashboard__status-top"]}>
                 <p
@@ -199,7 +263,13 @@ export default function UserDashboardPage() {
               Open services
             </h2>
 
-            {openServices.length === 0 ? (
+            {loading ? (
+              <p
+                className={`${styles["user-dashboard__empty-text"]} ${styles["user-dashboard__empty-text--context-sm"]}`}
+              >
+                Loading services...
+              </p>
+            ) : openServices.length === 0 ? (
               <p
                 className={`${styles["user-dashboard__empty-text"]} ${styles["user-dashboard__empty-text--context-sm"]}`}
               >
@@ -254,7 +324,7 @@ export default function UserDashboardPage() {
               </ul>
             )}
 
-            {closedCount > 0 && (
+            {!loading && closedCount > 0 && (
               <p
                 className={`${styles["user-dashboard__note"]} ${styles["user-dashboard__note--context-xs"]}`}
               >

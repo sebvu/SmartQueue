@@ -2,16 +2,17 @@
 
 ## Progress
 
-- Completed the registration mode-switch cleanup from section B.
-- `Login` and `Register` are now rendered with an explicit `key` tied to the active mode. Switching login/register remounts the form, so stale field values, `touched` flags, and local/server error banners from a failed submit never carry across modes.
-- `handleLogout` on the signed-in shortcut now resets the mode back to `login`, so the anonymous flow cannot drop into a previously selected register form.
-- `toggleMode` also clears the `loggingOut` flag defensively.
+- Completed the dashboard data-source item from section C.
+- `app/user-dashboard/page.tsx` now loads `/api/me/entries` and `/api/queues` together and derives the current entry, service name, open services, and closed count from the responses.
+- The hard-coded `mockQueueEntry` / `mockServices` are now only an explicit offline/demo fallback. They are used when either request fails, with a visible "Live data could not be loaded. Showing sample data." status note.
+- Added loading placeholders for the queue card and services list so sample/empty content no longer flashes before the request settles.
+- The current service name is resolved from the fetched queue list (with the API entry's queue name as the primary source) instead of `mockServices.find`, so real server queue ids match.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/registration/page.tsx` passes.
-- Touched files: `app/registration/page.tsx`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- `npx eslint app/user-dashboard/page.tsx` passes.
+- Touched files: `app/user-dashboard/page.tsx`, `app/ui/user-dashboard/user-dashboard.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
 - No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Blockers and READ-ONLY notes
@@ -20,4 +21,6 @@
 
 ## Exact next item
 
-- [ ] Replace the hard-coded `mockQueueEntry` / `mockServices` in `app/user-dashboard/page.tsx` with `/api/me/entries` plus `/api/queues`; keep sample data only as an explicit offline/demo fallback.
+- [ ] Resolve the dashboard's current service name from the real queue data instead of `mockServices.find(...)`, which will not match server queue ids.
+
+The current change already derives the name from the loaded queue list, so the next pass should verify that behavior and close the item (or extend it if a queue summary can be missing from `/api/queues`).

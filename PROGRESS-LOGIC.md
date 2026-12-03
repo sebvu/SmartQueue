@@ -38,7 +38,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 
 ## C. User queue flows
 
-- [ ] Replace the hard-coded `mockQueueEntry` / `mockServices` in `app/user-dashboard/page.tsx` with `/api/me/entries` plus `/api/queues`; keep sample data only as an explicit offline/demo fallback.
+- [x] Replace the hard-coded `mockQueueEntry` / `mockServices` in `app/user-dashboard/page.tsx` with `/api/me/entries` plus `/api/queues`; keep sample data only as an explicit offline/demo fallback. Done: both endpoints load in parallel, the page has loading placeholders, and the sample data appears only behind a visible "Live data could not be loaded" notice.
 - [ ] Resolve the dashboard's current service name from the real queue data instead of `mockServices.find(...)`, which will not match server queue ids.
 - [ ] Add loading, error, and retry states to the dashboard; distinguish "not signed in", "not in a queue", and "request failed".
 - [ ] Replace the `mockHistory` seed in `/history` with a loading/error/empty flow; the current mock makes the real empty state unreachable.
