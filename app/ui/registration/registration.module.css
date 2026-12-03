@@ -2,150 +2,109 @@
   width: 100%;
 }
 
-.authContainer {
+.registration__card {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  max-width: 400px;
-  margin: 4rem auto;
+  gap: var(--space-md);
+  padding: var(--space-lg);
   background-color: var(--secondary-pane1);
-  padding: 2.5rem;
-  border-radius: 12px;
-  border: 1px solid var(--surface0-color);
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--overlay0-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
-.title {
+.registration__title {
+  margin: 0;
   color: var(--text-color);
-  margin-bottom: 1.5rem;
+  font-weight: 700;
   text-align: center;
-  font-size: var(--size-xl);
-  font-weight: bold;
 }
 
-.formGroup {
+.registration__title--context-xl {
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.registration__form {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-  margin-bottom: 1.25rem;
+  gap: var(--space-md);
 }
 
-.label {
-  color: var(--subtext1-color);
-  margin-bottom: 0.5rem;
-  font-size: var(--size-sm);
+.registration__label--context-sm {
   font-weight: 500;
+  line-height: 1.4;
 }
 
 /* red "*" before labels of required fields */
-.required::before {
-  content: "* ";
-  color: red;
-
+.registration__required::before {
   position: relative;
   top: 2px;
+  color: var(--error-color);
+  content: "* ";
 }
 
-.input {
+.registration__input--error {
+  border-color: var(--error-color);
+}
+
+.registration__input--error:focus {
+  border-color: var(--error-color);
+  outline-color: var(--error-color);
+}
+
+.registration__input--valid {
+  border-color: var(--success-color);
+}
+
+.registration__input--valid:focus {
+  border-color: var(--success-color);
+  outline-color: var(--success-color);
+}
+
+.registration__error {
+  padding: var(--space-xxxs) var(--space-xs);
+  color: var(--cross-dark-text);
+  white-space: pre-line;
+  background-color: var(--error-color);
+  border: 1px solid var(--error-color);
+  border-radius: var(--radius-sm);
+}
+
+.registration__error--context-xs {
+  line-height: 1.4;
+}
+
+.registration__submit {
   width: 100%;
-  background-color: var(--background-pane);
-  color: var(--text-color);
-  border: 1px solid var(--surface1-color);
-  padding: 0.75rem;
-  border-radius: 6px;
-  font-size: var(--size-rg);
-  transition:
-    border-color 0.2s ease,
-    outline 0.2s ease;
 }
 
-.input::placeholder {
-  color: var(--surface2-color);
-}
-
-.input:focus {
-  outline: 2px solid var(--blue-color);
-  border-color: transparent;
-}
-
-.input:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* invalid: red border (was input:user-invalid) */
-.inputError {
-  border-color: red;
-}
-
-.inputError:focus {
-  outline: 2px solid red;
-}
-
-/* valid: green border (was input:user-valid) */
-.inputValid {
-  border-color: green;
-}
-
-.inputValid:focus {
-  outline: 2px solid green;
-}
-
-/* error badge (was input + span) */
-.errorText {
-  font-size: 0.9rem;
-  white-space: pre-line; /* lets "\n" in messages break lines */
-
-  border: 1px solid #333;
-  border-radius: 5px;
-  background-color: crimson;
-  color: white;
-  padding: 0.2rem;
-}
-
-.submitBtn {
-  background-color: var(--blue-color);
-  color: var(--background-pane);
-  padding: 0.85rem;
-  border-radius: 6px;
-  border: none;
-  font-size: var(--size-rg);
-  font-weight: bold;
-  cursor: pointer;
-  margin-top: 1rem;
-  width: 100%;
-  transition: background-color 0.2s ease;
-}
-
-.submitBtn:hover {
-  background-color: var(--lavender-color);
-}
-
-.submitBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.toggleText {
-  text-align: center;
-  margin-top: 1.5rem;
-  font-size: var(--size-sm);
+.registration__toggle {
+  margin: 0;
   color: var(--subtext0-color);
+  text-align: center;
 }
 
-.toggleLink {
-  color: var(--blue-color);
-  background: none;
-  border: none;
+.registration__toggle--context-sm {
+  line-height: 1.5;
+}
+
+.registration__toggle-link {
   padding: 0;
-  margin-left: 0.25rem;
+  margin-left: var(--space-xxxs);
+  color: var(--link-tags-pills-color);
   font: inherit;
-  font-weight: bold;
+  font-weight: 700;
   cursor: pointer;
+  background: none;
+  border: 0;
 }
 
-.toggleLink:hover {
+.registration__toggle-link:hover {
   text-decoration: underline;
-  color: var(--lavender-color);
+}
+
+.registration__toggle-link:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
 }

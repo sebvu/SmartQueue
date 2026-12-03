@@ -35,7 +35,7 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 - [x] `app/profile/page.tsx` (and new `app/ui/profile/profile.module.css`) — created the module, moved bare markup to `page`/`card` blocks and a definition list; fetch/state logic untouched.
 - [x] `app/admin-dashboard/page.tsx` (and `app/ui/admin-dashboard/`) — converted classes to `admin-dashboard` BEM, applied `page`/`card`/`form-field`/`button` blocks (added labels), replaced hard-coded colors/sizes with tokens; handlers/state untouched.
 - [x] `app/registration/page.tsx` (and `app/ui/registration/`) — replaced the inline centering style with a shell-free `registration__page` class; toggle logic untouched.
-- [ ] `app/ui/registration/login.tsx` (and `app/ui/registration/` CSS) — convert camelCase registration classes to BEM and reuse `form-field`/`button` blocks where sensible.
+- [x] `app/ui/registration/login.tsx` (and `app/ui/registration/` CSS) — converted shared classes to `registration` BEM, reused `form-field`/`button` blocks and `--context-*` sizes; validation/handlers untouched.
 - [ ] `app/ui/registration/register.tsx` (and `app/ui/registration/` CSS) — convert camelCase registration classes to BEM and reuse `form-field`/`button` blocks where sensible.
 
 ## Step 6: Wrap-up
