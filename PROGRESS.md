@@ -1,1 +1,50 @@
-After updating PROGRESS.md for this item, stage only the files created or modified for this step (never use `git add -A`), and commit with a concise message referencing the item (e.g., `style: standardize <target>`). If a step was skipped (`[-]`), do not commit incomplete changes.
+# SmartQueue Restyle — Progress
+
+Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checklist created.
+
+## Step 2: Global styles and shared blocks
+
+- [x] `app/ui/reset.css` — already sensible; leave alone (no changes needed).
+- [ ] `app/ui/globals.css` — source of truth; add a commented new token section at the bottom of `:root` (spacing, radii, shadows, transitions, layout widths). Keep misspelled `--selection-bacground` and note the typo.
+- [ ] `app/ui/blocks.css` — create global shared BEM blocks (`page`, `card`, `button`, `form-field`, `badge`, `empty-state`).
+- [ ] `app/ui/style.css` — legacy global styles; normalize hard-coded values (e.g., `4rem 2rem` padding) to tokens and note duplication with `blocks.css`; keep file and import.
+
+## Step 3: App shell, sidebar, and root layout
+
+- [ ] `app/ui/Sidebar.tsx` and `app/ui/sidebar/sidebar.module.css` — new grouped nav with active `aria-current="page"` and CSS-only responsive icon row below ~768px.
+- [ ] `app/ui/AppShell.tsx` and `app/ui/app-shell/app-shell.module.css` — new client shell (sidebar + header + main; shell-free centered layout on `/registration` and `/`).
+- [ ] `app/layout.tsx` — add allowed changes only: `blocks.css` import, `<AppShell>` around `{children}`, inline pre-paint theme `<script>`, and `suppressHydrationWarning` on `<html>`. Keep providers, `Toast`, metadata, and server-component shape untouched.
+
+## Step 4: Theme toggle and Settings route
+
+- [ ] `app/ui/ThemeToggle.tsx` and `app/ui/theme-toggle/theme-toggle.module.css` — new light/dark toggle (`data-theme="dark"` vs removed attribute, `localStorage` `"theme"`, `prefers-color-scheme` fallback).
+- [ ] `app/settings/page.tsx` and `app/ui/settings/settings.module.css` — new Settings route hosting `<ThemeToggle />` inside a settings card.
+
+## Step 5: Shared components and existing routes (one at a time)
+
+- [ ] `app/ui/UserHeader.tsx` (and `app/ui/user-header/`) — keep logic; align classes and tokens with the shell header.
+- [ ] `app/ui/NotificationBell.tsx` (and `app/ui/notification-bell/`) — class names/BEM and tokens only.
+- [ ] `app/ui/Toast.tsx` (and `app/ui/toast/`) — class names/BEM and tokens only.
+- [ ] `app/page.tsx` (and new `app/page.module.css`) — standardize landing/placeholder wrapper and create missing `page.module.css`.
+- [ ] `app/home/page.tsx` (and `app/ui/home/`) — standardize non-BEM classes, layout wrappers, and `blocks.css` form-field/button usage.
+- [ ] `app/join-queue/page.tsx` (and `app/ui/join-queue/`) — apply `page`, `card`, `form-field`, `button` blocks and `--context-*` sizing.
+- [ ] `app/queue-status/page.tsx` (and `app/ui/queue-status/`) — apply shared blocks and status `badge` classes across branches without touching conditional logic.
+- [ ] `app/user-dashboard/page.tsx` (and `app/ui/user-dashboard/`) — align camelCase module classes to BEM, apply shared card/badge/button blocks, and work cleanly alongside existing `UserHeader`.
+- [ ] `app/history/page.tsx` (and `app/ui/history/`) — align card/table/badge classes to BEM and shared blocks without moving existing `UserHeader`.
+- [ ] `app/notifications/page.tsx` (and `app/ui/notifications/`) — standardize camelCase module classes and apply `page`, `card`, `button`, `empty-state`, `badge` blocks.
+- [ ] `app/profile/page.tsx` (and new `app/ui/profile/profile.module.css`) — standardize bare markup and extract styles into `profile.module.css`.
+- [ ] `app/admin-dashboard/page.tsx` (and `app/ui/admin-dashboard/`) — standardize camelCase module classes and apply `page`, `card`, `form-field`, `button` blocks.
+- [ ] `app/registration/page.tsx` (and `app/ui/registration/`) — replace inline centering style with shell-free auth layout classes.
+- [ ] `app/ui/registration/login.tsx` (and `app/ui/registration/` CSS) — convert camelCase registration classes to BEM and reuse `form-field`/`button` blocks where sensible.
+- [ ] `app/ui/registration/register.tsx` (and `app/ui/registration/` CSS) — convert camelCase registration classes to BEM and reuse `form-field`/`button` blocks where sensible.
+
+## Step 6: Wrap-up
+
+- [ ] Finalize `PROGRESS.md` with summary of what was done, final list of BEM blocks, new tokens, items deliberately left unchanged, "Skipped / needs human", and human verification commands (`npm run build`, `npm run lint`, `npx vitest run`).
+
+## Notes
+
+- All searches/reads stayed inside `app/`, `docs/`, `public/`, and root config files. No `node_modules/`, `.next/`, or `data/` access.
+- No READ-ONLY file was modified.
+- `app/page.tsx` imports `./page.module.css`, which does not exist; create it during Step 5.
+- Admin link visibility in `Sidebar.tsx` is shown to everyone for now; needs a human decision later.

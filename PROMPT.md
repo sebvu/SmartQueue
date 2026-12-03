@@ -136,4 +136,5 @@ If you lose track of where you are, re-read `PROGRESS.md` before doing anything 
 
 Begin with step 1.
 
----
+## GIT COMMIT RULE
+After checking off an item (`- [x]`) in `PROGRESS.md` and verifying `npx tsc --noEmit`, stage ONLY the specific files created or modified for that item plus `PROGRESS.md` (never use `git add -A`), and commit with a concise message referencing the item (e.g., `style: standardize <target>`). If an item is skipped (`- [-]`), do not commit incomplete code changes—only update `PROGRESS.md`.
