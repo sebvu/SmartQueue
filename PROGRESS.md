@@ -41,9 +41,7 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 ## Skipped / needs human
 
 - Sidebar admin link is shown to everyone; role-based visibility needs a product decision and auth-aware logic.
-- `eslint` reports `react-hooks/static-components` for the nested `QueueList`/`Panel`/`ManageQueue` functions in `admin-dashboard`; hoisting them needs prop plumbing, so they stay nested.
-- `eslint` reports `react-hooks/set-state-in-effect` for `ThemeToggle` and the read-only `QueueContext`; the theme one needs an external-store or two-pass hydration pattern to remove cleanly.
-- Legacy `style.css` still centers `body` and adds padding; it overlaps the shell's own layout and was left in place because it must not be deleted.
+- `eslint` still reports `react-hooks/set-state-in-effect` from the read-only `QueueContext` (`refreshQueue` in an effect).
 
 ## Step 6: Wrap-up
 
@@ -59,3 +57,6 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 - New shared tokens added to `globals.css`: `--space-*`, `--radius-*`, `--shadow-sm/md`, `--transition-*`, `--sidebar-width`, `--header-height`, `--content-max-width`, `--tap-target`.
 - Removed the legacy `body` padding so the shell reaches the viewport edges; public shell-free routes keep their own padding.
 - Sidebar now has a close button that animates the grid column to zero and a fixed reopen control; open state is in-memory and resets on reload.
+- `admin-dashboard` components (`Panel`, `QueueList`, `ManageQueue`) were hoisted out of render with explicit props to clear `react-hooks/static-components`.
+- `ThemeToggle` now reads theme state through a small `useSyncExternalStore` store instead of setting state in an effect, and follows system theme changes only when no preference is saved.
+- `style.css` no longer lays out or centers `body`; it keeps only base colors/typography so the shell owns layout.

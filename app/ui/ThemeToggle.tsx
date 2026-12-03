@@ -1,24 +1,71 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import styles from "./theme-toggle/theme-toggle.module.css";
 
-export default function ThemeToggle() {
-  const [isDark, setIsDark] = useState(false);
+const listeners = new Set<() => void>();
 
-  useEffect(() => {
-    setIsDark(document.documentElement.dataset.theme === "dark");
-  }, []);
+function emitThemeChange() {
+  listeners.forEach((listener) => listener());
+}
+
+function getThemeSnapshot() {
+  return (
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.theme === "dark"
+  );
+}
+
+function getServerThemeSnapshot() {
+  return false;
+}
+
+function applyTheme(isDark: boolean) {
+  if (isDark) {
+    document.documentElement.dataset.theme = "dark";
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
+  emitThemeChange();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const handleSystemChange = () => {
+    let storedTheme: string | null = null;
+    try {
+      storedTheme = localStorage.getItem("theme");
+    } catch {
+      /* Storage can be unavailable; fall back to the system theme. */
+    }
+
+    if (storedTheme) {
+      listener();
+    } else {
+      applyTheme(media.matches);
+    }
+  };
+
+  media.addEventListener("change", handleSystemChange);
+
+  return () => {
+    listeners.delete(listener);
+    media.removeEventListener("change", handleSystemChange);
+  };
+}
+
+export default function ThemeToggle() {
+  const isDark = useSyncExternalStore(
+    subscribe,
+    getThemeSnapshot,
+    getServerThemeSnapshot
+  );
 
   const toggleTheme = () => {
     const nextIsDark = !isDark;
-    setIsDark(nextIsDark);
-
-    if (nextIsDark) {
-      document.documentElement.dataset.theme = "dark";
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-    }
+    applyTheme(nextIsDark);
 
     try {
       localStorage.setItem("theme", nextIsDark ? "dark" : "light");
