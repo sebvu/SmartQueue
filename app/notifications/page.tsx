@@ -302,6 +302,7 @@ export default function NotificationsPage() {
               <div className={styles["notifications__body"]}>
                 <p
                   className={`${styles["notifications__message"]} ${styles["notifications__message--context-sm"]}`}
+                  title={n.message}
                 >
                   {!n.read && (
                     <span className={styles["notifications__sr-only"]}>

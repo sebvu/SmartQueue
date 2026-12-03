@@ -234,6 +234,7 @@ export default function HistoryPage() {
                     </td>
                     <td
                       className={`${styles["history__service"]} ${styles["history__service--context-sm"]}`}
+                      title={item.serviceName}
                     >
                       {item.serviceName}
                     </td>

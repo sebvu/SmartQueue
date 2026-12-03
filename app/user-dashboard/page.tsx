@@ -269,6 +269,7 @@ export default function UserDashboardPage() {
               <div className={styles["user-dashboard__status-top"]}>
                 <p
                   className={`${styles["user-dashboard__service-name"]} ${styles["user-dashboard__service-name--context-lg"]}`}
+                  title={currentServiceName ?? "Your queue"}
                 >
                   {currentServiceName ?? "Your queue"}
                 </p>
@@ -412,6 +413,7 @@ export default function UserDashboardPage() {
                         <div className={styles["user-dashboard__service-info"]}>
                           <p
                             className={`${styles["user-dashboard__service-title"]} ${styles["user-dashboard__service-title--context-sm"]}`}
+                            title={service.name}
                           >
                             {service.name}
                           </p>
@@ -517,6 +519,7 @@ export default function UserDashboardPage() {
                   >
                     <p
                       className={`${styles["user-dashboard__note-message"]} ${styles["user-dashboard__note-message--context-sm"]}`}
+                      title={n.message}
                     >
                       {!n.read && (
                         <span className={styles["user-dashboard__sr-only"]}>

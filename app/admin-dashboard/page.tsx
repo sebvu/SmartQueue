@@ -352,6 +352,7 @@ function QueueList({
               key={queue.queueId}
               className={`${styles["admin-dashboard__queue-item"]} ${styles["admin-dashboard__queue-item--context-sm"]}`}
               onClick={() => onSelectQueue(queue.queueId)}
+              title={queue.name}
             >
               {queue.name}
             </li>
@@ -481,7 +482,7 @@ function Panel({
             return (
               <li key={queue.queueId} className={`card ${styles["admin-dashboard__panel-item"]}`}>
                 <div className={`${styles["admin-dashboard__panel-info"]} ${styles["admin-dashboard__panel-info--context-sm"]}`}>
-                  <p>{"Name: " + queue.name}</p>
+                  <p title={queue.name}>{"Name: " + queue.name}</p>
                   <p>{"ID: " + queue.queueId}</p>
                   <p>{"Status: " + (queue.isOpen ? "Open" : "Closed")}</p>
                   <p>{queue.expectedDurationMinutes + " minute wait"}</p>
@@ -629,10 +630,10 @@ function ManageQueue({
   return (
     <section className={styles["admin-dashboard__content"]}>
       <div className={`${styles["admin-dashboard__manage-title"]} ${styles["admin-dashboard__manage-title--context-xl"]}`}>
-        <span>{queue?.name}</span>
+        <span title={queue?.name}>{queue?.name}</span>
         <span>{"ID: " + queue?.queueId}</span>
       </div>
-      <div className={`${styles["admin-dashboard__description"]} ${styles["admin-dashboard__description--context-md"]}`}>Description: {queue?.description}</div>
+      <div className={`${styles["admin-dashboard__description"]} ${styles["admin-dashboard__description--context-md"]}`} title={queue?.description}>Description: {queue?.description}</div>
       <div className={styles["admin-dashboard__divider"]}></div>
       <div className={`${styles["admin-dashboard__status-info"]} ${styles["admin-dashboard__status-info--context-sm"]}`}>
         <p>{queue?.isOpen ? "Open" : "Closed"}</p>
@@ -873,7 +874,7 @@ function ManageQueue({
                 <span className={styles["admin-dashboard__user-position"]}>
                   {"#" + (queueUser.position ?? index + 1)}
                 </span>
-                <span>{queueUser.name}</span>
+                <span className={styles["admin-dashboard__user-name"]} title={queueUser.name}>{queueUser.name}</span>
                 <button
                   className="button button--danger"
                   onClick={() => onRemoveUser(queueUser)}

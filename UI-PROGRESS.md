@@ -152,7 +152,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: list, manage, create, edit, confirm, loading, denied, empty, 768px.
   - Commit: `style: condense admin dashboard layout`
 
-- [ ] **T13 — Apply single-line truncation and titles repo-wide**
+- [x] **T13 — Apply single-line truncation and titles repo-wide**
   - Files: `app/ui/Sidebar.tsx`, `app/ui/UserHeader.tsx`,
     `app/ui/history/history.module.css`, `app/ui/notifications/notifications.module.css`,
     `app/ui/admin-dashboard/admin-dashboard.module.css`,
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T12 are complete; T13–T16 remain.
+**Total tasks: 16.** T01–T13 are complete; T14–T16 remain.

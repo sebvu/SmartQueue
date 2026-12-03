@@ -412,6 +412,7 @@ export default function Page() {
                 <dt className={styles["profile__label"]}>Full name</dt>
                 <dd
                   className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
+                  title={profile?.fullName || "Not set"}
                 >
                   {profile?.fullName || "Not set"}
                 </dd>
@@ -421,7 +422,7 @@ export default function Page() {
                 <dd
                   className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]} ${styles["profile__value--readonly"]}`}
                 >
-                  <span>{profile?.email || "Not set"}</span>
+                  <span title={profile?.email || "Not set"}>{profile?.email || "Not set"}</span>
                   <span className="badge badge--neutral">Read-only</span>
                 </dd>
               </div>
@@ -429,6 +430,7 @@ export default function Page() {
                 <dt className={styles["profile__label"]}>Phone</dt>
                 <dd
                   className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
+                  title={profile?.phone || "Not set"}
                 >
                   {profile?.phone || "Not set"}
                 </dd>
@@ -437,6 +439,7 @@ export default function Page() {
                 <dt className={styles["profile__label"]}>Preferences</dt>
                 <dd
                   className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
+                  title={profile?.preferences ? JSON.stringify(profile.preferences) : "Not set"}
                 >
                   {profile?.preferences
                     ? JSON.stringify(profile.preferences)
@@ -520,6 +523,7 @@ export default function Page() {
                       <li key={orgId} className={styles["profile__org"]}>
                         <h3
                           className={`${styles["profile__org-title"]} ${styles["profile__org-title--context-sm"]}`}
+                          title={`Organization ${orgId}`}
                         >
                           Organization <code>{orgId}</code>
                         </h3>
@@ -529,7 +533,7 @@ export default function Page() {
                               key={queue.queueId}
                               className={`${styles["profile__queue"]} ${styles["profile__queue--context-sm"]}`}
                             >
-                              <span>{queue.name}</span>
+                              <span className={styles["profile__queue-name"]} title={queue.name}>{queue.name}</span>
                               <span
                                 className={
                                   queue.isOpen

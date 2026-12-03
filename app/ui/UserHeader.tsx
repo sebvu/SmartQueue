@@ -120,6 +120,7 @@ export default function UserHeader() {
               <span className={styles["user-header__identity"]}>
                 <span
                   className={`${styles["user-header__name"]} ${styles["user-header__name--context-sm"]}`}
+                  title={user.name}
                 >
                   {user.name}
                 </span>

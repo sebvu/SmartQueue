@@ -49,6 +49,7 @@
 
 .admin-dashboard__queue-list-container {
   flex: 0 0 18rem;
+  min-width: 0;
   gap: var(--space-sm);
   padding: var(--space-sm);
   border-radius: 0;
@@ -169,11 +170,15 @@
 }
 
 .admin-dashboard__queue-item {
+  min-width: 0;
   padding: var(--space-xxs) var(--space-sm);
   color: var(--text-color);
+  white-space: nowrap;
   background-color: var(--surface1-color);
   border-radius: var(--radius-md);
   cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background-color var(--transition-fast);
 }
 
@@ -221,7 +226,11 @@
 }
 
 .admin-dashboard__panel-info p {
+  min-width: 0;
   margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .admin-dashboard__panel-info--context-sm {
@@ -250,8 +259,20 @@
   line-height: 1.2;
 }
 
+.admin-dashboard__manage-title > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .admin-dashboard__description {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: break-word;
   color: var(--subtext1-color);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .admin-dashboard__description--context-md {
@@ -363,6 +384,14 @@
 
 .admin-dashboard__user > span {
   min-width: 0;
+}
+
+.admin-dashboard__user-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .admin-dashboard__user--context-sm {

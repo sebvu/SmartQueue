@@ -140,7 +140,12 @@
 }
 
 .history__service {
+  max-width: 18rem;
+  min-width: 0;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .history__service--context-sm {

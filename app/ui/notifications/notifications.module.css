@@ -213,7 +213,12 @@
 }
 
 .notifications__message {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .notifications__message--context-sm {

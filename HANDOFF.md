@@ -13,20 +13,21 @@
 - T10 — compact profile and settings (`app/ui/profile/profile.module.css`, `app/ui/settings/settings.module.css`): profile page gap `lg → sm`; unused `profile__card` gap `md → xs`; detail list gap `sm → xs`; detail row padding `sm → xs`; read-only badge gap `xs → xxs`; org-list gap `md → sm`; org gap `xs → xxs` and padding `sm/md → xs/sm`; queue-list gap `xs → xxs`; admin/error banners gap `sm → xs` and padding `sm/md → xs/sm`; form gap `md → sm`; action gap `sm → xs`; skeleton gap `sm → xs`; textarea min-height `7rem → 6rem`; empty-state padding `xl/lg → lg/md`; settings card gap added at `xs`; row gap `md → sm`. Read-only badge/grid row separators, org borders, and error banner emphasis kept.
 - T11 — tightened public home (`app/ui/home/home.module.css`): hero gap `xl → md` (mobile `sm`), copy gap `lg → sm`, title set to `--size-xxxl` with `1.1` line-height and `-0.01em` tracking instead of `calc(xxxl * 2)`, logo gap `xs → xxs`, CTA padding `xs/lg → xxs/md`, `40ch` subtitle measure, `min-width: 0` on copy/title, nowrap title, and a 48rem rule that gives copy the full width. Title/logo center alignment, gradient, decorative logo, and CTA gradient emphasis kept.
 - T12 — condensed admin dashboard (`app/ui/admin-dashboard/admin-dashboard.module.css`): denied shell gap `lg → md` and padding `lg → md`; rail gap/padding `md → sm` with the `0 0 18rem` desktop basis kept; create/edit form gaps `sm → xs` and edit padding `md → sm`; action/confirm/list gaps and status/error/hint padding stepped down one or two tokens; content gap `md → sm`, padding `lg → md` (mobile `sm`), panel padding `md → sm`; status-info gap `xl → md`; users/line gaps `xs → xxs`, user row padding `xs/sm → xxxs/sm`; panel info got `flex: 1 1 12rem; min-width: 0`, user rows/wrappers got `flex-wrap`/`min-width: 0`, and the action row got `align-items: flex-start` so the inline confirm does not stretch sibling buttons. Rail, panel-card borders, empty-state, and 48rem column stack kept.
+- T13 — repo-wide truncation and titles: added single-line ellipsis (`min-width: 0`, `nowrap`, `overflow: hidden`, `text-overflow: ellipsis`) to the header identity/name, history service cell, admin queue item/panel value/manage title/user name, profile values/org title/queue name, and dashboard current/service names. Added native `title` attributes on every truncated user/service/queue/org name and on clamped descriptions. Notification and dashboard note messages are now multi-line clamped to three lines with a `title`. Added `min-width: 0` + `minmax(0, 1fr)` to the dashboard columns/panels, profile rows/grids, and admin queue rail so long names cannot widen the page.
 
 ## Verification
 
 - `npx tsc --noEmit` passes.
-- CSS-only task, so `npm run lint` was not required (TSX untouched); its last run reported only the two baseline findings (`QueueContext.tsx:73`, `getQueues/route.ts:4`).
-- Token-only spacing; no new hex, radii, durations, scales, or font sizes. `grep -nE "space-(lg|xl)"` on the module returns no hits.
+- `npm run lint` reports only the two baseline findings (`QueueContext.tsx:73`, `getQueues/route.ts:4`).
+- Token-only spacing; no new hex, radii, durations, scales, or font sizes.
 - `git diff --check` is clean.
-- Headless Firefox (Marionette) exercised admin list, manage, create, edit, delete-confirm, loading-error, and denied states in light and dark at 1440px, plus list/manage/confirm at 768px where the layout stacks below 48rem. Document width equalled the viewport in every capture; no horizontal overflow.
-- Long-name collision probe: a 58-character user name stayed on one line beside Remove at 1440px (no overlap) and the same row wrapped cleanly at 768px; the inline confirm no longer stretches the action buttons. Measurement: `docW == vw` at both widths, `collide: false`.
-- Loading skeletons and the true empty state were not reproduced (seed data always has queues and the entries endpoint is unimplemented); recorded below for a manual visual check.
+- Headless Firefox (Marionette) injected 120-character names into every truncated element at 1440px. The document width stayed at the 1440px viewport on the header, dashboard, history, profile, notifications, admin list, and admin manage views; every probe reported `nowrap` + `hidden` + `ellipsis` with `scrollWidth > clientWidth`, so names clip instead of escaping. Clamped notification messages stayed at three lines (67px at 22px line-height) and titles were present on every probe.
+- At CSS 200% zoom the injected names stayed inside their own containers on the header, dashboard service title, and profile value. The desktop page itself still scrolls horizontally at 200% (pre-existing fixed-rail layout), not from name overflow.
+- The admin waiting-list user row could not be rendered from live data because the entries endpoint is unimplemented; its new `.admin-dashboard__user-name` rule was verified by CSS inspection and is recorded for a manual visual check.
 
 ## Next
 
-- T13 — Apply single-line truncation and titles repo-wide (`app/ui/Sidebar.tsx`, `app/ui/UserHeader.tsx`, history/notifications/admin/profile/user-dashboard CSS).
+- T14 — Normalize hover, focus, and target sizes (`app/ui/*/*.module.css`, only rules that need it).
 
 ## Pending visual checks
 
@@ -36,3 +37,4 @@
 - T05: sidebar rail at 1440px/768px, long-label truncation and titles, 200% zoom, collapsed/open, keyboard focus.
 - T08: page-level loading cards (only the app-shell session loader was captured).
 - T12: admin loading skeleton and genuine empty state (no queues) in light and dark.
+- T13: admin waiting-list user row with a real long user name (entries endpoint unimplemented, so verified by CSS inspection only).
