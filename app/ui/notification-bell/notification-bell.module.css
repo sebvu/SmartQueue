@@ -1,33 +1,45 @@
-.bell {
+.notification-bell {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: var(--tap-target);
+  height: var(--tap-target);
+  color: var(--text-color);
+  border-radius: var(--radius-pill);
+  transition: background-color var(--transition-fast);
 }
 
-.bell:hover {
-  background: rgba(128, 128, 128, 0.15);
+.notification-bell:hover {
+  background-color: var(--surface0-color);
 }
 
-.icon {
+.notification-bell:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
+}
+
+.notification-bell__icon {
   display: block;
+  width: 1.2em;
+  height: 1.2em;
 }
 
-.badge {
+.notification-bell__badge--context-xxs {
+  letter-spacing: 0;
+}
+
+.notification-bell__badge {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 9px;
-  background: #d92d20;
-  color: #ffffff;
-  font-size: 11px;
+  top: 0;
+  right: 0;
+  min-width: 1.4em;
+  height: 1.4em;
+  padding-inline: 0.3em;
+  color: var(--cross-dark-text);
   font-weight: 700;
-  line-height: 18px;
+  line-height: 1.4em;
   text-align: center;
+  background-color: var(--error-color);
+  border-radius: var(--radius-pill);
 }
