@@ -2,24 +2,24 @@
 
 ## Progress
 
-- Added a `Log out` button to the authenticated `UserHeader`. It calls the session store's `POST /api/auth/logout`, disables itself and shows a busy label while the request runs, then `router.replace`s to `/registration`.
-- Added `app/ui/SessionBoundary.tsx`, a client wrapper that keys `NotificationProvider` and `QueueProvider` by the active account id. A login, logout, or account switch remounts both providers, so queue entries, notifications, and toasts cannot carry over between accounts. `Toast` stays inside `NotificationProvider`.
-- Updated `app/layout.tsx` to use `SessionBoundary` in place of the direct provider nesting. The provider order (`SessionProvider` -> notification -> queue -> `AppShell`/`Toast`) is unchanged.
-- Added token-based styles for the header logout button, including hover, disabled, and `:focus-visible` states.
+- Added expired-session handling to `app/ui/SessionProvider.tsx`. While a user is signed in, the provider wraps `window.fetch` and watches same-origin `/api/*` responses for `401`.
+- The first `401` calls `expireSession`, which clears the session store, resets the user ref, and `router.replace`s to `/registration`. Clearing the user also remounts `NotificationProvider`/`QueueProvider` through `SessionBoundary`, so queue and notification state are discarded instead of leaving a stale "not in a queue" screen.
+- Concurrent `401`s are ignored because the user ref is nulled immediately and a `redirectingRef` guard blocks repeat redirects until a successful session load.
+- `401`s from `/api/auth/me` while already signed out (the normal signed-out answer) do not trigger an extra redirect.
+- Logout now also nulls the user ref so any in-flight `401` after signing out is a no-op.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/ui/UserHeader.tsx app/ui/SessionBoundary.tsx app/layout.tsx app/ui/SessionProvider.tsx` passes with no warnings.
-- Signed-in users can log out from any protected page in one click; the cookie is cleared server-side, local session state is nulled, queue/notification state is remounted empty, and the user lands on `/registration`.
-- The restyle tokens and the existing `page` / `card` / `button` / `form-field` / `badge` / `empty-state` patterns were reused.
+- `npx eslint app/ui/SessionProvider.tsx` passes with no warnings.
+- Covered paths: a signed-in fetch that receives `401` clears identity/queue/notification state and lands on `/registration` once; a signed-out visitor receives no redirect loop.
 
 ## Blockers and READ-ONLY notes
 
-- `app/lib/NotificationContext.tsx` and `app/lib/QueueContext.tsx` are READ-ONLY and expose no `clear`/`reset` action. The new `SessionBoundary` works around that boundary by remounting them on identity changes rather than adding reset methods. They still fire their initial fetches while signed out; the route guard hides that behind the session skeleton.
-- `/api/auth/me` still returns only the account-level `role`, so per-queue owners/admins with `role === "USER"` remain invisible to the Sidebar. This needs the backend item already tracked in section A.
-- Login and registration still `router.push("/home")` and do not refresh the session. The next item covers the shared refresh after login/register/logout; logout already refreshes by clearing state and redirecting.
+- `app/lib/api.ts` is READ-ONLY, so the `401` signal is observed with a client-side fetch interceptor in the editable session provider rather than by changing the API helpers. Callers in READ-ONLY `QueueContext`/`NotificationContext` are covered without edits.
+- `401`s from mutation endpoints also expire the session, which is correct for an expired cookie but means a genuine auth failure (such as rejected login credentials) is treated the same way; the user is already on `/registration` in that case, so no visible problem.
+- Login and registration still `router.push("/home")` and do not call `refresh()`; the next item covers shared state refresh after auth changes.
 
 ## Exact next item
 
-- [ ] Treat any `401` during normal fetches as an expired session: clear client state and redirect once, instead of leaving stale "not in a queue" screens.
+- [ ] Refresh session, queue, and notification state after login/register/logout so data never carries over between accounts.

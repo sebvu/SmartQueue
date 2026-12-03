@@ -6,9 +6,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import { apiRequest, type ApiResult } from "@/app/lib/api";
 
 // The session cookie is HttpOnly, so the browser never exposes the token to JS.
@@ -35,13 +37,36 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
+function isApiRequest(input: RequestInfo | URL): boolean {
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+
+  try {
+    return new URL(url, window.location.origin).pathname.startsWith("/api/");
+  } catch {
+    return false;
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
+  // Refs let the fetch interceptor read the current identity without being
+  // reinstalled on every session change.
+  const userRef = useRef<SessionUser | null>(null);
+  const redirectingRef = useRef(false);
 
   const applyResult = useCallback((result: ApiResult<SessionUser>) => {
     // A 401 is the normal signed-out answer, so null is not an error here.
-    setUser(result.ok && result.data ? result.data : null);
+    const nextUser = result.ok && result.data ? result.data : null;
+    userRef.current = nextUser;
+    if (nextUser) redirectingRef.current = false;
+    setUser(nextUser);
     setLoading(false);
   }, []);
 
@@ -60,8 +85,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [applyResult]);
 
+  // A 401 on any normal fetch means the cookie expired. Drop the session once so
+  // the session boundary clears queue/notification state, then send the user to
+  // the registration screen. Concurrent 401s only redirect the first time.
+  const expireSession = useCallback(() => {
+    if (!userRef.current || redirectingRef.current) return;
+
+    redirectingRef.current = true;
+    userRef.current = null;
+    setUser(null);
+    router.replace("/registration");
+  }, [router]);
+
+  useEffect(() => {
+    const originalFetch = window.fetch;
+
+    window.fetch = async (input, init) => {
+      const response = await originalFetch(input, init);
+      if (response.status === 401 && isApiRequest(input)) {
+        expireSession();
+      }
+      return response;
+    };
+
+    return () => {
+      window.fetch = originalFetch;
+    };
+  }, [expireSession]);
+
   const logout = useCallback(async () => {
     await apiRequest("/api/auth/logout", "POST");
+    userRef.current = null;
     setUser(null);
   }, []);
 
