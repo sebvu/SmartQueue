@@ -1,8 +1,8 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { mockServices } from "../lib/mockData";
 import { useQueue } from "../lib/QueueContext";
 import { apiGet } from "../lib/api";
 import { toService, type ApiQueueListItem } from "../lib/apiMappers";
@@ -11,17 +11,37 @@ import styles from "../ui/join-queue/join-queue.module.css";
 
 export default function JoinQueuePage() {
   const router = useRouter();
-  const [selectedServiceId, setSelectedServiceId] = useState("");
-  const { queueEntry, error, joinQueue, leaveQueue } = useQueue();
 
-  // Start with the sample services, then load the real queues from the API.
-  const [services, setServices] = useState<Service[]>(mockServices);
+  const [selectedServiceId, setSelectedServiceId] = useState("");
+  const [services, setServices] = useState<Service[]>([]);
+  const [loadingServices, setLoadingServices] = useState(true);
+  const [joining, setJoining] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const { queueEntry, error, joinQueue, leaveQueue } = useQueue();
 
   useEffect(() => {
     let cancelled = false;
-    apiGet<ApiQueueListItem[]>("/api/queues").then((data) => {
-      if (!cancelled && data) setServices(data.map(toService));
-    });
+
+    async function loadServices() {
+      setLoadingServices(true);
+      setLoadError(null);
+
+      const data = await apiGet<ApiQueueListItem[]>("/api/queues");
+
+      if (cancelled) return;
+
+      if (data) {
+        setServices(data.map(toService));
+      } else {
+        setLoadError("Could not load available services. Please try again.");
+      }
+
+      setLoadingServices(false);
+    }
+
+    void loadServices();
+
     return () => {
       cancelled = true;
     };
@@ -32,12 +52,21 @@ export default function JoinQueuePage() {
   );
 
   async function handleJoin() {
-    if (!selectedService || !selectedService.isOpen) {
+    if (!selectedService || !selectedService.isOpen || queueEntry || joining) {
       return;
     }
 
-    const joined = await joinQueue(selectedService);
-    if (joined) router.push("/queue-status");
+    setJoining(true);
+
+    try {
+      const joined = await joinQueue(selectedService);
+
+      if (joined) {
+        router.push("/queue-status");
+      }
+    } finally {
+      setJoining(false);
+    }
   }
 
   return (
@@ -47,23 +76,40 @@ export default function JoinQueuePage() {
       <p>Select a service to join.</p>
 
       <div className={styles.card}>
-        <select
-          value={selectedServiceId}
-          onChange={(event) => setSelectedServiceId(event.target.value)}
-        >
-          <option value="">Select a service</option>
+        {loadingServices ? (
+          <p>Loading available services...</p>
+        ) : (
+          <>
+            {loadError && <p role="alert">{loadError}</p>}
 
-          {services.map((service) => (
-            <option
-              key={service.id}
-              value={service.id}
-              disabled={!service.isOpen}
-            >
-              {service.name}
-              {!service.isOpen ? " (Closed)" : ""}
-            </option>
-          ))}
-        </select>
+            {!loadError && services.length === 0 && (
+              <p>No services are currently available.</p>
+            )}
+
+            {!loadError && services.length > 0 && (
+              <select
+                value={selectedServiceId}
+                onChange={(event) =>
+                  setSelectedServiceId(event.target.value)
+                }
+                disabled={!!queueEntry}
+              >
+                <option value="">Select a service</option>
+
+                {services.map((service) => (
+                  <option
+                    key={service.id}
+                    value={service.id}
+                    disabled={!service.isOpen}
+                  >
+                    {service.name}
+                    {!service.isOpen ? " (Closed)" : ""}
+                  </option>
+                ))}
+              </select>
+            )}
+          </>
+        )}
 
         {selectedService && (
           <div>
@@ -79,9 +125,14 @@ export default function JoinQueuePage() {
 
             <button
               onClick={handleJoin}
-              disabled={!selectedService.isOpen}
+              disabled={
+                !selectedService.isOpen ||
+                !!queueEntry ||
+                joining ||
+                loadingServices
+              }
             >
-              Join Queue
+              {joining ? "Joining..." : "Join Queue"}
             </button>
           </div>
         )}
@@ -91,8 +142,11 @@ export default function JoinQueuePage() {
         {queueEntry && (
           <div>
             <p>You are currently in a queue.</p>
+            <p>Please leave your current queue before joining another.</p>
 
-            <button onClick={leaveQueue}>Leave Queue</button>
+            <button onClick={leaveQueue}>
+              Leave Queue
+            </button>
           </div>
         )}
       </div>
