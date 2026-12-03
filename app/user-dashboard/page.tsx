@@ -52,7 +52,9 @@ const STATUS_DOT: Record<QueueStatus, string> = {
 // Sample data is only used as an explicit offline/demo fallback when a request fails.
 type DashboardData = {
   entry: QueueEntry | null;
-  serviceName: string | null;
+  // The queue summary embedded in the entry. It still names a deactivated queue
+  // that `/api/queues` hides, so keep it as a fallback behind the queue list.
+  entryQueueName: string | null;
   services: Service[];
   loading: boolean;
   usingDemoData: boolean;
@@ -60,7 +62,7 @@ type DashboardData = {
 
 const INITIAL_DATA: DashboardData = {
   entry: null,
-  serviceName: null,
+  entryQueueName: null,
   services: [],
   loading: true,
   usingDemoData: false,
@@ -83,7 +85,7 @@ function useDashboardData(): DashboardData {
       if (!entries || !queues) {
         setData({
           entry: mockQueueEntry,
-          serviceName: null,
+          entryQueueName: null,
           services: mockServices,
           loading: false,
           usingDemoData: true,
@@ -91,14 +93,11 @@ function useDashboardData(): DashboardData {
         return;
       }
 
-      const current =
-        entries.length > 0
-          ? toCurrentEntry(entries[0])
-          : { entry: null, serviceName: null };
+      const current = entries.length > 0 ? toCurrentEntry(entries[0]) : null;
 
       setData({
-        entry: current.entry,
-        serviceName: current.serviceName,
+        entry: current?.entry ?? null,
+        entryQueueName: entries[0]?.queue?.name ?? null,
         services: queues.map(toService),
         loading: false,
         usingDemoData: false,
@@ -117,12 +116,16 @@ function useDashboardData(): DashboardData {
 
 export default function UserDashboardPage() {
   const { notifications, unreadCount } = useNotifications();
-  const { entry, serviceName, services, loading, usingDemoData } =
+  const { entry, entryQueueName, services, loading, usingDemoData } =
     useDashboardData();
 
   const currentService = entry
     ? services.find((s) => s.id === entry.serviceId)
     : undefined;
+
+  // Match against the freshly loaded queue list by server id first, then fall
+  // back to the entry's own queue summary and finally to neutral copy.
+  const currentServiceName = currentService?.name ?? entryQueueName;
 
   const openServices = services.filter((s) => s.isOpen);
   const closedCount = services.length - openServices.length;
@@ -179,7 +182,7 @@ export default function UserDashboardPage() {
                 <p
                   className={`${styles["user-dashboard__service-name"]} ${styles["user-dashboard__service-name--context-lg"]}`}
                 >
-                  {serviceName ?? currentService?.name ?? "Your queue"}
+                  {currentServiceName ?? "Your queue"}
                 </p>
                 <span
                   className={`badge ${styles["user-dashboard__badge"]} ${STATUS_BADGE[entry.status]}`}
