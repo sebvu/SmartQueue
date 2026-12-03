@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/app/lib/api";
+import { useSession } from "@/app/ui/SessionProvider";
 import styles from "@/app/ui/profile/profile.module.css";
 
 type ProfileStatus = "loading" | "ready" | "signed-out" | "error";
+type ManagedStatus = "idle" | "loading" | "ready" | "error";
 type SaveState = "idle" | "saving" | "saved";
 type FormField = "fullName" | "phone" | "preferences";
 type FieldErrors = Partial<Record<FormField, string>>;
@@ -22,6 +24,13 @@ type FormValues = {
   fullName: string;
   phone: string;
   preferences: string;
+};
+
+type ManagedQueue = {
+  queueId: string;
+  orgId: string;
+  name: string;
+  isOpen: boolean;
 };
 
 type ProfileSaveResult = {
@@ -108,10 +117,15 @@ async function saveProfile(body: Record<string, unknown>): Promise<ProfileSaveRe
 }
 
 export default function Page() {
+  const { role } = useSession();
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [status, setStatus] = useState<ProfileStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  const [managedQueues, setManagedQueues] = useState<ManagedQueue[]>([]);
+  const [managedStatus, setManagedStatus] = useState<ManagedStatus>("idle");
+  const [managedReloadKey, setManagedReloadKey] = useState(0);
 
   const [values, setValues] = useState<FormValues>(emptyForm());
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -122,6 +136,38 @@ export default function Page() {
   const retry = useCallback(() => {
     setReloadKey((key) => key + 1);
   }, []);
+
+  const retryManaged = useCallback(() => {
+    setManagedReloadKey((key) => key + 1);
+  }, []);
+
+  // The account role is the only management signal /api/auth/me exposes. The
+  // queue list is active-only because /api/queues hides deactivated queues.
+  useEffect(() => {
+    if (role !== "ADMIN") return;
+
+    let cancelled = false;
+
+    async function loadManagedQueues() {
+      setManagedStatus("loading");
+      const result = await apiRequest<ManagedQueue[]>("/api/queues", "GET");
+      if (cancelled) return;
+
+      if (!result.ok || !result.data) {
+        setManagedStatus("error");
+        return;
+      }
+
+      setManagedQueues(result.data);
+      setManagedStatus("ready");
+    }
+
+    void loadManagedQueues();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [role, managedReloadKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -235,6 +281,18 @@ export default function Page() {
     setSaveState("saved");
     setSaveMessage("Profile saved.");
   };
+
+  const manageableOrgs = Array.from(
+    managedQueues.reduce((groups, queue) => {
+      const existing = groups.get(queue.orgId);
+      if (existing) {
+        existing.push(queue);
+      } else {
+        groups.set(queue.orgId, [queue]);
+      }
+      return groups;
+    }, new Map<string, ManagedQueue[]>())
+  );
 
   return (
     <main className={`page ${styles.profile}`}>
@@ -365,7 +423,127 @@ export default function Page() {
                     : "Not set"}
                 </dd>
               </div>
+              <div className={styles["profile__row"]}>
+                <dt className={styles["profile__label"]}>Account role</dt>
+                <dd
+                  className={`${styles["profile__value"]} ${styles["profile__value--context-sm"]}`}
+                >
+                  <span
+                    className={
+                      role === "ADMIN"
+                        ? "badge badge--success"
+                        : "badge badge--neutral"
+                    }
+                  >
+                    {role === "ADMIN" ? "Administrator" : "User"}
+                  </span>
+                </dd>
+              </div>
             </dl>
+          </section>
+
+          <section className="card" aria-labelledby="profile-access-heading">
+            <h2
+              id="profile-access-heading"
+              className={`${styles["profile__heading"]} ${styles["profile__heading--context-md"]}`}
+            >
+              Account access
+            </h2>
+
+            {role === "ADMIN" ? (
+              <>
+                <p
+                  className={`${styles["profile__hint"]} ${styles["profile__hint--context-sm"]}`}
+                >
+                  Administrators can manage every active queue, grouped by
+                  organization.
+                </p>
+
+                {managedStatus === "loading" ? (
+                  <div className={styles["profile__skeleton"]} role="status" aria-live="polite">
+                    <span
+                      className={`${styles["profile__skeleton-line"]} ${styles["profile__skeleton-line--short"]}`}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className={styles["profile__skeleton-line"]}
+                      aria-hidden="true"
+                    />
+                    <span className={styles["profile__sr-only"]}>
+                      Loading manageable queues...
+                    </span>
+                  </div>
+                ) : managedStatus === "error" ? (
+                  <div className={styles["profile__admin-error"]} role="alert">
+                    <p
+                      className={`${styles["profile__error-text"]} ${styles["profile__error-text--context-sm"]}`}
+                    >
+                      Could not load the queues you can manage.
+                    </p>
+                    <button
+                      type="button"
+                      className="button button--secondary"
+                      onClick={retryManaged}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : managedStatus === "ready" && manageableOrgs.length === 0 ? (
+                  <p
+                    className={`${styles["profile__hint"]} ${styles["profile__hint--context-sm"]}`}
+                  >
+                    No active queues are available to manage yet.
+                  </p>
+                ) : managedStatus === "ready" ? (
+                  <ul className={styles["profile__org-list"]}>
+                    {manageableOrgs.map(([orgId, queues]) => (
+                      <li key={orgId} className={styles["profile__org"]}>
+                        <h3
+                          className={`${styles["profile__org-title"]} ${styles["profile__org-title--context-sm"]}`}
+                        >
+                          Organization <code>{orgId}</code>
+                        </h3>
+                        <ul className={styles["profile__queue-list"]}>
+                          {queues.map((queue) => (
+                            <li
+                              key={queue.queueId}
+                              className={`${styles["profile__queue"]} ${styles["profile__queue--context-sm"]}`}
+                            >
+                              <span>{queue.name}</span>
+                              <span
+                                className={
+                                  queue.isOpen
+                                    ? "badge badge--success"
+                                    : "badge badge--warning"
+                                }
+                              >
+                                {queue.isOpen ? "Open" : "Closed"}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                <div className={styles["profile__actions"]}>
+                  <Link
+                    href="/admin-dashboard"
+                    className={`button button--secondary ${styles["profile__admin-link"]}`}
+                  >
+                    Open admin dashboard
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <p
+                className={`${styles["profile__hint"]} ${styles["profile__hint--context-sm"]}`}
+              >
+                This is a standard user account. Queue management appears here
+                for administrators.
+              </p>
+            )}
           </section>
 
           <section className="card" aria-labelledby="profile-edit-heading">

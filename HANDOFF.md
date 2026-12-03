@@ -2,34 +2,39 @@
 
 ## Progress
 
-- Made the Profile email explicitly read-only in both places it appears:
-  the account-details row now shows a "Read-only" badge next to the address,
-  and the edit card includes a read-only email input with an explanatory hint.
-- Updated the edit-card intro so it no longer implies email can be changed
-  through the form.
+- Added the account role to the Profile details card as a semantic badge
+  ("Administrator" / "User").
+- Added an "Account access" card. For `role === "ADMIN"` it loads
+  `/api/queues`, groups the active queues by `orgId`, shows an open/closed
+  badge per queue, and links to `/admin-dashboard`.
+- Covered the new panel with skeleton, error/retry, and empty states so a
+  failed queue fetch does not leave a dead card.
+- Non-admins get a short explanation that queue management appears for
+  administrators.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/profile/page.tsx` passes. ESLint ignores the CSS module
-  (expected, no matching configuration).
+- `npx eslint app/profile/page.tsx` passes. ESLint still ignores the CSS
+  module (no matching configuration), as before.
+- Manually traced signed-in admin, signed-in user, signed-out, queue-load
+  failure, and empty queue list paths.
 - Touched files: `app/profile/page.tsx`,
   `app/ui/profile/profile.module.css`.
-- No email-change endpoint exists: the READ-ONLY
-  `app/api/me/profile/route.ts` PATCH handler accepts only `fullName`,
-  `phone`, and `preferences`.
+- No READ-ONLY files were edited.
 
 ## Blockers and READ-ONLY notes
 
-- No blockers for this item.
-- Supporting a real email change would need a READ-ONLY route/service change.
-- Blanking a field still keeps the old value because the READ-ONLY route's
-  `parseBody` treats `null`/`""` as missing; the form hint documents this.
+- `/api/auth/me` only returns the account-level role, so the list means
+  "every active queue" rather than a per-user manageable set. Organization
+  names and real per-queue ownership need the READ-ONLY `/api/auth/me`
+  expansion or the dedicated manageable-queues endpoint tracked in section E.
+- `/api/queues` hides deactivated queues, so the list cannot show queues that
+  would need reactivation until that endpoint supports it.
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
 
 ## Exact next item
 
-- [ ] Show account role and, for admins, the queues/orgs they can manage.
-  Note: `/api/auth/me` currently returns only the account-level role, so the
-  owned-org/admin-queue half will need the READ-ONLY `/api/auth/me` expansion
-  tracked in section E unless it can be derived from existing `/api/queues`.
+- [ ] Add the logout action and link to Settings from Profile.
+  Note: `useSession().logout` already exists and `/settings` is a valid route;
+  this is a Profile UI-only change.
