@@ -217,29 +217,55 @@ function QueueList({
 
 type PanelProps = {
   queues: AdminQueue[];
+  updatingStatusId: string | null;
+  statusError: string | null;
   onUpdateStatus: (queue: AdminQueue) => void;
   onSelectQueue: (id: string) => void;
 };
 
-function Panel({ queues, onUpdateStatus, onSelectQueue }: PanelProps) {
+function Panel({
+  queues,
+  updatingStatusId,
+  statusError,
+  onUpdateStatus,
+  onSelectQueue,
+}: PanelProps) {
   return (
     <section className={styles["admin-dashboard__content"]}>
+      {statusError ? (
+        <p
+          role="alert"
+          className={`${styles["admin-dashboard__status-error"]} ${styles["admin-dashboard__status-error--context-sm"]}`}
+        >
+          {statusError}
+        </p>
+      ) : null}
       <ul className={styles["admin-dashboard__queue-panel"]}>
-        {queues.map((queue) => (
-          <li key={queue.queueId} className={`card ${styles["admin-dashboard__panel-item"]}`}>
-            <div className={`${styles["admin-dashboard__panel-info"]} ${styles["admin-dashboard__panel-info--context-sm"]}`}>
-              <p>{"Name: " + queue.name}</p>
-              <p>{"ID: " + queue.queueId}</p>
-              <p>{"Status: " + (queue.isOpen ? "Open" : "Closed")}</p>
-              <p>{queue.expectedDurationMinutes + " minute wait"}</p>
-            </div>
+        {queues.map((queue) => {
+          const isUpdating = updatingStatusId === queue.queueId;
 
-            <div className={styles["admin-dashboard__panel-buttons"]}>
-              <button className="button button--secondary" onClick={() => onUpdateStatus(queue)}>Open/Close</button>
-              <button className="button button--secondary" onClick={() => onSelectQueue(queue.queueId)}>Manage Queue</button>
-            </div>
-          </li>
-        ))}
+          return (
+            <li key={queue.queueId} className={`card ${styles["admin-dashboard__panel-item"]}`}>
+              <div className={`${styles["admin-dashboard__panel-info"]} ${styles["admin-dashboard__panel-info--context-sm"]}`}>
+                <p>{"Name: " + queue.name}</p>
+                <p>{"ID: " + queue.queueId}</p>
+                <p>{"Status: " + (queue.isOpen ? "Open" : "Closed")}</p>
+                <p>{queue.expectedDurationMinutes + " minute wait"}</p>
+              </div>
+
+              <div className={styles["admin-dashboard__panel-buttons"]}>
+                <button
+                  className="button button--secondary"
+                  onClick={() => onUpdateStatus(queue)}
+                  disabled={isUpdating}
+                >
+                  {isUpdating ? "Saving..." : queue.isOpen ? "Close Queue" : "Open Queue"}
+                </button>
+                <button className="button button--secondary" onClick={() => onSelectQueue(queue.queueId)}>Manage Queue</button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -354,6 +380,8 @@ export default function Page() {
   const [priorityLevel, setPriorityLevel] = useState<PriorityLevel>("LOW");
   const [maxCapacity, setMaxCapacity] = useState("50");
   const [submittingQueue, setSubmittingQueue] = useState(false);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
   const selectedQueue = queues.find((queue) => queue.queueId === selectedQueueId);
   // Creation needs an organization id. Until `/api/auth/me` exposes owned orgs,
   // the first loaded queue's org is the best available source and keeps us off
@@ -474,16 +502,15 @@ export default function Page() {
     setQueues((currentQueues) => currentQueues.filter((queue) => queue.queueId !== id))
   }
 
+  // Optimistically flip the queue, then roll back to the previous value if the
+  // server rejects it. A successful change reloads the list so the row shows the
+  // server's own state instead of trusting the optimistic copy.
   async function updateQueueStatus(queue: AdminQueue) {
+    if (updatingStatusId) return;
+
     const isOpen = !queue.isOpen;
-    await fetch("api/editQueue", {
-      method: "PATCH",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        queueId: queue.queueId,
-        isOpen,
-      })
-    })
+    setStatusError(null);
+    setUpdatingStatusId(queue.queueId);
     setQueues((currentQueues) =>
       currentQueues.map((currentQueue) =>
         currentQueue.queueId === queue.queueId
@@ -491,6 +518,33 @@ export default function Page() {
           : currentQueue,
       ),
     );
+
+    const result = await apiRequest<unknown>(
+      `/api/queues/${queue.queueId}`,
+      "PATCH",
+      { isOpen },
+    );
+
+    if (!result.ok) {
+      setQueues((currentQueues) =>
+        currentQueues.map((currentQueue) =>
+          currentQueue.queueId === queue.queueId
+            ? { ...currentQueue, isOpen: queue.isOpen }
+            : currentQueue,
+        ),
+      );
+      setStatusError(
+        result.status === 403
+          ? result.message ?? `You do not have permission to update "${queue.name}".`
+          : result.status === 409
+            ? result.message ?? `"${queue.name}" changed on the server. Refresh and try again.`
+            : result.message ?? `Could not update "${queue.name}". Try again.`,
+      );
+    } else {
+      await refreshQueues();
+    }
+
+    setUpdatingStatusId(null);
   }
 
   async function addUser(queue: AdminQueue | undefined) {
@@ -600,6 +654,8 @@ export default function Page() {
       ) : (
         <Panel
           queues={queues}
+          updatingStatusId={updatingStatusId}
+          statusError={statusError}
           onUpdateStatus={updateQueueStatus}
           onSelectQueue={setSelectedQueueId}
         />

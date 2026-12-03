@@ -88,6 +88,19 @@
   line-height: 1.4;
 }
 
+.admin-dashboard__status-error {
+  margin: 0;
+  padding: var(--space-sm);
+  color: var(--error-color);
+  background-color: var(--surface0-color);
+  border: 1px solid var(--error-color);
+  border-radius: var(--radius-md);
+}
+
+.admin-dashboard__status-error--context-sm {
+  line-height: 1.4;
+}
+
 .admin-dashboard__queue-list {
   display: flex;
   flex: 1;
