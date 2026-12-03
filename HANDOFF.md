@@ -2,41 +2,47 @@
 
 ## Progress
 
-- Completed the admin queue-load item. `app/admin-dashboard/page.tsx` now loads
-  the queue list from `GET /api/queues` via `apiRequest` instead of the legacy
-  `../api/getQueues`.
-- Added `toAdminQueue`, which maps each server `QueueListItem` into the screen's
-  `AdminQueue` shape: server `queueId`, live `queueLength`, real `isOpen`, and
-  the remaining `Queue` fields. The mapping explicitly defaults the local
-  waitlist placeholders (`users: []`, `currentUser: null`).
-- The fetch is cancellation-guarded so a response arriving after sign-out or
-  unmount cannot set state. The unused `testQueues` state and its `Queue[]`
-  fetch result were removed.
+- Completed the hard-coded-id item in the admin dashboard.
+- Queue creation no longer fabricates `q67<n>` ids or an `o0` org. It posts
+  without `queueId` so the server generates one, then reloads `/api/queues` and
+  renders only the ids and org ids returned by the server.
+- The create request now sends `expectedDurationMinutes` (the key the legacy
+  route actually reads) instead of `expectedDuration`, so the duration is no
+  longer dropped.
+- Added a creation error message: a failed POST keeps the form open and shows
+  the server message, and a missing org is reported instead of creating an
+  orphan queue.
+- "Add user" now uses the real `userId` from the join response (falling back to
+  the signed-in account id). "Service Next User" no longer sends the fake
+  `u67`; the legacy route resolves the next person server-side.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
 - `npx eslint app/admin-dashboard/page.tsx` passes with one pre-existing
   warning (`deleteQueue` is still unused until its wiring item).
-- `git diff` inspected; only `app/admin-dashboard/page.tsx` changed.
+- `git diff` inspected; only `app/admin-dashboard/page.tsx` and
+  `app/ui/admin-dashboard/admin-dashboard.module.css` changed.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
-- `GET /api/queues` is the general queue browser and returns every active queue,
-  not only queues the signed-in admin can manage. Admin-specific filtering still
-  depends on the `/api/auth/me` expansion item.
 
 ## Blockers and READ-ONLY notes
 
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
-- `GET /api/queues/:queueId/entries` does not exist yet, so the manage panel's
-  `users` list and current-serving person remain empty placeholders.
-- Queue creation still posts to legacy `../api/addQueue` and generates `q67<n>`
-  ids with org `o0` until the create/hard-coded-id items.
+- No endpoint exposes the caller's owned organizations, so a create still uses
+  the first loaded queue's `orgId` rather than the owner's organization. Exact
+  org resolution depends on the READ-ONLY `/api/auth/me` expansion item in
+  section E; multi-org selection is still the later item in section E.
+- `POST /api/queues` does not exist yet, so creation still calls legacy
+  `../api/addQueue`. Priority (`LOW`) and `maxCapacity` (`50`) are also still
+  hard-coded until the create-endpoint item.
+- `GET /api/queues/:queueId/entries` still does not exist, so waitlist users and
+  the current-serving person remain local placeholders.
 
 ## Exact next item
 
-- [ ] Remove hard-coded ids: queue ids must come from the server (not `q67${id}`),
-  the org from the owner's organization (not `o0`), and test users from real
-  account ids (not `u67`).
-  File: `app/admin-dashboard/page.tsx`. The list now carries server queue ids
-  and org ids; `createAdminQueue` still fabricates them with `currQueueId`, and
-  `serviceNextUser` still sends `userId: "u67"`.
+- [ ] Replace local-only queue creation with `POST /api/queues` plus `orgId`,
+  `name`, `description`, `expectedDurationMinutes`, `priorityLevel`,
+  `maxCapacity`; handle `400`/`403` and refresh.
+  File: `app/admin-dashboard/page.tsx`. The handler currently posts to legacy
+  `../api/addQueue`; `POST /api/queues` needs to exist in the READ-ONLY
+  `app/api/queues/route.ts` first.

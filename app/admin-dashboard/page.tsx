@@ -1,7 +1,7 @@
 "use client";
 
 import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/app/ui/SessionProvider";
 import { apiRequest } from "../lib/api";
@@ -42,34 +42,10 @@ function toAdminQueue(item: ApiAdminQueueListItem): AdminQueue {
   };
 }
 
-function createAdminQueue(
-  id: number,
-  name: string,
-  description: string,
-  expectedDurationMinutes: number,
-): AdminQueue {
-  const queueId = `q67${id}`;
-  return {
-    queueId,
-    serviceId: queueId,
-    orgId: "o0",
-    name,
-    description,
-    expectedDurationMinutes,
-    priorityLevel: "LOW",
-    isActive: true,
-    isOpen: true,
-    maxCapacity: 50,
-    createdAt: new Date().toISOString(),
-    queueLength: 0,
-    users: [],
-    currentUser: null,
-  };
-}
-
 type QueueListProps = {
   queues: AdminQueue[];
   creatingQueue: boolean;
+  createError: string | null;
   queueName: string;
   queueDescription: string;
   expectedDuration: string;
@@ -85,6 +61,7 @@ type QueueListProps = {
 function QueueList({
   queues,
   creatingQueue,
+  createError,
   queueName,
   queueDescription,
   expectedDuration,
@@ -150,6 +127,15 @@ function QueueList({
               required
             />
           </div>
+
+          {createError ? (
+            <p
+              role="alert"
+              className={`${styles["admin-dashboard__form-error"]} ${styles["admin-dashboard__form-error--context-sm"]}`}
+            >
+              {createError}
+            </p>
+          ) : null}
 
           <button type="submit" className="button button--primary">
             Create
@@ -319,11 +305,14 @@ export default function Page() {
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
   const [expectedDuration, setExpectedDuration] = useState("");
   const [creatingQueue, setCreatingQueue] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [queueName, setQueueName] = useState("");
   const [queueDescription, setQueueDescription] = useState("");
   const selectedQueue = queues.find((queue) => queue.queueId === selectedQueueId);
-
-  const currQueueId = useRef(1);
+  // Creation still uses the legacy route, which needs an organization id. Until
+  // `/api/auth/me` exposes owned orgs, the first loaded queue's org is the best
+  // available source and keeps us off the old hard-coded "o0".
+  const orgId = queues[0]?.orgId ?? null;
 
   useEffect(() => {
     // Ordinary users can still open this route directly, so skip the queue
@@ -344,6 +333,12 @@ export default function Page() {
       cancelled = true;
     };
   }, [isAdmin, loading]);
+
+  async function refreshQueues() {
+    const result = await apiRequest<ApiAdminQueueListItem[]>("/api/queues", "GET");
+    if (!result.ok || !result.data) return;
+    setQueues(result.data.map(toAdminQueue));
+  }
 
   if (loading) {
     return (
@@ -370,33 +365,36 @@ export default function Page() {
   async function createQueue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const newQueue = createAdminQueue(
-      currQueueId.current,
-      queueName,
-      queueDescription,
-      Number(expectedDuration),
-    );
+    if (!orgId) {
+      setCreateError("No organization is available to create a queue in yet.");
+      return;
+    }
 
-    await fetch("../api/addQueue", {
+    setCreateError(null);
+
+    // Omit queueId so the server generates it; the legacy route only assigns one
+    // when the body does not already include it. On success we reload the list so
+    // every displayed id and org id comes from the server.
+    const res = await fetch("../api/addQueue", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
-        queueId: newQueue.queueId,
-        orgId: newQueue.orgId,
-        name: newQueue.name,
-        description: newQueue.description,
-        expectedDuration: newQueue.expectedDurationMinutes,
-        priorityLevel: newQueue.priorityLevel,
-        maxCapacity: newQueue.maxCapacity
+        orgId,
+        name: queueName,
+        description: queueDescription,
+        expectedDurationMinutes: Number(expectedDuration),
+        priorityLevel: "LOW",
+        maxCapacity: 50
       })
     });
 
-    currQueueId.current += 1;
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      setCreateError(body?.error ?? "Could not create the queue.");
+      return;
+    }
 
-    setQueues((currentQueues) => [
-      ...currentQueues,
-      newQueue,
-    ]);
+    await refreshQueues();
 
     setQueueName("");
     setQueueDescription("");
@@ -431,15 +429,22 @@ export default function Page() {
     if (!queue) return;
 
     // The session-backed join endpoint resolves the caller from the cookie, so
-    // only the queue id is needed here.
+    // only the queue id is needed here. Its response carries the real account id.
     const res = await fetch(`api/queues/${queue.queueId}/join`, {
       method: "POST",
     });
 
     if (!res.ok) return;
 
+    const body = (await res.json().catch(() => null)) as
+      | { data?: { entry?: { userId?: string } } }
+      | null;
+    const joinedUserId = body?.data?.entry?.userId ?? user?.userId;
+
+    if (!joinedUserId) return;
+
     const nextUser: QueueUser = {
-      userId: user?.userId ?? `u67${Date.now()}`,
+      userId: joinedUserId,
       name: user?.name ?? "TestUser",
     };
     setQueues((currentQueues) =>
@@ -476,11 +481,12 @@ export default function Page() {
   async function serviceNextUser(queue: AdminQueue | undefined) {
     if (!queue) return;
 
+    // The legacy route advances the server-side line and ignores any user id, so
+    // only the queue is sent instead of the old fake "u67".
     await fetch("api/serveUser", {
       method: "PATCH",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
-        userId: "u67",
         queueId: queue.queueId,
       }),
     });
@@ -492,13 +498,20 @@ export default function Page() {
       <QueueList
         queues={queues}
         creatingQueue={creatingQueue}
+        createError={createError}
         queueName={queueName}
         queueDescription={queueDescription}
         expectedDuration={expectedDuration}
         onSelectQueue={setSelectedQueueId}
         onCreateQueue={createQueue}
-        onCancelCreate={() => setCreatingQueue(false)}
-        onStartCreate={() => setCreatingQueue(true)}
+        onCancelCreate={() => {
+          setCreatingQueue(false);
+          setCreateError(null);
+        }}
+        onStartCreate={() => {
+          setCreatingQueue(true);
+          setCreateError(null);
+        }}
         onNameChange={setQueueName}
         onDescriptionChange={setQueueDescription}
         onDurationChange={setExpectedDuration}

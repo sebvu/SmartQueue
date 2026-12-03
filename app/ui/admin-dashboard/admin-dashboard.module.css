@@ -79,6 +79,15 @@
   align-self: center;
 }
 
+.admin-dashboard__form-error {
+  margin: 0;
+  color: var(--error-color);
+}
+
+.admin-dashboard__form-error--context-sm {
+  line-height: 1.4;
+}
+
 .admin-dashboard__queue-list {
   display: flex;
   flex: 1;
