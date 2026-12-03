@@ -4,7 +4,7 @@ import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/app/ui/SessionProvider";
-import { apiRequest } from "../lib/api";
+import { apiRequest, type ApiResult } from "../lib/api";
 import type { ApiQueueListItem } from "../lib/apiMappers";
 import type { PriorityLevel, PublicUser, Queue, QueueEntry } from "../lib/server/types";
 
@@ -65,6 +65,29 @@ function normalizeLine(data: ApiAdminEntries | ApiAdminEntry[]): QueueLine {
     loading: false,
     error: null,
   };
+}
+
+// The READ-ONLY `apiRequest` helper has no DELETE verb yet, so removal uses this
+// local variant with the same result shape (`status`/`message` for the banner).
+async function deleteRequest(path: string): Promise<ApiResult<unknown>> {
+  try {
+    const res = await fetch(path, {
+      method: "DELETE",
+      credentials: "same-origin",
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: unknown;
+      error?: { message?: string };
+    };
+    return {
+      ok: res.ok,
+      status: res.status,
+      data: json.data ?? null,
+      message: json.error?.message ?? null,
+    };
+  } catch {
+    return { ok: false, status: 0, data: null, message: "Could not reach the server." };
+  }
 }
 
 // `/api/queues` returns the full queue plus live length/estimate/full stats.
@@ -401,6 +424,8 @@ type ManageQueueProps = {
   editError: string | null;
   serving: boolean;
   serveError: string | null;
+  removingEntryId: string | null;
+  removeError: string | null;
   editName: string;
   editDescription: string;
   editDuration: string;
@@ -438,6 +463,8 @@ function ManageQueue({
   editError,
   serving,
   serveError,
+  removingEntryId,
+  removeError,
   editName,
   editDescription,
   editDuration,
@@ -625,6 +652,14 @@ function ManageQueue({
           {serveError}
         </p>
       ) : null}
+      {removeError ? (
+        <p
+          role="alert"
+          className={`${styles["admin-dashboard__status-error"]} ${styles["admin-dashboard__status-error--context-sm"]}`}
+        >
+          {removeError}
+        </p>
+      ) : null}
       <section
         className={styles["admin-dashboard__line"]}
         aria-live="polite"
@@ -659,7 +694,13 @@ function ManageQueue({
                   {"#" + (queueUser.position ?? index + 1)}
                 </span>
                 <span>{queueUser.name}</span>
-                <button className="button button--danger" onClick={() => onRemoveUser(queueUser)}>Remove</button>
+                <button
+                  className="button button--danger"
+                  onClick={() => onRemoveUser(queueUser)}
+                  disabled={removingEntryId === queueUser.entryId}
+                >
+                  {removingEntryId === queueUser.entryId ? "Removing..." : "Remove"}
+                </button>
               </li>
             ))}
           </ul>
@@ -742,6 +783,8 @@ export default function Page() {
   const [editError, setEditError] = useState<string | null>(null);
   const [servingQueueId, setServingQueueId] = useState<string | null>(null);
   const [serveError, setServeError] = useState<string | null>(null);
+  const [removingEntryId, setRemovingEntryId] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editDuration, setEditDuration] = useState("");
@@ -963,6 +1006,7 @@ export default function Page() {
     setEditingQueueId(null);
     setEditError(null);
     setServeError(null);
+    setRemoveError(null);
 
     if (id) void loadEntries(id);
   }
@@ -1159,8 +1203,18 @@ export default function Page() {
     await loadEntries(queue.queueId);
   }
 
-  function removeUser(queue: AdminQueue | undefined, removedUser: QueueUser) {
-    if (!queue) return;
+  // Removal is the only line mutation with its own endpoint. The row is removed
+  // optimistically (so positions close up immediately) and restored with the old
+  // queue length if the server rejects it. On success the line and list reload
+  // so positions/length come back from the server instead of the optimistic copy.
+  async function removeUser(queue: AdminQueue | undefined, removedUser: QueueUser) {
+    if (!queue || removingEntryId) return;
+
+    const previousUsers = lines[queue.queueId]?.users ?? [];
+    const previousLength = queue.queueLength;
+
+    setRemoveError(null);
+    setRemovingEntryId(removedUser.entryId);
 
     setLines((currentLines) => {
       const line = currentLines[queue.queueId];
@@ -1188,6 +1242,45 @@ export default function Page() {
           : currentQueue,
       ),
     );
+
+    const result = await deleteRequest(
+      `/api/queues/${queue.queueId}/entries/${removedUser.entryId}`,
+    );
+
+    if (!result.ok) {
+      setLines((currentLines) => {
+        const line = currentLines[queue.queueId];
+        if (!line) return currentLines;
+
+        return {
+          ...currentLines,
+          [queue.queueId]: { ...line, users: previousUsers },
+        };
+      });
+      setQueues((currentQueues) =>
+        currentQueues.map((currentQueue) =>
+          currentQueue.queueId === queue.queueId
+            ? { ...currentQueue, queueLength: previousLength }
+            : currentQueue,
+        ),
+      );
+      setRemoveError(
+        result.status === 403
+          ? result.message ?? `You do not have permission to remove "${removedUser.name}".`
+          : result.status === 404 || result.status === 405
+            ? result.message ?? "The remove endpoint is not available yet."
+            : result.status === 409
+              ? result.message ?? `"${removedUser.name}" changed on the server. Refresh and try again.`
+              : result.message ?? `Could not remove "${removedUser.name}" from "${queue.name}". Try again.`,
+      );
+    } else {
+      // The entries endpoint may still be missing, so a failed reload is left to
+      // its own error state instead of surfacing twice.
+      await loadEntries(queue.queueId);
+      await refreshQueues();
+    }
+
+    setRemovingEntryId(null);
   }
 
   // The session-backed serve-next endpoint advances the server-side line from
@@ -1273,6 +1366,8 @@ export default function Page() {
           editError={editError}
           serving={servingQueueId === selectedQueue.queueId}
           serveError={serveError}
+          removingEntryId={removingEntryId}
+          removeError={removeError}
           editName={editName}
           editDescription={editDescription}
           editDuration={editDuration}

@@ -2,18 +2,18 @@
 
 ## Progress
 
-- Attempted the "Service Next User" item and marked it `- [-]`: it targets
-  `POST /api/queues/:queueId/serve-next`, which has no READ-ONLY route file yet.
-- Replaced the legacy `api/serveUser` call in
-  `app/admin-dashboard/page.tsx` with a session-backed
-  `POST /api/queues/:queueId/serve-next` request that sends no body.
-- The manage view now disables the button as "Serving..." during the request
-  and maps `400`, `403`, `404`/`405`, and `409` to specific messages in an alert
-  banner. The current line stays visible after a failure.
-- A successful serve reloads the live entries list (new serving person and
-  positions) and refreshes `/api/queues` so the length matches the server.
-- Added `serving`/`serveError` props to `ManageQueue`, reusing the existing
-  `admin-dashboard__status-error` styling. No new CSS was needed.
+- Attempted the per-user "Remove" item and marked it `- [-]`: it targets
+  `DELETE /api/queues/:queueId/entries/:entryId`, which has no READ-ONLY route
+  file yet (`app/api/queues/[queueId]/entries/**` does not exist).
+- Added a local `deleteRequest` helper in `app/admin-dashboard/page.tsx` because
+  the READ-ONLY `apiRequest` only types `GET`, `PATCH`, and `POST`. It mirrors
+  `ApiResult` so the screen still gets a status and server message.
+- Remove now clears the row and decrements the queue length optimistically,
+  disables only the clicked button as "Removing...", and restores the previous
+  users and length if the request fails.
+- `403`, `404`/`405`, `409`, and generic failures map to specific-or-verbatim
+  messages in an alert banner. Success reloads the entries line and
+  `/api/queues` so positions and length come back from the server.
 
 ## Current state
 
@@ -21,30 +21,29 @@
 - `npx eslint app/admin-dashboard/page.tsx` passes.
 - `git diff` inspected; only `app/admin-dashboard/page.tsx` changed.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
-- Because `app/api/queues/[queueId]/serve-next/route.ts` is missing, the button
-  currently receives `404` and shows "The serve-next endpoint is not available
-  yet." with the line still on screen.
+- Because the DELETE route is missing, the button currently receives `404`/`405`
+  and shows "The remove endpoint is not available yet." while the row rolls back.
 
 ## Blockers and READ-ONLY notes
 
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
-- `app/api/queues/[queueId]/serve-next/route.ts` needs a `POST` that calls
-  `requireQueueAdmin`, advances the line through the service layer, notifies
-  the serving and next users, and returns the served entry; this is already
-  listed in section E's backend item.
+- `app/api/queues/[queueId]/entries/[entryId]/route.ts` needs a `DELETE` that
+  calls `requireQueueAdmin`, verifies the entry belongs to the queue, moves it to
+  `REMOVED`, and returns the updated position/length; this is already covered by
+  section E's backend item.
 - `GET /api/queues/:queueId/entries` is also still missing, so the automatic
-  refresh after a successful serve will surface the waiting-list error until
+  reload after a successful remove will surface the waiting-list error until
   both handlers exist.
-- Queue creation, toggle, deactivation, editing, and the waiting-list load
-  remain blocked on the missing `POST` / `PATCH` / entries handlers (all
-  `- [-]`).
+- Queue creation, toggle, deactivation, editing, the waiting-list load, and
+  serve-next remain blocked on the missing `POST` / `PATCH` / entries /
+  serve-next handlers (all `- [-]`).
 - `/api/auth/me` still only returns the account role, so owned orgs and
   per-queue admin ids remain unavailable.
 
 ## Exact next item
 
-- [ ] Wire per-user "Remove" to `DELETE /api/queues/:queueId/entries/:entryId`
-  and refresh. File: `app/admin-dashboard/page.tsx` (`removeUser`, which still
-  only updates local state). The DELETE route is READ-ONLY and missing, so
-  prepare the UI with serving/error/rollback handling and mark it `- [-]` if
-  that is unchanged.
+- [ ] Add loading, empty, error, and permission states to the admin
+  list/panel/manage views. File: `app/admin-dashboard/page.tsx` (queue list,
+  `Panel`, and `ManageQueue`). The manage view already has entries/error states;
+  audit the queue-list and panel views and add the missing loading/error/
+  permission variants without touching READ-ONLY routes.
