@@ -6,12 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useSession } from "@/app/ui/SessionProvider";
 import { useLiveRefresh } from "@/app/ui/useLiveRefresh";
-import { apiRequest, apiSend } from "@/app/lib/api";
+import { apiRequest } from "@/app/lib/api";
 import { apiErrorMessage } from "@/app/ui/apiError";
 import { toNotification, type ApiNotification } from "@/app/lib/apiMappers";
 import type { AppNotification } from "@/app/lib/types";
@@ -19,6 +20,10 @@ import type { AppNotification } from "@/app/lib/types";
 type NotificationType = AppNotification["type"];
 
 export type NotificationStatus = "loading" | "ready" | "signed-out" | "error";
+
+// Only one read mutation runs at a time so the list cannot be reconciled by two
+// responses out of order.
+type NotificationMutation = { kind: "one"; id: string } | { kind: "all" };
 
 type NotificationContextValue = {
   notifications: AppNotification[];
@@ -30,6 +35,10 @@ type NotificationContextValue = {
   addNotification: (message: string, type: NotificationType) => void;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
+  pendingMutation: NotificationMutation | null;
+  mutationError: string | null;
+  retryMutation: () => void;
+  dismissMutationError: () => void;
   dismissToast: () => void;
 };
 
@@ -47,6 +56,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [toast, setToast] = useState<AppNotification | null>(null);
+  const [pendingMutation, setPendingMutation] =
+    useState<NotificationMutation | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  const pendingMutationRef = useRef<NotificationMutation | null>(null);
+  const lastFailedMutationRef = useRef<NotificationMutation | null>(null);
 
   const refresh = useCallback(() => {
     setReloadKey((key) => key + 1);
@@ -67,6 +81,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         setNotifications([]);
         setToast(null);
         setErrorMessage(null);
+        setMutationError(null);
+        lastFailedMutationRef.current = null;
         setStatus("signed-out");
         return;
       }
@@ -101,6 +117,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }
 
       setNotifications((result.data ?? []).map(toNotification));
+      setMutationError(null);
+      lastFailedMutationRef.current = null;
       setStatus("ready");
     }
 
@@ -113,7 +131,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   // Poll in the background (and on tab return) so new queue updates reach the
   // bell and lists without a manual refresh. Signed-out visitors do not poll.
-  useLiveRefresh(refresh, Boolean(user) && !sessionLoading);
+  useLiveRefresh(refresh, Boolean(user) && !sessionLoading && !pendingMutation);
 
   // Hide the toast automatically a few seconds after it appears.
   useEffect(() => {
@@ -138,16 +156,71 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const markAsRead = useCallback((id: string) => {
-    void apiSend(`/api/me/notifications/${id}`, "PATCH", { isRead: true });
+  const runMutation = useCallback(async (mutation: NotificationMutation) => {
+    if (pendingMutationRef.current) return;
+
+    pendingMutationRef.current = mutation;
+    setPendingMutation(mutation);
+    setMutationError(null);
+
+    // Keep the badge responsive, then reconcile from the response. The banner
+    // offers a retry, and a later successful refresh clears any stale state.
     setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+      mutation.kind === "one"
+        ? prev.map((n) => (n.id === mutation.id ? { ...n, read: true } : n))
+        : prev.map((n) => ({ ...n, read: true }))
     );
+
+    const result =
+      mutation.kind === "one"
+        ? await apiRequest(
+            `/api/me/notifications/${encodeURIComponent(mutation.id)}`,
+            "PATCH",
+            { isRead: true }
+          )
+        : await apiRequest("/api/me/notifications/read-all", "POST");
+
+    if (!result.ok) {
+      lastFailedMutationRef.current = mutation;
+      setMutationError(
+        apiErrorMessage(
+          result,
+          mutation.kind === "one"
+            ? "Could not mark the notification as read."
+            : "Could not mark all notifications as read.",
+          {
+            404: "That notification no longer exists.",
+            409: "The notification changed. Refresh and try again.",
+          }
+        )
+      );
+    } else {
+      lastFailedMutationRef.current = null;
+    }
+
+    pendingMutationRef.current = null;
+    setPendingMutation(null);
   }, []);
 
+  const markAsRead = useCallback(
+    (id: string) => {
+      void runMutation({ kind: "one", id });
+    },
+    [runMutation]
+  );
+
   const markAllAsRead = useCallback(() => {
-    void apiSend("/api/me/notifications/read-all", "POST");
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    void runMutation({ kind: "all" });
+  }, [runMutation]);
+
+  const retryMutation = useCallback(() => {
+    const lastFailed = lastFailedMutationRef.current;
+    if (lastFailed) void runMutation(lastFailed);
+  }, [runMutation]);
+
+  const dismissMutationError = useCallback(() => {
+    lastFailedMutationRef.current = null;
+    setMutationError(null);
   }, []);
 
   const dismissToast = useCallback(() => setToast(null), []);
@@ -168,6 +241,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       addNotification,
       markAsRead,
       markAllAsRead,
+      pendingMutation,
+      mutationError,
+      retryMutation,
+      dismissMutationError,
       dismissToast,
     }),
     [
@@ -180,6 +257,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       addNotification,
       markAsRead,
       markAllAsRead,
+      pendingMutation,
+      mutationError,
+      retryMutation,
+      dismissMutationError,
       dismissToast,
     ]
   );

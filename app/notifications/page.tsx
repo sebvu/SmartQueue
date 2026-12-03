@@ -57,8 +57,14 @@ export default function NotificationsPage() {
     status,
     errorMessage,
     refresh,
+    pendingMutation,
+    mutationError,
+    retryMutation,
+    dismissMutationError,
   } = useNotifications();
   const [filter, setFilter] = useState<Filter>("all");
+  const mutationPending = pendingMutation !== null;
+  const markingAllRead = pendingMutation?.kind === "all";
 
   const sorted = useMemo(
     () =>
@@ -86,7 +92,7 @@ export default function NotificationsPage() {
   return (
     <main
       className={`page ${styles.notifications}`}
-      aria-busy={status === "loading"}
+      aria-busy={status === "loading" || mutationPending}
     >
       <header className={`page__header ${styles["notifications__header"]}`}>
         <div>
@@ -107,7 +113,9 @@ export default function NotificationsPage() {
             type="button"
             className={`button button--secondary ${styles["notifications__refresh"]}`}
             onClick={refresh}
-            disabled={status === "loading" || status === "signed-out"}
+            disabled={
+              status === "loading" || status === "signed-out" || mutationPending
+            }
           >
             Refresh
           </button>
@@ -115,9 +123,9 @@ export default function NotificationsPage() {
             type="button"
             className={`button button--secondary ${styles["notifications__mark-all"]}`}
             onClick={markAllAsRead}
-            disabled={status !== "ready" || unreadCount === 0}
+            disabled={status !== "ready" || unreadCount === 0 || mutationPending}
           >
-            Mark all as read
+            {markingAllRead ? "Marking..." : "Mark all as read"}
           </button>
         </div>
       </header>
@@ -136,6 +144,34 @@ export default function NotificationsPage() {
           >
             Try again
           </button>
+        </div>
+      )}
+
+      {mutationError && (
+        <div className={styles["notifications__error-banner"]} role="alert">
+          <p
+            className={`${styles["notifications__error-text"]} ${styles["notifications__error-text--context-sm"]}`}
+          >
+            {mutationError}
+          </p>
+          <div className={styles["notifications__error-actions"]}>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={retryMutation}
+              disabled={mutationPending}
+            >
+              {mutationPending ? "Retrying..." : "Try again"}
+            </button>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={dismissMutationError}
+              disabled={mutationPending}
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
@@ -247,7 +283,11 @@ export default function NotificationsPage() {
         </section>
       ) : (
         <ul className={`card ${styles["notifications__list"]}`}>
-          {visible.map((n) => (
+          {visible.map((n) => {
+            const saving =
+              pendingMutation?.kind === "one" && pendingMutation.id === n.id;
+
+            return (
             <li
               key={n.id}
               className={`${styles["notifications__item"]} ${
@@ -285,17 +325,19 @@ export default function NotificationsPage() {
                   </time>
                 </p>
               </div>
-              {!n.read && (
+              {(!n.read || saving) && (
                 <button
                   type="button"
                   className={`button button--secondary ${styles["notifications__mark-one"]} ${styles["notifications__mark-one--context-xs"]}`}
                   onClick={() => markAsRead(n.id)}
+                  disabled={mutationPending}
                 >
-                  Mark as read
+                  {saving ? "Saving..." : "Mark as read"}
                 </button>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </main>

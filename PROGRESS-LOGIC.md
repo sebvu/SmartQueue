@@ -90,7 +90,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 
 ## G. Cross-cutting correctness
 
-- [ ] Make `apiGet`/`apiSend` callers handle real failures; `apiGet` currently collapses `401`, `404`, `500`, and network errors into `null`.
+- [x] Make `apiGet`/`apiSend` callers handle real failures; `apiGet` currently collapses `401`, `404`, `500`, and network errors into `null`. Done without READ-ONLY changes: the active notification read/read-all mutations now use `apiRequest` instead of the boolean-only `apiSend`, keep one mutation in flight, surface the real status/server message through `apiErrorMessage`, and render a retry/dismiss alert with `aria-busy` plus disabled/"Saving..." controls. Background polling pauses during a mutation and a successful refresh clears the mutation error. The only remaining `apiGet`/`apiSend` caller is the unused legacy `app/lib/NotificationContext.tsx` (READ-ONLY); every mounted screen imports `app/ui/NotificationProvider.tsx`, so no active caller can collapse a failure to `null`/`false`. The optimistic read state is still kept on failure; automatic rollback is the next item.
 - [ ] Add error rollback to notification read/read-all mutations; they update optimistically and ignore the response today.
 - [ ] Add a single source of queue status copy/badges shared by dashboard, queue status, and history.
 - [ ] Refresh the notification bell after mutations on the Notifications page.

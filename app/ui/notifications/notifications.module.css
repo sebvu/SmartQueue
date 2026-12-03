@@ -70,6 +70,13 @@
   line-height: 1.5;
 }
 
+.notifications__error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+}
+
 /* ---- Loading skeleton ---- */
 
 .notifications__card {

@@ -2,44 +2,46 @@
 
 ## Progress
 
-- Completed section F: "Surface `403` and `409` messages verbatim instead of a
-  generic failure."
-- Added `app/ui/apiError.ts` with `apiErrorMessage(result, fallback,
-  statusFallbacks)`: the server message always wins, so `403` permission and
-  `409` conflict copy pass through verbatim; a status-specific hint is next and
-  the generic fallback is last.
-- Applied it to every admin list/create/edit/toggle/deactivate/serve/remove/
-  entries error, plus profile load/save/manageable queues, history,
-  notifications, the dashboard load, and `/join-queue` service loading.
-- `/join-queue` now uses `apiRequest` instead of `apiGet`, because `apiGet`
-  discarded the status and server message and collapsed every failure to one
-  generic sentence.
-- Profile's manageable-queue failure now renders the returned message instead
-  of a fixed sentence.
+- Completed section G: "Make `apiGet`/`apiSend` callers handle real failures."
+- The notification read/read-all mutations in `app/ui/NotificationProvider.tsx`
+  now use `apiRequest` instead of the boolean-only `apiSend`, so they can read
+  the real status and server message.
+- Added a single in-flight mutation guard, pending state, `aria-busy`, disabled
+  controls, and "Saving..."/"Marking..." labels.
+- Failures now use `apiErrorMessage` (server message first, then `404`/`409`
+  hints) and render a retry/dismiss alert on `/notifications`.
+- Background notification polling pauses while a mutation is in flight, and a
+  successful refresh clears the mutation error.
+- The only remaining `apiGet`/`apiSend` caller is the unused legacy
+  `app/lib/NotificationContext.tsx` (READ-ONLY); every mounted screen imports
+  the migrated `app/ui/NotificationProvider.tsx`.
 
 ## Current state
 
 - `git status` was clean before the item.
 - `npx tsc --noEmit` passes.
-- `npx eslint` passes on all touched files.
-- Changed: `app/ui/apiError.ts`, `app/admin-dashboard/page.tsx`,
-  `app/join-queue/page.tsx`, `app/profile/page.tsx`, `app/history/page.tsx`,
-  `app/user-dashboard/page.tsx`, `app/ui/NotificationProvider.tsx`,
-  `PROGRESS-LOGIC.md`, and this handoff.
+- `npx eslint` passes on both touched TSX files.
+- Changed: `app/ui/NotificationProvider.tsx`, `app/notifications/page.tsx`,
+  `app/ui/notifications/notifications.module.css`, `PROGRESS-LOGIC.md`, and
+  this handoff.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
+- No browser smoke test was run in this pass; the signed-in mutation and
+  signed-out paths were verified by code trace.
 
 ## Blockers and READ-ONLY notes
 
+- `app/lib/api.ts` remains READ-ONLY; `apiGet`/`apiSend` still exist, but no
+  active component calls them. The legacy READ-ONLY `NotificationContext.tsx`
+  still uses them and is not mounted.
+- Read mutations still keep the optimistic read state after a failure; the
+  error banner offers a retry, but local state is not rolled back yet. That is
+  the next item.
 - Admin create/edit/deactivate/serve/remove still receive `404`/`405` until the
-  READ-ONLY backend item (section E) adds the missing route handlers; the UI
-  already handles those statuses and rolls back.
-- `403`/`409` copy is now preserved wherever a response is read. The remaining
-  notification read/read-all mutations still use `apiSend` and ignore its
-  response entirely, which is the next item.
-- The per-queue `ownedOrgIds`/`adminQueueIds` signal is still unavailable from
-  `/api/auth/me`, so the dashboard continues to treat every loaded active queue
-  as manageable.
+  READ-ONLY backend item (section E) adds the missing route handlers.
+- The per-queue `ownedOrgIds`/`adminQueueIds` signal is still unavailable, so
+  the dashboard continues to treat every loaded active queue as manageable.
 
 ## Exact next item
 
-- [ ] Make `apiGet`/`apiSend` callers handle real failures; `apiGet` currently collapses `401`, `404`, `500`, and network errors into `null`.
+- [ ] Add error rollback to notification read/read-all mutations; they update
+  optimistically and ignore the response today.
