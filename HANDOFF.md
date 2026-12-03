@@ -2,47 +2,43 @@
 
 ## Progress
 
-- Completed the hard-coded-id item in the admin dashboard.
-- Queue creation no longer fabricates `q67<n>` ids or an `o0` org. It posts
-  without `queueId` so the server generates one, then reloads `/api/queues` and
-  renders only the ids and org ids returned by the server.
-- The create request now sends `expectedDurationMinutes` (the key the legacy
-  route actually reads) instead of `expectedDuration`, so the duration is no
-  longer dropped.
-- Added a creation error message: a failed POST keeps the form open and shows
-  the server message, and a missing org is reported instead of creating an
-  orphan queue.
-- "Add user" now uses the real `userId` from the join response (falling back to
-  the signed-in account id). "Service Next User" no longer sends the fake
-  `u67`; the legacy route resolves the next person server-side.
+- Attempted the queue-creation item and marked it `- [-]`: it needs the missing
+  `POST /api/queues` route, which lives in READ-ONLY `app/api/queues/route.ts`.
+- Prepared the UI side anyway. The admin create handler now posts to
+  `/api/queues` with `orgId`, `name`, `description`,
+  `expectedDurationMinutes`, `priorityLevel`, and `maxCapacity`.
+- Added priority (LOW/MEDIUM/HIGH) and max-capacity controls to the create form
+  instead of the old hard-coded `LOW` / `50` values.
+- Added input trimming, a required-fields guard, a `Creating...` disabled state
+  to prevent double submits, status-specific `400`/`403` messages, and a list
+  refresh after success. Reset the new fields after a successful create.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/admin-dashboard/page.tsx` passes with one pre-existing
-  warning (`deleteQueue` is still unused until its wiring item).
-- `git diff` inspected; only `app/admin-dashboard/page.tsx` and
-  `app/ui/admin-dashboard/admin-dashboard.module.css` changed.
+- `npx eslint app/admin-dashboard/page.tsx` passes with the one pre-existing
+  `deleteQueue` unused warning.
+- `git diff` inspected; only `app/admin-dashboard/page.tsx` changed.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
+- Because the endpoint is still missing, creating a queue now returns `405`
+  ("Could not create the queue.") until the backend lands. This is a temporary
+  regression from the working legacy `../api/addQueue` call.
 
 ## Blockers and READ-ONLY notes
 
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
-- No endpoint exposes the caller's owned organizations, so a create still uses
-  the first loaded queue's `orgId` rather than the owner's organization. Exact
-  org resolution depends on the READ-ONLY `/api/auth/me` expansion item in
-  section E; multi-org selection is still the later item in section E.
-- `POST /api/queues` does not exist yet, so creation still calls legacy
-  `../api/addQueue`. Priority (`LOW`) and `maxCapacity` (`50`) are also still
-  hard-coded until the create-endpoint item.
-- `GET /api/queues/:queueId/entries` still does not exist, so waitlist users and
-  the current-serving person remain local placeholders.
+- `app/api/queues/route.ts` only exports `GET`. It needs a `POST` that reads
+  `orgId` + queue fields with `parseBody`, calls `requireOrgOwner`, inserts the
+  queue, and returns `201`; this is already listed in section E's backend item.
+- No endpoint exposes owned organizations, so the create still derives `orgId`
+  from the first loaded queue. Exact org selection remains a later item.
+- Waitlist/current-serving data still depends on the missing
+  `GET /api/queues/:queueId/entries` endpoint.
 
 ## Exact next item
 
-- [ ] Replace local-only queue creation with `POST /api/queues` plus `orgId`,
-  `name`, `description`, `expectedDurationMinutes`, `priorityLevel`,
-  `maxCapacity`; handle `400`/`403` and refresh.
-  File: `app/admin-dashboard/page.tsx`. The handler currently posts to legacy
-  `../api/addQueue`; `POST /api/queues` needs to exist in the READ-ONLY
-  `app/api/queues/route.ts` first.
+- [ ] Replace the local-only open/close toggle with `PATCH /api/queues/:queueId`
+  `{ isOpen }`, roll back the UI on failure, and refresh.
+  File: `app/admin-dashboard/page.tsx` (`updateQueueStatus`). This also needs a
+  READ-ONLY `PATCH` handler in `app/api/queues/[queueId]/route.ts`, which does
+  not exist yet.

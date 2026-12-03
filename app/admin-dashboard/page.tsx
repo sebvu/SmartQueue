@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSession } from "@/app/ui/SessionProvider";
 import { apiRequest } from "../lib/api";
 import type { ApiQueueListItem } from "../lib/apiMappers";
-import type { PublicUser, Queue } from "../lib/server/types";
+import type { PriorityLevel, PublicUser, Queue } from "../lib/server/types";
 
 // The admin screen layers waitlist data on top of the shared server queue shape
 // until the entries endpoint exists.
@@ -45,10 +45,13 @@ function toAdminQueue(item: ApiAdminQueueListItem): AdminQueue {
 type QueueListProps = {
   queues: AdminQueue[];
   creatingQueue: boolean;
+  submittingQueue: boolean;
   createError: string | null;
   queueName: string;
   queueDescription: string;
   expectedDuration: string;
+  priorityLevel: PriorityLevel;
+  maxCapacity: string;
   onSelectQueue: (id: string | null) => void;
   onCreateQueue: (e: React.FormEvent<HTMLFormElement>) => void;
   onCancelCreate: () => void;
@@ -56,15 +59,20 @@ type QueueListProps = {
   onNameChange: (value: string) => void;
   onDescriptionChange: (value: string) => void;
   onDurationChange: (value: string) => void;
+  onPriorityChange: (value: PriorityLevel) => void;
+  onCapacityChange: (value: string) => void;
 };
 
 function QueueList({
   queues,
   creatingQueue,
+  submittingQueue,
   createError,
   queueName,
   queueDescription,
   expectedDuration,
+  priorityLevel,
+  maxCapacity,
   onSelectQueue,
   onCreateQueue,
   onCancelCreate,
@@ -72,6 +80,8 @@ function QueueList({
   onNameChange,
   onDescriptionChange,
   onDurationChange,
+  onPriorityChange,
+  onCapacityChange,
 }: QueueListProps) {
   return (
     <aside className={`card ${styles["admin-dashboard__queue-list-container"]}`}>
@@ -128,6 +138,38 @@ function QueueList({
             />
           </div>
 
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="admin-queue-priority">
+              Priority
+            </label>
+            <select
+              id="admin-queue-priority"
+              className="form-field__input"
+              value={priorityLevel}
+              onChange={(e) => onPriorityChange(e.target.value as PriorityLevel)}
+            >
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+            </select>
+          </div>
+
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="admin-queue-capacity">
+              Max capacity
+            </label>
+            <input
+              id="admin-queue-capacity"
+              className="form-field__input"
+              type="number"
+              placeholder="Max capacity"
+              value={maxCapacity}
+              onChange={(e) => onCapacityChange(e.target.value)}
+              min="1"
+              required
+            />
+          </div>
+
           {createError ? (
             <p
               role="alert"
@@ -137,14 +179,15 @@ function QueueList({
             </p>
           ) : null}
 
-          <button type="submit" className="button button--primary">
-            Create
+          <button type="submit" className="button button--primary" disabled={submittingQueue}>
+            {submittingQueue ? "Creating..." : "Create"}
           </button>
 
           <button
             type="button"
             className="button button--secondary"
             onClick={onCancelCreate}
+            disabled={submittingQueue}
           >
             Cancel
           </button>
@@ -308,10 +351,13 @@ export default function Page() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [queueName, setQueueName] = useState("");
   const [queueDescription, setQueueDescription] = useState("");
+  const [priorityLevel, setPriorityLevel] = useState<PriorityLevel>("LOW");
+  const [maxCapacity, setMaxCapacity] = useState("50");
+  const [submittingQueue, setSubmittingQueue] = useState(false);
   const selectedQueue = queues.find((queue) => queue.queueId === selectedQueueId);
-  // Creation still uses the legacy route, which needs an organization id. Until
-  // `/api/auth/me` exposes owned orgs, the first loaded queue's org is the best
-  // available source and keeps us off the old hard-coded "o0".
+  // Creation needs an organization id. Until `/api/auth/me` exposes owned orgs,
+  // the first loaded queue's org is the best available source and keeps us off
+  // the old hard-coded "o0".
   const orgId = queues[0]?.orgId ?? null;
 
   useEffect(() => {
@@ -365,32 +411,52 @@ export default function Page() {
   async function createQueue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
+    if (submittingQueue) return;
+
     if (!orgId) {
       setCreateError("No organization is available to create a queue in yet.");
       return;
     }
 
-    setCreateError(null);
+    const duration = Number(expectedDuration);
+    const capacity = Number(maxCapacity);
 
-    // Omit queueId so the server generates it; the legacy route only assigns one
-    // when the body does not already include it. On success we reload the list so
-    // every displayed id and org id comes from the server.
-    const res = await fetch("../api/addQueue", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        orgId,
-        name: queueName,
-        description: queueDescription,
-        expectedDurationMinutes: Number(expectedDuration),
-        priorityLevel: "LOW",
-        maxCapacity: 50
-      })
+    if (
+      !queueName.trim() ||
+      !queueDescription.trim() ||
+      !Number.isFinite(duration) ||
+      duration < 1 ||
+      !Number.isFinite(capacity) ||
+      capacity < 1
+    ) {
+      setCreateError("Enter a name, description, duration, and capacity first.");
+      return;
+    }
+
+    setCreateError(null);
+    setSubmittingQueue(true);
+
+    // The server generates queueId/serviceId and both timestamps. On success we
+    // reload the list so every displayed id and org id still comes from the server.
+    const result = await apiRequest<Queue>("/api/queues", "POST", {
+      orgId,
+      name: queueName.trim(),
+      description: queueDescription.trim(),
+      expectedDurationMinutes: duration,
+      priorityLevel,
+      maxCapacity: capacity,
     });
 
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as { error?: string } | null;
-      setCreateError(body?.error ?? "Could not create the queue.");
+    setSubmittingQueue(false);
+
+    if (!result.ok) {
+      setCreateError(
+        result.status === 403
+          ? result.message ?? "You do not have permission to create queues in this organization."
+          : result.status === 400
+            ? result.message ?? "Check the queue details and try again."
+            : result.message ?? "Could not create the queue.",
+      );
       return;
     }
 
@@ -399,6 +465,8 @@ export default function Page() {
     setQueueName("");
     setQueueDescription("");
     setExpectedDuration("");
+    setPriorityLevel("LOW");
+    setMaxCapacity("50");
     setCreatingQueue(false);
   }
 
@@ -498,10 +566,13 @@ export default function Page() {
       <QueueList
         queues={queues}
         creatingQueue={creatingQueue}
+        submittingQueue={submittingQueue}
         createError={createError}
         queueName={queueName}
         queueDescription={queueDescription}
         expectedDuration={expectedDuration}
+        priorityLevel={priorityLevel}
+        maxCapacity={maxCapacity}
         onSelectQueue={setSelectedQueueId}
         onCreateQueue={createQueue}
         onCancelCreate={() => {
@@ -515,6 +586,8 @@ export default function Page() {
         onNameChange={setQueueName}
         onDescriptionChange={setQueueDescription}
         onDurationChange={setExpectedDuration}
+        onPriorityChange={setPriorityLevel}
+        onCapacityChange={setMaxCapacity}
       />
       {selectedQueue ? (
         <ManageQueue
