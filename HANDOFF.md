@@ -2,42 +2,41 @@
 
 ## Progress
 
-- Replaced the local `User`, `QueueOld`, and `queueTest` declarations in
-  `app/admin-dashboard/page.tsx` with shared server types:
-  - `AdminQueue` extends the READ-ONLY `Queue` type with the screen's local
-    waitlist fields (`users`, `currentUser`, `queueLength`);
-  - `QueueUser` is a `Pick<PublicUser, "userId" | "name">`;
-  - `createAdminQueue` builds the local placeholder with the existing defaults.
-- Queue selection, list keys, and mutation payloads now use the server-style
-  `queueId` string instead of the old numeric `id`.
-- The former class methods are free handlers (`addUser`, `removeUser`,
-  `updateQueueStatus`, `serviceNextUser`) that update React state, so the UI
-  re-renders after add/remove/toggle. The {`"Add TestUser"`} label now shows the
-  signed-in name, which matches the existing behavior of adding the caller.
+- Completed the admin queue-load item. `app/admin-dashboard/page.tsx` now loads
+  the queue list from `GET /api/queues` via `apiRequest` instead of the legacy
+  `../api/getQueues`.
+- Added `toAdminQueue`, which maps each server `QueueListItem` into the screen's
+  `AdminQueue` shape: server `queueId`, live `queueLength`, real `isOpen`, and
+  the remaining `Queue` fields. The mapping explicitly defaults the local
+  waitlist placeholders (`users: []`, `currentUser: null`).
+- The fetch is cancellation-guarded so a response arriving after sign-out or
+  unmount cannot set state. The unused `testQueues` state and its `Queue[]`
+  fetch result were removed.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/admin-dashboard/page.tsx` passes with two pre-existing
-  warnings (`testQueues` and `deleteQueue` are unused).
-- `git diff` inspected; only the admin page changed for this item.
-- Touched files: `app/admin-dashboard/page.tsx`.
+- `npx eslint app/admin-dashboard/page.tsx` passes with one pre-existing
+  warning (`deleteQueue` is still unused until its wiring item).
+- `git diff` inspected; only `app/admin-dashboard/page.tsx` changed.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
+- `GET /api/queues` is the general queue browser and returns every active queue,
+  not only queues the signed-in admin can manage. Admin-specific filtering still
+  depends on the `/api/auth/me` expansion item.
 
 ## Blockers and READ-ONLY notes
 
-- `app/lib/**` and `app/api/**` remain READ-ONLY. The admin page still uses
-  the legacy `../api/getQueues`, `../api/addQueue`, `../api/editQueue`, and
-  `../api/serveUser` endpoints until their replacement items.
-- `GET /api/queues/:queueId/entries` does not exist yet; the local `users`
-  array stays a client-side placeholder.
-- Queue ids are still generated as `q67<n>`, and the org is hard-coded to `o0`,
-  until the hard-coded-id item.
+- `app/lib/**` and `app/api/**` remain READ-ONLY.
+- `GET /api/queues/:queueId/entries` does not exist yet, so the manage panel's
+  `users` list and current-serving person remain empty placeholders.
+- Queue creation still posts to legacy `../api/addQueue` and generates `q67<n>`
+  ids with org `o0` until the create/hard-coded-id items.
 
 ## Exact next item
 
-- [ ] Load queues from `/api/queues` instead of legacy `../api/getQueues`, and
-  map `queueId`/`queueLength`/`isOpen` correctly.
-  File: `app/admin-dashboard/page.tsx`. `/api/queues` returns `QueueListItem`
-  (`Queue` plus `queueLength`/`estimatedWaitMinutes`/`isFull`), so map each
-  response item into `AdminQueue` and replace the `testQueues` placeholder.
+- [ ] Remove hard-coded ids: queue ids must come from the server (not `q67${id}`),
+  the org from the owner's organization (not `o0`), and test users from real
+  account ids (not `u67`).
+  File: `app/admin-dashboard/page.tsx`. The list now carries server queue ids
+  and org ids; `createAdminQueue` still fabricates them with `currQueueId`, and
+  `serviceNextUser` still sends `userId: "u67"`.

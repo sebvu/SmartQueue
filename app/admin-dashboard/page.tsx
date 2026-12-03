@@ -4,6 +4,8 @@ import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/app/ui/SessionProvider";
+import { apiRequest } from "../lib/api";
+import type { ApiQueueListItem } from "../lib/apiMappers";
 import type { PublicUser, Queue } from "../lib/server/types";
 
 // The admin screen layers waitlist data on top of the shared server queue shape
@@ -15,6 +17,30 @@ type AdminQueue = Queue & {
   users: QueueUser[];
   currentUser: QueueUser | null;
 };
+
+// `/api/queues` returns the full queue plus live length/estimate/full stats.
+type ApiAdminQueueListItem = ApiQueueListItem &
+  Pick<Queue, "serviceId" | "orgId" | "isActive" | "maxCapacity" | "createdAt">;
+
+// The waitlist fields stay local placeholders until the entries endpoint exists.
+function toAdminQueue(item: ApiAdminQueueListItem): AdminQueue {
+  return {
+    queueId: item.queueId,
+    serviceId: item.serviceId,
+    orgId: item.orgId,
+    name: item.name,
+    description: item.description,
+    expectedDurationMinutes: item.expectedDurationMinutes,
+    priorityLevel: item.priorityLevel,
+    isActive: item.isActive,
+    isOpen: item.isOpen,
+    maxCapacity: item.maxCapacity,
+    createdAt: item.createdAt,
+    queueLength: item.queueLength,
+    users: [],
+    currentUser: null,
+  };
+}
 
 function createAdminQueue(
   id: number,
@@ -295,24 +321,28 @@ export default function Page() {
   const [creatingQueue, setCreatingQueue] = useState(false);
   const [queueName, setQueueName] = useState("");
   const [queueDescription, setQueueDescription] = useState("");
-  const [testQueues, setTestQueues] = useState<Queue[]>([]);
   const selectedQueue = queues.find((queue) => queue.queueId === selectedQueueId);
 
   const currQueueId = useRef(1);
 
   useEffect(() => {
-    // Ordinary users can still open this route directly, so skip the legacy
-    // queue fetch until the session confirms an administrator.
+    // Ordinary users can still open this route directly, so skip the queue
+    // fetch until the session confirms an administrator.
     if (loading || !isAdmin) return;
 
-    const fetchQueues = async () => {
-      const queueRes = await fetch("../api/getQueues");
+    let cancelled = false;
 
-      const data: Queue[] = await queueRes.json();
-      setTestQueues(data);
+    const fetchQueues = async () => {
+      const result = await apiRequest<ApiAdminQueueListItem[]>("/api/queues", "GET");
+      if (cancelled || !result.ok || !result.data) return;
+      setQueues(result.data.map(toAdminQueue));
     };
 
     fetchQueues();
+
+    return () => {
+      cancelled = true;
+    };
   }, [isAdmin, loading]);
 
   if (loading) {
