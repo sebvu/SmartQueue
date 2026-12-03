@@ -38,6 +38,13 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 - [x] `app/ui/registration/login.tsx` (and `app/ui/registration/` CSS) — converted shared classes to `registration` BEM, reused `form-field`/`button` blocks and `--context-*` sizes; validation/handlers untouched.
 - [x] `app/ui/registration/register.tsx` (and `app/ui/registration/` CSS) — converted shared classes to `registration` BEM, reused `form-field`/`button` blocks and `--context-*` sizes; confirmation/validation logic untouched.
 
+## Skipped / needs human
+
+- Sidebar admin link is shown to everyone; role-based visibility needs a product decision and auth-aware logic.
+- `eslint` reports `react-hooks/static-components` for the nested `QueueList`/`Panel`/`ManageQueue` functions in `admin-dashboard`; hoisting them needs prop plumbing, so they stay nested.
+- `eslint` reports `react-hooks/set-state-in-effect` for `ThemeToggle` and the read-only `QueueContext`; the theme one needs an external-store or two-pass hydration pattern to remove cleanly.
+- Legacy `style.css` still centers `body` and adds padding; it overlaps the shell's own layout and was left in place because it must not be deleted.
+
 ## Step 6: Wrap-up
 
 - [ ] Finalize `PROGRESS.md` with summary of what was done, final list of BEM blocks, new tokens, items deliberately left unchanged, "Skipped / needs human", and human verification commands (`npm run build`, `npm run lint`, `npx vitest run`).
