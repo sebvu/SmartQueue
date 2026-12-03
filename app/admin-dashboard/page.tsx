@@ -219,16 +219,28 @@ type PanelProps = {
   queues: AdminQueue[];
   updatingStatusId: string | null;
   statusError: string | null;
+  confirmingDeleteId: string | null;
+  deletingQueueId: string | null;
+  deleteError: string | null;
   onUpdateStatus: (queue: AdminQueue) => void;
   onSelectQueue: (id: string) => void;
+  onRequestDelete: (id: string) => void;
+  onCancelDelete: () => void;
+  onDeleteQueue: (queue: AdminQueue) => void;
 };
 
 function Panel({
   queues,
   updatingStatusId,
   statusError,
+  confirmingDeleteId,
+  deletingQueueId,
+  deleteError,
   onUpdateStatus,
   onSelectQueue,
+  onRequestDelete,
+  onCancelDelete,
+  onDeleteQueue,
 }: PanelProps) {
   return (
     <section className={styles["admin-dashboard__content"]}>
@@ -240,33 +252,90 @@ function Panel({
           {statusError}
         </p>
       ) : null}
-      <ul className={styles["admin-dashboard__queue-panel"]}>
-        {queues.map((queue) => {
-          const isUpdating = updatingStatusId === queue.queueId;
+      {deleteError ? (
+        <p
+          role="alert"
+          className={`${styles["admin-dashboard__status-error"]} ${styles["admin-dashboard__status-error--context-sm"]}`}
+        >
+          {deleteError}
+        </p>
+      ) : null}
+      {queues.length === 0 ? (
+        <section className={`empty-state ${styles["admin-dashboard__empty"]}`} role="status" aria-live="polite">
+          <h2 className={`${styles["admin-dashboard__empty-title"]} ${styles["admin-dashboard__empty-title--context-lg"]}`}>
+            No active queues
+          </h2>
+          <p className={`${styles["admin-dashboard__empty-text"]} ${styles["admin-dashboard__empty-text--context-sm"]}`}>
+            Deactivated queues stop accepting visitors and are hidden from this list. Create a new queue to keep
+            managing a line.
+          </p>
+        </section>
+      ) : (
+        <ul className={styles["admin-dashboard__queue-panel"]}>
+          {queues.map((queue) => {
+            const isUpdating = updatingStatusId === queue.queueId;
+            const isDeleting = deletingQueueId === queue.queueId;
+            const isConfirmingDelete = confirmingDeleteId === queue.queueId;
 
-          return (
-            <li key={queue.queueId} className={`card ${styles["admin-dashboard__panel-item"]}`}>
-              <div className={`${styles["admin-dashboard__panel-info"]} ${styles["admin-dashboard__panel-info--context-sm"]}`}>
-                <p>{"Name: " + queue.name}</p>
-                <p>{"ID: " + queue.queueId}</p>
-                <p>{"Status: " + (queue.isOpen ? "Open" : "Closed")}</p>
-                <p>{queue.expectedDurationMinutes + " minute wait"}</p>
-              </div>
+            return (
+              <li key={queue.queueId} className={`card ${styles["admin-dashboard__panel-item"]}`}>
+                <div className={`${styles["admin-dashboard__panel-info"]} ${styles["admin-dashboard__panel-info--context-sm"]}`}>
+                  <p>{"Name: " + queue.name}</p>
+                  <p>{"ID: " + queue.queueId}</p>
+                  <p>{"Status: " + (queue.isOpen ? "Open" : "Closed")}</p>
+                  <p>{queue.expectedDurationMinutes + " minute wait"}</p>
+                </div>
 
-              <div className={styles["admin-dashboard__panel-buttons"]}>
-                <button
-                  className="button button--secondary"
-                  onClick={() => onUpdateStatus(queue)}
-                  disabled={isUpdating}
-                >
-                  {isUpdating ? "Saving..." : queue.isOpen ? "Close Queue" : "Open Queue"}
-                </button>
-                <button className="button button--secondary" onClick={() => onSelectQueue(queue.queueId)}>Manage Queue</button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                <div className={styles["admin-dashboard__panel-buttons"]}>
+                  <button
+                    className="button button--secondary"
+                    onClick={() => onUpdateStatus(queue)}
+                    disabled={isUpdating || isDeleting}
+                  >
+                    {isUpdating ? "Saving..." : queue.isOpen ? "Close Queue" : "Open Queue"}
+                  </button>
+                  <button
+                    className="button button--secondary"
+                    onClick={() => onSelectQueue(queue.queueId)}
+                    disabled={isDeleting}
+                  >
+                    Manage Queue
+                  </button>
+                  {isConfirmingDelete ? (
+                    <div className={`${styles["admin-dashboard__confirm"]} ${styles["admin-dashboard__confirm--context-sm"]}`}>
+                      <p className={styles["admin-dashboard__confirm-text"]}>Deactivate this queue?</p>
+                      <div className={styles["admin-dashboard__confirm-actions"]}>
+                        <button
+                          className="button button--danger"
+                          onClick={() => onDeleteQueue(queue)}
+                          disabled={isDeleting}
+                        >
+                          {isDeleting ? "Deactivating..." : "Confirm"}
+                        </button>
+                        <button
+                          className="button button--secondary"
+                          onClick={onCancelDelete}
+                          disabled={isDeleting}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      className="button button--danger"
+                      onClick={() => onRequestDelete(queue.queueId)}
+                      disabled={isDeleting}
+                    >
+                      Deactivate
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
@@ -274,17 +343,29 @@ function Panel({
 type ManageQueueProps = {
   queue: AdminQueue | undefined;
   currentUserName: string;
+  confirmingDelete: boolean;
+  deleting: boolean;
+  deleteError: string | null;
   onServiceNext: () => void;
   onAddUser: () => void;
   onRemoveUser: (user: QueueUser) => void;
+  onRequestDelete: () => void;
+  onCancelDelete: () => void;
+  onDeleteQueue: () => void;
 };
 
 function ManageQueue({
   queue,
   currentUserName,
+  confirmingDelete,
+  deleting,
+  deleteError,
   onServiceNext,
   onAddUser,
   onRemoveUser,
+  onRequestDelete,
+  onCancelDelete,
+  onDeleteQueue,
 }: ManageQueueProps) {
   return (
     <section className={styles["admin-dashboard__content"]}>
@@ -300,9 +381,34 @@ function ManageQueue({
         <p>{queue?.expectedDurationMinutes + " minute wait"}</p>
         <p>{"Current User: " + (queue?.currentUser?.name ?? "None")}</p>
       </div>
+      {deleteError ? (
+        <p
+          role="alert"
+          className={`${styles["admin-dashboard__status-error"]} ${styles["admin-dashboard__status-error--context-sm"]}`}
+        >
+          {deleteError}
+        </p>
+      ) : null}
       <div className={styles["admin-dashboard__actions"]}>
         <button className="button button--primary" onClick={onServiceNext}>Service Next User</button>
         <button className="button button--secondary" onClick={onAddUser}>{`Add ${currentUserName || "TestUser"}`}</button>
+        {confirmingDelete ? (
+          <div className={`${styles["admin-dashboard__confirm"]} ${styles["admin-dashboard__confirm--context-sm"]}`}>
+            <p className={styles["admin-dashboard__confirm-text"]}>Deactivate this queue?</p>
+            <div className={styles["admin-dashboard__confirm-actions"]}>
+              <button className="button button--danger" onClick={onDeleteQueue} disabled={deleting}>
+                {deleting ? "Deactivating..." : "Confirm"}
+              </button>
+              <button className="button button--secondary" onClick={onCancelDelete} disabled={deleting}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="button button--danger" onClick={onRequestDelete} disabled={deleting}>
+            Deactivate Queue
+          </button>
+        )}
       </div>
       <ul className={styles["admin-dashboard__users-list"]}>
         {queue?.users.map((user) => (
@@ -382,6 +488,9 @@ export default function Page() {
   const [submittingQueue, setSubmittingQueue] = useState(false);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [deletingQueueId, setDeletingQueueId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const selectedQueue = queues.find((queue) => queue.queueId === selectedQueueId);
   // Creation needs an organization id. Until `/api/auth/me` exposes owned orgs,
   // the first loaded queue's org is the best available source and keeps us off
@@ -498,8 +607,51 @@ export default function Page() {
     setCreatingQueue(false);
   }
 
-  function deleteQueue(id: string) {
-    setQueues((currentQueues) => currentQueues.filter((queue) => queue.queueId !== id))
+  function requestDeleteQueue(id: string) {
+    setDeleteError(null);
+    setConfirmingDeleteId(id);
+  }
+
+  function cancelDeleteQueue() {
+    setConfirmingDeleteId(null);
+    setDeleteError(null);
+  }
+
+  // Deactivation is a soft delete: the queue keeps its history but drops out of
+  // `/api/queues` (which only lists active queues), so a successful response
+  // removes the row and falls back to the empty state when nothing is left.
+  async function deleteQueue(queue: AdminQueue) {
+    if (deletingQueueId) return;
+
+    setDeleteError(null);
+    setDeletingQueueId(queue.queueId);
+
+    const result = await apiRequest<unknown>(
+      `/api/queues/${queue.queueId}`,
+      "PATCH",
+      { isActive: false },
+    );
+
+    if (!result.ok) {
+      setDeleteError(
+        result.status === 403
+          ? result.message ?? `You do not have permission to deactivate "${queue.name}".`
+          : result.status === 404
+            ? result.message ?? `"${queue.name}" no longer exists. Refresh and try again.`
+            : result.message ?? `Could not deactivate "${queue.name}". Try again.`,
+      );
+    } else {
+      setQueues((currentQueues) =>
+        currentQueues.filter((currentQueue) => currentQueue.queueId !== queue.queueId),
+      );
+      setConfirmingDeleteId(null);
+
+      if (selectedQueueId === queue.queueId) {
+        setSelectedQueueId(null);
+      }
+    }
+
+    setDeletingQueueId(null);
   }
 
   // Optimistically flip the queue, then roll back to the previous value if the
@@ -647,17 +799,29 @@ export default function Page() {
         <ManageQueue
           queue={selectedQueue}
           currentUserName={user?.name ?? ""}
+          confirmingDelete={confirmingDeleteId === selectedQueue.queueId}
+          deleting={deletingQueueId === selectedQueue.queueId}
+          deleteError={deleteError}
           onServiceNext={() => serviceNextUser(selectedQueue)}
           onAddUser={() => addUser(selectedQueue)}
           onRemoveUser={(removedUser) => removeUser(selectedQueue, removedUser)}
+          onRequestDelete={() => requestDeleteQueue(selectedQueue.queueId)}
+          onCancelDelete={cancelDeleteQueue}
+          onDeleteQueue={() => deleteQueue(selectedQueue)}
         />
       ) : (
         <Panel
           queues={queues}
           updatingStatusId={updatingStatusId}
           statusError={statusError}
+          confirmingDeleteId={confirmingDeleteId}
+          deletingQueueId={deletingQueueId}
+          deleteError={deleteError}
           onUpdateStatus={updateQueueStatus}
           onSelectQueue={setSelectedQueueId}
+          onRequestDelete={requestDeleteQueue}
+          onCancelDelete={cancelDeleteQueue}
+          onDeleteQueue={deleteQueue}
         />
       )}
     </main>
