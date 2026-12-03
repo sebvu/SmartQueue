@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import NotificationBell from "@/app/ui/NotificationBell";
 import { useSession } from "@/app/ui/SessionProvider";
 import styles from "@/app/ui/user-header/user-header.module.css";
@@ -12,11 +12,61 @@ const LINKS = [
   { href: "/history", label: "History" },
 ];
 
+function initialsFor(name: string): string {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+
+  return initials || "?";
+}
+
 export default function UserHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { logout } = useSession();
+  const { user, role, logout } = useSession();
+  const [accountOpen, setAccountOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [lastPathname, setLastPathname] = useState(pathname);
+
+  const roleLabel = role === "ADMIN" ? "Administrator" : "Member";
+
+  // Close the menu when navigation happens outside the menu's own links.
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    setAccountOpen(false);
+  }
+
+  useEffect(() => {
+    if (!accountOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(event.target as Node)
+      ) {
+        setAccountOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setAccountOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [accountOpen]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -50,14 +100,90 @@ export default function UserHeader() {
         <div className={styles["user-header__bell"]}>
           <NotificationBell />
         </div>
-        <button
-          type="button"
-          className={`${styles["user-header__logout"]} ${styles["user-header__logout--context-sm"]}`}
-          onClick={handleLogout}
-          disabled={loggingOut}
-        >
-          {loggingOut ? "Logging out…" : "Log out"}
-        </button>
+        {user && (
+          <div className={styles["user-header__account"]} ref={accountRef}>
+            <button
+              ref={triggerRef}
+              type="button"
+              className={styles["user-header__trigger"]}
+              onClick={() => setAccountOpen((open) => !open)}
+              aria-haspopup="menu"
+              aria-expanded={accountOpen}
+              aria-controls="account-menu"
+            >
+              <span
+                className={styles["user-header__avatar"]}
+                aria-hidden="true"
+              >
+                {initialsFor(user.name)}
+              </span>
+              <span className={styles["user-header__identity"]}>
+                <span
+                  className={`${styles["user-header__name"]} ${styles["user-header__name--context-sm"]}`}
+                >
+                  {user.name}
+                </span>
+                <span
+                  className={`${styles["user-header__role"]} ${styles["user-header__role--context-xxs"]}`}
+                >
+                  {roleLabel}
+                </span>
+              </span>
+              <svg
+                className={`${styles["user-header__chevron"]} ${
+                  accountOpen ? styles["user-header__chevron--open"] : ""
+                }`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            {accountOpen && (
+              <div
+                id="account-menu"
+                className={styles["user-header__menu"]}
+                role="menu"
+                aria-label="Account menu"
+              >
+                <Link
+                  href="/profile"
+                  className={`${styles["user-header__menu-item"]} ${styles["user-header__menu-item--context-sm"]}`}
+                  role="menuitem"
+                  onClick={() => setAccountOpen(false)}
+                >
+                  Profile
+                </Link>
+                <Link
+                  href="/settings"
+                  className={`${styles["user-header__menu-item"]} ${styles["user-header__menu-item--context-sm"]}`}
+                  role="menuitem"
+                  onClick={() => setAccountOpen(false)}
+                >
+                  Settings
+                </Link>
+                <span
+                  className={styles["user-header__menu-separator"]}
+                  role="separator"
+                />
+                <button
+                  type="button"
+                  className={`${styles["user-header__menu-item"]} ${styles["user-header__menu-item--danger"]} ${styles["user-header__menu-item--context-sm"]}`}
+                  role="menuitem"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                >
+                  {loggingOut ? "Logging out…" : "Log out"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

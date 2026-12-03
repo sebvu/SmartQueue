@@ -21,7 +21,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 - [x] Add logout UI (header account menu or Profile) that calls `POST /api/auth/logout`, clears session/queue/notification state, and redirects to `/registration`.
 - [x] Treat any `401` during normal fetches as an expired session: clear client state and redirect once, instead of leaving stale "not in a queue" screens.
 - [x] Refresh session, queue, and notification state after login/register/logout so data never carries over between accounts.
-- [ ] Show the signed-in name and role in `UserHeader`; add an account menu with Profile, Settings, and Log out.
+- [x] Show the signed-in name and role in `UserHeader`; add an account menu with Profile, Settings, and Log out.
 - [x] Decide admin visibility: show the Sidebar Admin group only for `role === "ADMIN"` or users owning/administering at least one queue. Hide the rest of Account/Admin when signed out. **(This resolves the first item.)** Note: `/api/auth/me` only returns the account role, so per-queue owner/admin users currently need `role === "ADMIN"`; expanding `/api/auth/me` is tracked in item A (backend, READ-ONLY).
 - [ ] Gate `/admin-dashboard` client-side to admins; show a clear "no admin access" state for ordinary users instead of a broken queue list.
 - [ ] Keep the public shell free of account/admin nav until a session exists.
