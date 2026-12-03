@@ -4,10 +4,17 @@ import Link from "next/link";
 import styles from "../ui/queue-status/queue-status.module.css";
 import { useQueueState } from "../ui/useQueueState";
 import { useLiveRefresh } from "../ui/useLiveRefresh";
+import { formatTime } from "../lib/format";
 
 export default function QueueStatusPage() {
-  const { state, error, refreshing, leaveQueue, refreshQueue } =
-    useQueueState();
+  const {
+    state,
+    error,
+    refreshing,
+    leaveQueue,
+    refreshQueue,
+    dismissServed,
+  } = useQueueState();
 
   // Keep the position fresh while the page is open and on tab return.
   useLiveRefresh(refreshQueue);
@@ -86,6 +93,50 @@ export default function QueueStatusPage() {
               disabled={refreshing}
             >
               Try again
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (state.status === "served") {
+    return (
+      <main className={`page ${styles["queue-status"]}`}>
+        <header className="page__header">
+          <h1 className={`page__title ${styles["queue-status__title"]} ${styles["queue-status__title--context-xl"]}`}>
+            Queue Status
+          </h1>
+        </header>
+
+        <section
+          className={`card ${styles["queue-status__card--served"]}`}
+          role="status"
+        >
+          <span className="badge badge--success">Served</span>
+
+          <h2 className={`${styles["queue-status__service"]} ${styles["queue-status__service--context-lg"]}`}>
+            {state.serviceName ?? "Your queue"}
+          </h2>
+
+          <p className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}>
+            You&apos;ve been served at {formatTime(state.servedAt)}. Thanks for
+            waiting — this visit is now in your history.
+          </p>
+
+          <div className={styles["queue-status__actions"]}>
+            <Link className="button button--primary" href="/join-queue">
+              Join another queue
+            </Link>
+            <Link className="button button--secondary" href="/history">
+              View history
+            </Link>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={dismissServed}
+            >
+              Done
             </button>
           </div>
         </section>

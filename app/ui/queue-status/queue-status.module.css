@@ -77,3 +77,8 @@
   flex-wrap: wrap;
   gap: var(--space-sm);
 }
+
+.queue-status__card--served {
+  gap: var(--space-sm);
+  border-left: 4px solid var(--success-color);
+}
