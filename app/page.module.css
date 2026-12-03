@@ -1,0 +1,12 @@
+.page {
+  align-items: center;
+  text-align: center;
+}
+
+.page__title {
+  font-weight: 700;
+}
+
+.page__title--context-xxl {
+  letter-spacing: -0.02em;
+}
