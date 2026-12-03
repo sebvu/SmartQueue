@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { mockHistory } from "@/app/lib/mockData";
-import { apiGet } from "@/app/lib/api";
+import { apiRequest } from "@/app/lib/api";
 import { toHistoryItem, type ApiHistoryItem } from "@/app/lib/apiMappers";
 import type { HistoryItem } from "@/app/lib/types";
 import styles from "@/app/ui/history/history.module.css";
@@ -36,23 +35,71 @@ function formatDate(date: string): string {
   });
 }
 
+type HistoryStatus = "loading" | "ready" | "signed-out" | "error";
+
 export default function HistoryPage() {
-  // Start with the sample data, then replace it with the signed-in user's real history.
-  const [history, setHistory] = useState<HistoryItem[]>(mockHistory);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [status, setStatus] = useState<HistoryStatus>("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const retry = useCallback(() => {
+    setReloadKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    apiGet<ApiHistoryItem[]>("/api/me/history").then((data) => {
-      if (!cancelled && data) setHistory(data.map(toHistoryItem));
-    });
+
+    async function load() {
+      setStatus("loading");
+      setErrorMessage(null);
+
+      const result = await apiRequest<ApiHistoryItem[]>("/api/me/history", "GET");
+
+      if (cancelled) return;
+
+      // A 401 means the session expired; keep it distinct from a real failure
+      // and from the legitimate "no visits yet" empty state.
+      if (result.status === 401) {
+        setHistory([]);
+        setStatus("signed-out");
+        return;
+      }
+
+      if (!result.ok) {
+        setHistory([]);
+        setStatus("error");
+        setErrorMessage(
+          result.message ?? "Could not load your history. Please try again."
+        );
+        return;
+      }
+
+      setHistory((result.data ?? []).map(toHistoryItem));
+      setStatus("ready");
+    }
+
+    void load();
+
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   // Newest first. ISO dates sort correctly as strings.
   const items = [...history].sort((a, b) => b.date.localeCompare(a.date));
   const servedCount = items.filter((item) => item.outcome === "served").length;
+
+  const summary =
+    status === "loading"
+      ? "Loading your visits..."
+      : status === "signed-out"
+        ? "Sign in to see your visits"
+        : status === "error"
+          ? "History unavailable"
+          : items.length === 0
+            ? "No past visits"
+            : `${items.length} ${items.length === 1 ? "visit" : "visits"}, ${servedCount} served`;
 
   return (
     <>
@@ -65,14 +112,79 @@ export default function HistoryPage() {
           </h1>
           <p
             className={`page__subtitle ${styles["history__summary"]} ${styles["history__summary--context-sm"]}`}
+            aria-live="polite"
           >
-            {items.length === 0
-              ? "No past visits"
-              : `${items.length} ${items.length === 1 ? "visit" : "visits"}, ${servedCount} served`}
+            {summary}
           </p>
         </header>
 
-        {items.length === 0 ? (
+        {status === "error" && (
+          <div className={styles["history__error-banner"]} role="alert">
+            <p
+              className={`${styles["history__error-text"]} ${styles["history__error-text--context-sm"]}`}
+            >
+              {errorMessage ?? "History could not be loaded."}
+            </p>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={retry}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {status === "loading" ? (
+          <div className={`card ${styles["history__card"]}`}>
+            <div className={styles["history__skeleton"]} role="status" aria-live="polite">
+              <span
+                className={`${styles["history__skeleton-line"]} ${styles["history__skeleton-line--short"]}`}
+                aria-hidden="true"
+              />
+              <span className={styles["history__skeleton-line"]} aria-hidden="true" />
+              <span
+                className={`${styles["history__skeleton-line"]} ${styles["history__skeleton-line--wide"]}`}
+                aria-hidden="true"
+              />
+              <span className={styles["history__sr-only"]}>
+                Loading your history...
+              </span>
+            </div>
+          </div>
+        ) : status === "signed-out" ? (
+          <section className={`empty-state ${styles["history__empty"]}`}>
+            <h2
+              className={`${styles["history__empty-title"]} ${styles["history__empty-title--context-md"]}`}
+            >
+              You&apos;re signed out
+            </h2>
+            <p
+              className={`${styles["history__empty-text"]} ${styles["history__empty-text--context-sm"]}`}
+            >
+              Sign in to see the queues you&apos;ve joined in the past.
+            </p>
+            <Link
+              href="/registration"
+              className={`button button--primary ${styles["history__empty-link"]}`}
+            >
+              Sign in
+            </Link>
+          </section>
+        ) : status === "error" ? (
+          <section className={`empty-state ${styles["history__empty"]}`}>
+            <h2
+              className={`${styles["history__empty-title"]} ${styles["history__empty-title--context-md"]}`}
+            >
+              Couldn&apos;t load history
+            </h2>
+            <p
+              className={`${styles["history__empty-text"]} ${styles["history__empty-text--context-sm"]}`}
+            >
+              Your past visits reappear once the connection is back.
+            </p>
+          </section>
+        ) : items.length === 0 ? (
           <section className={`empty-state ${styles["history__empty"]}`}>
             <h2
               className={`${styles["history__empty-title"]} ${styles["history__empty-title--context-md"]}`}

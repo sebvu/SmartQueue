@@ -2,19 +2,21 @@
 
 ## Progress
 
-- Closed the dashboard loading/error/retry item in section C.
-- Replaced the dashboard's `apiGet` calls with `apiRequest` so HTTP status and the server message survive. The dashboard state is now `loading | ready | signed-out | error` instead of a single nullable payload.
-- A `401` from either endpoint renders a distinct "You're signed out" card with a sign-in link instead of a false "not in a queue" screen.
-- Any other failure (or a mixed result) renders an alert banner with the failure message and a "Try again" button that re-runs both loads. Sample data remains only behind that explicit banner.
-- A successful response with no entry still renders the normal "You're not in a queue" state.
-- Loading now uses skeleton lines with visually hidden live-region labels; the pulse respects `prefers-reduced-motion`.
-- Added focus styling for the sign-in link.
+- Closed the history loading/error/empty item in section C.
+- Removed the `mockHistory` seed from `/history`; the page now starts empty and fetches the signed-in user's history from `/api/me/history` with `apiRequest`.
+- Added distinct `loading | ready | signed-out | error` states:
+  - Loading renders reduced-motion-aware skeleton rows with a live-region label.
+  - A `401` renders a signed-out card with a sign-in link.
+  - Server/network failures render an alert banner with the server message and a "Try again" retry, plus an unavailable empty state.
+  - A successful response with no visits now reaches the real "No history yet" empty state.
+- The summary line reflects loading, signed-out, error, empty, and visit counts.
+- Added focus styling for the empty-state action and the error banner styles.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/user-dashboard/page.tsx` passes.
-- Touched files: `app/user-dashboard/page.tsx`, `app/ui/user-dashboard/user-dashboard.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- `npx eslint app/history/page.tsx` passes.
+- Touched files: `app/history/page.tsx`, `app/ui/history/history.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
 - No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Blockers and READ-ONLY notes
@@ -24,4 +26,4 @@
 
 ## Exact next item
 
-- [ ] Replace the `mockHistory` seed in `/history` with a loading/error/empty flow; the current mock makes the real empty state unreachable.
+- [ ] Replace `mockNotifications` seeding in `NotificationContext` with a real initial fetch, loading/error state, and a refresh path; clear notifications on logout.
