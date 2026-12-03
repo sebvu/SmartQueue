@@ -105,7 +105,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: in-queue, not-in-queue, loading, error, empty; 1440px and 768px.
   - Commit: `style: condense user dashboard vertical rhythm`
 
-- [ ] **T08 — Condense join-queue and queue-status**
+- [x] **T08 — Condense join-queue and queue-status**
   - Files: `app/ui/join-queue/join-queue.module.css`,
     `app/ui/queue-status/queue-status.module.css`
   - Change: Tighten card gaps, detail padding, actions margin, stat tiles, and
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T07 are complete; T08–T16 remain.
+**Total tasks: 16.** T01–T08 are complete; T09–T16 remain.
