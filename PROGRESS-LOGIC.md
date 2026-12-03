@@ -34,7 +34,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 - [x] Point successful login and registration at `/user-dashboard`, not the `/home` placeholder. Both forms now `router.push("/user-dashboard")` after `refresh()`; the `/home` link stays only as the public landing route.
 - [x] Show a "already signed in" shortcut on `/registration` rather than rendering the forms again. `/registration` now renders a signed-in card with the account name and a "Continue to dashboard" action (plus a log-out-and-switch-account action); `AppShell` keeps that route mounted instead of redirecting authenticated visitors away.
 - [x] Keep validation behavior unchanged, but verify the server's field-error mapping still renders after the session redirect guard lands. Verified by trace: `AppShell` keeps `/registration` mounted for signed-out visitors (`isGuarding` only follows `loading` once `isRegistration` is set), a failed submit never calls `refresh()` so `SessionBoundary` does not remount the form, and `postJson`/`mapFieldErrors` still put the server's `email`/`password` (login) and `username`/`email`/`password` (register) errors under the matching inputs; only unmapped fields fall back to the general message. No code change was needed and validation behavior is unchanged.
-- [ ] Ensure `/registration` clears stale mode/error state when switching login/register after a failed submit.
+- [x] Ensure `/registration` clears stale mode/error state when switching login/register after a failed submit. Each form now uses a mode `key`, so a toggle remounts it and drops stale field values, touched flags, and local/server errors; signing out of the "already signed in" shortcut also resets the mode to login.
 
 ## C. User queue flows
 

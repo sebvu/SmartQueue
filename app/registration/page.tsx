@@ -13,13 +13,20 @@ export default function RegistrationPage() {
   const [loggingOut, setLoggingOut] = useState(false);
   const { user, loading, logout } = useSession();
 
+  // Changing the key below remounts the active form, so field values, touched
+  // flags, and any local/server errors from a failed submit never leak across
+  // modes.
   const toggleMode = () => {
     setMode((prev) => (prev === "login" ? "register" : "login"));
+    setLoggingOut(false);
   };
 
   async function handleLogout() {
     setLoggingOut(true);
     await logout();
+    // Start the anonymous flow from a clean login form instead of whatever
+    // mode was selected before signing in.
+    setMode("login");
     setLoggingOut(false);
   }
 
@@ -66,9 +73,9 @@ export default function RegistrationPage() {
   return (
     <main className={styles["registration__page"]}>
       {mode === "login" ? (
-        <Login onToggleMode={toggleMode} />
+        <Login key="login" onToggleMode={toggleMode} />
       ) : (
-        <Register onToggleMode={toggleMode} />
+        <Register key="register" onToggleMode={toggleMode} />
       )}
     </main>
   );
