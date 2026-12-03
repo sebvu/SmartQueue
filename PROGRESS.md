@@ -1,0 +1,1 @@
+After updating PROGRESS.md for this item, stage only the files created or modified for this step (never use `git add -A`), and commit with a concise message referencing the item (e.g., `style: standardize <target>`). If a step was skipped (`[-]`), do not commit incomplete changes.
