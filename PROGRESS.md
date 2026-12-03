@@ -32,7 +32,7 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 - [x] `app/user-dashboard/page.tsx` (and `app/ui/user-dashboard/`) — aligned module classes to BEM, applied `page`/`card`/`badge`/`button`/`empty-state` blocks and context sizes; data/state/maps keep the same behavior.
 - [x] `app/history/page.tsx` (and `app/ui/history/`) — aligned table/badge classes to `history` BEM, applied `page`/`card`/`badge`/`button`/`empty-state` blocks and tokens; data/logic untouched and no duplicate header.
 - [x] `app/notifications/page.tsx` (and `app/ui/notifications/`) — converted module classes to BEM, applied `page`/`card`/`button`/`empty-state` blocks and context sizes; filter/read logic untouched.
-- [ ] `app/profile/page.tsx` (and new `app/ui/profile/profile.module.css`) — standardize bare markup and extract styles into `profile.module.css`.
+- [x] `app/profile/page.tsx` (and new `app/ui/profile/profile.module.css`) — created the module, moved bare markup to `page`/`card` blocks and a definition list; fetch/state logic untouched.
 - [ ] `app/admin-dashboard/page.tsx` (and `app/ui/admin-dashboard/`) — standardize camelCase module classes and apply `page`, `card`, `form-field`, `button` blocks.
 - [ ] `app/registration/page.tsx` (and `app/ui/registration/`) — replace inline centering style with shell-free auth layout classes.
 - [ ] `app/ui/registration/login.tsx` (and `app/ui/registration/` CSS) — convert camelCase registration classes to BEM and reuse `form-field`/`button` blocks where sensible.
