@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./ui/reset.css";
 import "./ui/globals.css";
+import "./ui/blocks.css";
 import "./ui/style.css";
 import { NotificationProvider } from "./lib/NotificationContext";
 import { QueueProvider } from "./lib/QueueContext";
+import AppShell from "./ui/AppShell";
 import Toast from "./ui/Toast";
 
 const inter = Inter({
@@ -18,10 +20,24 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.className}`} data-theme="dark">
+    <html
+      lang="en"
+      className={`${inter.className}`}
+      data-theme="dark"
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("theme");var d=window.matchMedia("(prefers-color-scheme: dark)").matches;if(t==="light"||(!t&&!d)){document.documentElement.removeAttribute("data-theme")}else{document.documentElement.dataset.theme="dark"}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body data-new-gr-c-s-check-loaded="8.937.0" data-gr-ext-installed="">
         <NotificationProvider>
-          <QueueProvider>{children}</QueueProvider>
+          <QueueProvider>
+            <AppShell>{children}</AppShell>
+          </QueueProvider>
           <Toast />
         </NotificationProvider>
       </body>
