@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/app/ui/SessionProvider";
 import { apiRequest, type ApiResult } from "../lib/api";
+import { apiErrorMessage } from "../ui/apiError";
 import type { ApiQueueListItem } from "../lib/apiMappers";
 import type { PriorityLevel, PublicUser, Queue, QueueEntry } from "../lib/server/types";
 
@@ -987,13 +988,10 @@ export default function Page() {
   const hasOrganization = orgOptions.length > 0;
 
   function queueListError(result: { status: number; message: string | null }): string {
-    if (result.status === 403) {
-      return result.message ?? "You do not have permission to view these queues.";
-    }
-    if (result.status === 401) {
-      return result.message ?? "Your session expired. Sign in again to manage queues.";
-    }
-    return result.message ?? "Could not load queues. Try again.";
+    return apiErrorMessage(result, "Could not load queues. Try again.", {
+      401: "Your session expired. Sign in again to manage queues.",
+      403: "You do not have permission to view these queues.",
+    });
   }
 
   useEffect(() => {
@@ -1112,11 +1110,10 @@ export default function Page() {
 
     if (!result.ok) {
       setCreateError(
-        result.status === 403
-          ? result.message ?? "You do not have permission to create queues in this organization."
-          : result.status === 400
-            ? result.message ?? "Check the queue details and try again."
-            : result.message ?? "Could not create the queue.",
+        apiErrorMessage(result, "Could not create the queue.", {
+          400: "Check the queue details and try again.",
+          403: "You do not have permission to create queues in this organization.",
+        }),
       );
       return;
     }
@@ -1167,11 +1164,10 @@ export default function Page() {
 
     if (!result.ok) {
       setDeleteError(
-        result.status === 403
-          ? result.message ?? `You do not have permission to deactivate "${queue.name}".`
-          : result.status === 404
-            ? result.message ?? `"${queue.name}" no longer exists. Refresh and try again.`
-            : result.message ?? `Could not deactivate "${queue.name}". Try again.`,
+        apiErrorMessage(result, `Could not deactivate "${queue.name}". Try again.`, {
+          403: `You do not have permission to deactivate "${queue.name}".`,
+          404: `"${queue.name}" no longer exists. Refresh and try again.`,
+        }),
       );
     } else {
       setQueues((currentQueues) =>
@@ -1218,12 +1214,11 @@ export default function Page() {
           users: currentLines[queueId]?.users ?? [],
           currentUser: currentLines[queueId]?.currentUser ?? null,
           loading: false,
-          error:
-            result.status === 403
-              ? result.message ?? "You do not have permission to view this queue."
-              : result.status === 404 || result.status === 405
-                ? result.message ?? "The waiting list endpoint is not available yet."
-                : result.message ?? "Could not load the waiting list.",
+          error: apiErrorMessage(result, "Could not load the waiting list.", {
+            403: "You do not have permission to view this queue.",
+            404: "The waiting list endpoint is not available yet.",
+            405: "The waiting list endpoint is not available yet.",
+          }),
           forbidden: result.status === 403,
         },
       }));
@@ -1310,15 +1305,12 @@ export default function Page() {
 
     if (!result.ok) {
       setEditError(
-        result.status === 403
-          ? result.message ?? `You do not have permission to edit "${queue.name}".`
-          : result.status === 404
-            ? result.message ?? `"${queue.name}" no longer exists. Refresh and try again.`
-            : result.status === 400
-              ? result.message ?? "Check the queue details and try again."
-              : result.status === 409
-                ? result.message ?? `"${queue.name}" changed on the server. Refresh and try again.`
-                : result.message ?? `Could not save "${queue.name}". Try again.`,
+        apiErrorMessage(result, `Could not save "${queue.name}". Try again.`, {
+          400: "Check the queue details and try again.",
+          403: `You do not have permission to edit "${queue.name}".`,
+          404: `"${queue.name}" no longer exists. Refresh and try again.`,
+          409: `"${queue.name}" changed on the server. Refresh and try again.`,
+        }),
       );
       return;
     }
@@ -1382,11 +1374,10 @@ export default function Page() {
         ),
       );
       setStatusError(
-        result.status === 403
-          ? result.message ?? `You do not have permission to update "${queue.name}".`
-          : result.status === 409
-            ? result.message ?? `"${queue.name}" changed on the server. Refresh and try again.`
-            : result.message ?? `Could not update "${queue.name}". Try again.`,
+        apiErrorMessage(result, `Could not update "${queue.name}". Try again.`, {
+          403: `You do not have permission to update "${queue.name}".`,
+          409: `"${queue.name}" changed on the server. Refresh and try again.`,
+        }),
       );
     } else {
       await refreshQueues();
@@ -1419,15 +1410,12 @@ export default function Page() {
 
     if (!result.ok || !result.data) {
       setAddUserError(
-        result.status === 401
-          ? result.message ?? "Your session expired. Sign in again to add yourself."
-          : result.status === 404
-            ? result.message ?? `"${queue.name}" no longer exists. Refresh and try again.`
-            : result.status === 405
-              ? result.message ?? "The join endpoint is not available yet."
-              : result.status === 409
-                ? result.message ?? `You cannot join "${queue.name}" right now.`
-                : result.message ?? `Could not add yourself to "${queue.name}". Try again.`,
+        apiErrorMessage(result, `Could not add yourself to "${queue.name}". Try again.`, {
+          401: "Your session expired. Sign in again to add yourself.",
+          404: `"${queue.name}" no longer exists. Refresh and try again.`,
+          405: "The join endpoint is not available yet.",
+          409: `You cannot join "${queue.name}" right now.`,
+        }),
       );
       setAddingQueueId(null);
       return;
@@ -1550,13 +1538,16 @@ export default function Page() {
         ),
       );
       setRemoveError(
-        result.status === 403
-          ? result.message ?? `You do not have permission to remove "${removedUser.name}".`
-          : result.status === 404 || result.status === 405
-            ? result.message ?? "The remove endpoint is not available yet."
-            : result.status === 409
-              ? result.message ?? `"${removedUser.name}" changed on the server. Refresh and try again.`
-              : result.message ?? `Could not remove "${removedUser.name}" from "${queue.name}". Try again.`,
+        apiErrorMessage(
+          result,
+          `Could not remove "${removedUser.name}" from "${queue.name}". Try again.`,
+          {
+            403: `You do not have permission to remove "${removedUser.name}".`,
+            404: "The remove endpoint is not available yet.",
+            405: "The remove endpoint is not available yet.",
+            409: `"${removedUser.name}" changed on the server. Refresh and try again.`,
+          },
+        ),
       );
     } else {
       // The entries endpoint may still be missing, so a failed reload is left to
@@ -1594,15 +1585,13 @@ export default function Page() {
 
     if (!result.ok) {
       setServeError(
-        result.status === 400
-          ? result.message ?? "No user is waiting to be served."
-          : result.status === 403
-            ? result.message ?? `You do not have permission to serve "${queue.name}".`
-            : result.status === 404 || result.status === 405
-              ? result.message ?? "The serve-next endpoint is not available yet."
-              : result.status === 409
-                ? result.message ?? `"${queue.name}" changed on the server. Refresh and try again.`
-                : result.message ?? `Could not serve the next user in "${queue.name}". Try again.`,
+        apiErrorMessage(result, `Could not serve the next user in "${queue.name}". Try again.`, {
+          400: "No user is waiting to be served.",
+          403: `You do not have permission to serve "${queue.name}".`,
+          404: "The serve-next endpoint is not available yet.",
+          405: "The serve-next endpoint is not available yet.",
+          409: `"${queue.name}" changed on the server. Refresh and try again.`,
+        }),
       );
     } else {
       // Reload the line for the new serving person/positions, and the queue list

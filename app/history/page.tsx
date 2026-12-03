@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/app/lib/api";
+import { apiErrorMessage } from "@/app/ui/apiError";
 import { toHistoryItem, type ApiHistoryItem } from "@/app/lib/apiMappers";
 import type { HistoryItem } from "@/app/lib/types";
 import styles from "@/app/ui/history/history.module.css";
@@ -70,7 +71,7 @@ export default function HistoryPage() {
         setHistory([]);
         setStatus("error");
         setErrorMessage(
-          result.message ?? "Could not load your history. Please try again."
+          apiErrorMessage(result, "Could not load your history. Please try again."),
         );
         return;
       }

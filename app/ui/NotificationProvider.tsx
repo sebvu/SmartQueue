@@ -12,6 +12,7 @@ import {
 import { useSession } from "@/app/ui/SessionProvider";
 import { useLiveRefresh } from "@/app/ui/useLiveRefresh";
 import { apiRequest, apiSend } from "@/app/lib/api";
+import { apiErrorMessage } from "@/app/ui/apiError";
 import { toNotification, type ApiNotification } from "@/app/lib/apiMappers";
 import type { AppNotification } from "@/app/lib/types";
 
@@ -93,7 +94,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       if (!result.ok) {
         setNotifications([]);
         setStatus("error");
-        setErrorMessage(result.message ?? "Could not load your notifications.");
+        setErrorMessage(
+          apiErrorMessage(result, "Could not load your notifications."),
+        );
         return;
       }
 

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNotifications } from "@/app/ui/NotificationProvider";
 import { mockQueueEntry, mockServices } from "@/app/lib/mockData";
 import { apiRequest } from "@/app/lib/api";
+import { apiErrorMessage } from "@/app/ui/apiError";
 import {
   toCurrentEntry,
   toService,
@@ -121,10 +122,10 @@ function useDashboardData(): DashboardState {
           entryQueueName: null,
           services: mockServices,
           status: "error",
-          errorMessage:
-            entriesResult.message ??
-            queuesResult.message ??
+          errorMessage: apiErrorMessage(
+            !entriesResult.ok ? entriesResult : queuesResult,
             "Could not load your dashboard. Please try again.",
+          ),
           usingDemoData: true,
         });
         return;

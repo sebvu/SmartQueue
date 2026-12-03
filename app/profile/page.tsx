@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/app/lib/api";
+import { apiErrorMessage } from "@/app/ui/apiError";
 import { useSession } from "@/app/ui/SessionProvider";
 import styles from "@/app/ui/profile/profile.module.css";
 
@@ -128,6 +129,7 @@ export default function Page() {
 
   const [managedQueues, setManagedQueues] = useState<ManagedQueue[]>([]);
   const [managedStatus, setManagedStatus] = useState<ManagedStatus>("idle");
+  const [managedErrorMessage, setManagedErrorMessage] = useState<string | null>(null);
   const [managedReloadKey, setManagedReloadKey] = useState(0);
 
   const [values, setValues] = useState<FormValues>(emptyForm());
@@ -161,10 +163,17 @@ export default function Page() {
 
     async function loadManagedQueues() {
       setManagedStatus("loading");
+      setManagedErrorMessage(null);
       const result = await apiRequest<ManagedQueue[]>("/api/queues", "GET");
       if (cancelled) return;
 
       if (!result.ok || !result.data) {
+        setManagedErrorMessage(
+          apiErrorMessage(result, "Could not load the queues you can manage.", {
+            401: "Your session expired. Sign in again to see manageable queues.",
+            403: "You do not have permission to view manageable queues.",
+          }),
+        );
         setManagedStatus("error");
         return;
       }
@@ -200,7 +209,7 @@ export default function Page() {
 
       if (!result.ok || !result.data) {
         setErrorMessage(
-          result.message ?? "Could not load your profile. Please try again."
+          apiErrorMessage(result, "Could not load your profile. Please try again."),
         );
         setStatus("error");
         return;
@@ -279,7 +288,7 @@ export default function Page() {
     if (!result.ok || !result.data) {
       setFieldErrors(result.fields);
       setSaveMessage(
-        result.message ?? "Could not save your profile. Please try again."
+        apiErrorMessage(result, "Could not save your profile. Please try again."),
       );
       setSaveState("idle");
       return;
@@ -489,7 +498,7 @@ export default function Page() {
                     <p
                       className={`${styles["profile__error-text"]} ${styles["profile__error-text--context-sm"]}`}
                     >
-                      Could not load the queues you can manage.
+                      {managedErrorMessage ?? "Could not load the queues you can manage."}
                     </p>
                     <button
                       type="button"

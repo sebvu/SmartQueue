@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQueueState } from "../ui/useQueueState";
 import { useSession } from "../ui/SessionProvider";
-import { apiGet } from "../lib/api";
+import { apiRequest } from "../lib/api";
+import { apiErrorMessage } from "../ui/apiError";
 import { toService, type ApiQueueListItem } from "../lib/apiMappers";
 import type { Service } from "../lib/types";
 import styles from "../ui/join-queue/join-queue.module.css";
@@ -83,12 +84,12 @@ function JoinQueueContent() {
       setLoadError(null);
       setRequestedServiceMissing(false);
 
-      const data = await apiGet<ApiQueueListItem[]>("/api/queues");
+      const result = await apiRequest<ApiQueueListItem[]>("/api/queues", "GET");
 
       if (cancelled) return;
 
-      if (data) {
-        const loadedServices = data.map(toService);
+      if (result.ok) {
+        const loadedServices = (result.data ?? []).map(toService);
         setServices(loadedServices);
 
         if (requestedServiceId) {
@@ -100,7 +101,13 @@ function JoinQueueContent() {
           }
         }
       } else {
-        setLoadError("Could not load available services. Please try again.");
+        setLoadError(
+          apiErrorMessage(
+            result,
+            "Could not load available services. Please try again.",
+            { 401: "Your session expired. Sign in again to load services." },
+          ),
+        );
       }
 
       setLoadingServices(false);
