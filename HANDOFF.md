@@ -2,24 +2,23 @@
 
 ## Progress
 
-- `/admin-dashboard` now checks the session role before rendering admin tools.
-- Ordinary signed-in users see a clear "Admin access required" empty state with a link back to `/user-dashboard`, instead of the broken account-level queue list.
-- A signed-out / still-loading variant covers direct visits and shows a "Go to sign in" link during the loading status.
-- The legacy `../api/getQueues` fetch is skipped until the session confirms `role === "ADMIN"`, so non-admins no longer trigger admin requests.
-- The gate uses `useSession()` from `SessionProvider` and reuses the shared `page`, `empty-state`, and `button` blocks with new denied-state BEM classes.
+- Verified the public shell stays free of account/admin navigation until a session exists.
+- `AppShell` already returns a dedicated `app-shell--public` shell for `/` and `/registration` with no `Sidebar` or `UserHeader`, so public pages cannot show account or admin nav.
+- The inverse guard keeps public content behind `SessionGuard` while a session resolves or an authenticated user is redirected to `/user-dashboard`.
+- `Sidebar` also filters out the Account group without a user and the Admin group unless the role is `ADMIN`, as defense in depth for any future shell reuse.
 
 ## Current state
 
+- No application files needed changes; this item was already satisfied by the inverse-guard work in `4f810c4`.
 - `npx tsc --noEmit` passes.
-- `npx eslint app/admin-dashboard/page.tsx` has no errors; the seven warnings are pre-existing unused locals/imports in the legacy page.
-- Touched files: `app/admin-dashboard/page.tsx`, `app/ui/admin-dashboard/admin-dashboard.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- Touched files: `PROGRESS-LOGIC.md`, `HANDOFF.md`.
 - No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Blockers and READ-ONLY notes
 
-- The gate uses the account-level `role` from `/api/auth/me`. A user who owns a queue but has account `role === "USER"` is still denied until `/api/auth/me` exposes manageable queue/org ids (READ-ONLY, tracked in section E/F).
-- The page's legacy `addQueue` / `editQueue` / `serveUser` mutations remain unchanged; moving them to `/api/queues/*` is tracked in section E.
+- `AppShell` treats only `/` and `/registration` as public. `/home` is protected and redirects signed-out visitors to `/registration`; whether the root route or `/home` becomes the real landing page is still open in section B.
+- The account-level role from `/api/auth/me` is still the only admin signal; per-queue owner/admin visibility remains blocked on the READ-ONLY endpoint change tracked in section E/F.
 
 ## Exact next item
 
-- [ ] Keep the public shell free of account/admin nav until a session exists.
+- [ ] Persist the sidebar open/closed preference (the current state resets on every reload).
