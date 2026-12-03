@@ -26,7 +26,7 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 - [x] `app/ui/NotificationBell.tsx` (and `app/ui/notification-bell/`) — renamed to `notification-bell` BEM, switched badge/colors/sizes to tokens and `--context-xxs`; logic untouched.
 - [x] `app/ui/Toast.tsx` (and `app/ui/toast/`) — renamed to `toast` BEM, switched sizes/colors/shadows to tokens and `--context-*`; logic untouched.
 - [x] `app/page.tsx` (and new `app/page.module.css`) — created the missing module, wrapped the placeholder in the shared `page` block and `--context-xxl` title sizing; removed the unused `next/image` import.
-- [ ] `app/home/page.tsx` (and `app/ui/home/`) — standardize non-BEM classes, layout wrappers, and `blocks.css` form-field/button usage.
+- [x] `app/home/page.tsx` (and `app/ui/home/`) — renamed to `home` BEM, moved to the `page`/`button` blocks, tokenized spacing/radii and `--context-md`; markup/logic untouched (button has no handler).
 - [ ] `app/join-queue/page.tsx` (and `app/ui/join-queue/`) — apply `page`, `card`, `form-field`, `button` blocks and `--context-*` sizing.
 - [ ] `app/queue-status/page.tsx` (and `app/ui/queue-status/`) — apply shared blocks and status `badge` classes across branches without touching conditional logic.
 - [ ] `app/user-dashboard/page.tsx` (and `app/ui/user-dashboard/`) — align camelCase module classes to BEM, apply shared card/badge/button blocks, and work cleanly alongside existing `UserHeader`.
