@@ -38,6 +38,7 @@
 
 .home__cta {
   width: max-content;
+  text-decoration: none;
   padding: var(--space-xs) var(--space-lg);
   font-weight: 700;
   background-image: linear-gradient(
