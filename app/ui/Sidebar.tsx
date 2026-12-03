@@ -201,6 +201,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     <Link
                       href={item.href}
                       className={`${styles["sidebar__link"]} ${styles["sidebar__link--context-md"]}`}
+                      title={item.label}
                       aria-current={isActive ? "page" : undefined}
                     >
                       <span className={styles.sidebar__icon}>{item.icon}</span>

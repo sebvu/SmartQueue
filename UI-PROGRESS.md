@@ -74,7 +74,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: submit invalid and valid data in both modes at 1440px and 768px.
   - Commit: `style: fix registration field and submit spacing`
 
-- [ ] **T05 — Rebuild the sidebar as the STYLE_GUIDE signature rail**
+- [x] **T05 — Rebuild the sidebar as the STYLE_GUIDE signature rail**
   - Files: `app/ui/sidebar/sidebar.module.css`, `app/ui/Sidebar.tsx`
   - Change: Clip the sidebar (`overflow: hidden`), keep it at `--sidebar-width`,
     give icons `flex: none`, labels `flex: auto; min-width: 0; width: 25ch` with
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T04 are complete; T05–T16 remain.
+**Total tasks: 16.** T01–T05 are complete; T06–T16 remain.
