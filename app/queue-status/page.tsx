@@ -2,6 +2,7 @@
 
 import styles from "../ui/queue-status/queue-status.module.css";
 import { useQueue } from "../lib/QueueContext";
+import { useLiveRefresh } from "../ui/useLiveRefresh";
 
 export default function QueueStatusPage() {
   const {
@@ -13,6 +14,9 @@ export default function QueueStatusPage() {
     refreshQueue,
   } = useQueue();
 
+  // Keep the position fresh while the page is open and on tab return.
+  useLiveRefresh(refreshQueue);
+
   const statusClass =
     queueEntry?.status === "served"
       ? "badge--success"
@@ -20,7 +24,8 @@ export default function QueueStatusPage() {
         ? "badge--warning"
         : "badge--neutral";
 
-  if (loading) {
+  // Only show the skeleton for the first load; background polls keep the card.
+  if (loading && !queueEntry) {
     return (
       <main className={`page ${styles["queue-status"]}`}>
         <header className="page__header">
@@ -128,6 +133,15 @@ export default function QueueStatusPage() {
         {error && (
           <p className={styles["queue-status__alert"]} role="alert">
             {error}
+          </p>
+        )}
+
+        {loading && (
+          <p
+            className={`${styles["queue-status__text"]} ${styles["queue-status__text--context-sm"]}`}
+            role="status"
+          >
+            Refreshing queue status...
           </p>
         )}
 

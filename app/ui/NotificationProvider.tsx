@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useSession } from "@/app/ui/SessionProvider";
+import { useLiveRefresh } from "@/app/ui/useLiveRefresh";
 import { apiRequest, apiSend } from "@/app/lib/api";
 import { toNotification, type ApiNotification } from "@/app/lib/apiMappers";
 import type { AppNotification } from "@/app/lib/types";
@@ -69,7 +70,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      setStatus("loading");
+      // Keep the current list on a background poll instead of flashing the
+      // skeleton every interval; only the first load shows a loading state.
+      setStatus((current) =>
+        current === "ready" || current === "error" ? current : "loading"
+      );
       setErrorMessage(null);
 
       const result = await apiRequest<ApiNotification[]>(
@@ -102,6 +107,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [user, sessionLoading, sessionVersion, reloadKey]);
+
+  // Poll in the background (and on tab return) so new queue updates reach the
+  // bell and lists without a manual refresh. Signed-out visitors do not poll.
+  useLiveRefresh(refresh, Boolean(user) && !sessionLoading);
 
   // Hide the toast automatically a few seconds after it appears.
   useEffect(() => {
