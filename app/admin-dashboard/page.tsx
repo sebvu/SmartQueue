@@ -399,6 +399,8 @@ type ManageQueueProps = {
   editing: boolean;
   savingEdit: boolean;
   editError: string | null;
+  serving: boolean;
+  serveError: string | null;
   editName: string;
   editDescription: string;
   editDuration: string;
@@ -434,6 +436,8 @@ function ManageQueue({
   editing,
   savingEdit,
   editError,
+  serving,
+  serveError,
   editName,
   editDescription,
   editDuration,
@@ -580,7 +584,13 @@ function ManageQueue({
         </form>
       ) : null}
       <div className={styles["admin-dashboard__actions"]}>
-        <button className="button button--primary" onClick={onServiceNext}>Service Next User</button>
+        <button
+          className="button button--primary"
+          onClick={onServiceNext}
+          disabled={serving}
+        >
+          {serving ? "Serving..." : "Service Next User"}
+        </button>
         <button className="button button--secondary" onClick={onAddUser}>{`Add ${currentUserName || "TestUser"}`}</button>
         <button
           className="button button--secondary"
@@ -607,6 +617,14 @@ function ManageQueue({
           </button>
         )}
       </div>
+      {serveError ? (
+        <p
+          role="alert"
+          className={`${styles["admin-dashboard__status-error"]} ${styles["admin-dashboard__status-error--context-sm"]}`}
+        >
+          {serveError}
+        </p>
+      ) : null}
       <section
         className={styles["admin-dashboard__line"]}
         aria-live="polite"
@@ -722,6 +740,8 @@ export default function Page() {
   const [editingQueueId, setEditingQueueId] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [servingQueueId, setServingQueueId] = useState<string | null>(null);
+  const [serveError, setServeError] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editDuration, setEditDuration] = useState("");
@@ -942,6 +962,7 @@ export default function Page() {
     setSelectedQueueId(id);
     setEditingQueueId(null);
     setEditError(null);
+    setServeError(null);
 
     if (id) void loadEntries(id);
   }
@@ -1169,18 +1190,42 @@ export default function Page() {
     );
   }
 
+  // The session-backed serve-next endpoint advances the server-side line from
+  // the queue id instead of the legacy `serveUser` body. The handler is still
+  // READ-ONLY/missing, so a 404/405 leaves a retryable message while the
+  // current line stays on screen.
   async function serviceNextUser(queue: AdminQueue | undefined) {
-    if (!queue) return;
+    if (!queue || servingQueueId) return;
 
-    // The legacy route advances the server-side line and ignores any user id, so
-    // only the queue is sent instead of the old fake "u67".
-    await fetch("api/serveUser", {
-      method: "PATCH",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        queueId: queue.queueId,
-      }),
-    });
+    setServeError(null);
+    setServingQueueId(queue.queueId);
+
+    const result = await apiRequest<unknown>(
+      `/api/queues/${queue.queueId}/serve-next`,
+      "POST",
+    );
+
+    if (!result.ok) {
+      setServeError(
+        result.status === 400
+          ? result.message ?? "No user is waiting to be served."
+          : result.status === 403
+            ? result.message ?? `You do not have permission to serve "${queue.name}".`
+            : result.status === 404 || result.status === 405
+              ? result.message ?? "The serve-next endpoint is not available yet."
+              : result.status === 409
+                ? result.message ?? `"${queue.name}" changed on the server. Refresh and try again.`
+                : result.message ?? `Could not serve the next user in "${queue.name}". Try again.`,
+      );
+    } else {
+      // Reload the line for the new serving person/positions, and the queue list
+      // for the reduced length. The entries endpoint may still be missing, so a
+      // failed reload is left to its own error state instead of surfacing twice.
+      await loadEntries(queue.queueId);
+      await refreshQueues();
+    }
+
+    setServingQueueId(null);
   }
 
   return (
@@ -1226,6 +1271,8 @@ export default function Page() {
           editing={editingQueueId === selectedQueue.queueId}
           savingEdit={savingEdit}
           editError={editError}
+          serving={servingQueueId === selectedQueue.queueId}
+          serveError={serveError}
           editName={editName}
           editDescription={editDescription}
           editDuration={editDuration}

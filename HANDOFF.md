@@ -2,50 +2,49 @@
 
 ## Progress
 
-- Attempted the admin waiting-list item and marked it `- [-]`: it targets
-  `GET /api/queues/:queueId/entries`, which has no READ-ONLY route file yet
-  (`app/api/queues/[queueId]/entries/route.ts` does not exist).
-- Prepared the UI in `app/admin-dashboard/page.tsx`. Selecting a queue now
-  fetches its live line and keeps it in a per-queue state record instead of the
-  old local placeholder arrays.
-- The manage view shows the waiting list with server positions and the current
-  serving person separately, plus loading (`aria-busy`), genuine empty, and
-  error-with-retry states.
-- The parser accepts either `{ entries, serving }` or a flat entry array with
-  the SERVING row included, so the eventual backend can return either shape.
-- Joining still optimistically appends the signed-in account and then reloads
-  the line; remove updates the local list and renumbers positions immediately.
-- Added `admin-dashboard__line*` and `admin-dashboard__user-position` BEM
-  classes to the page CSS module using existing tokens.
+- Attempted the "Service Next User" item and marked it `- [-]`: it targets
+  `POST /api/queues/:queueId/serve-next`, which has no READ-ONLY route file yet.
+- Replaced the legacy `api/serveUser` call in
+  `app/admin-dashboard/page.tsx` with a session-backed
+  `POST /api/queues/:queueId/serve-next` request that sends no body.
+- The manage view now disables the button as "Serving..." during the request
+  and maps `400`, `403`, `404`/`405`, and `409` to specific messages in an alert
+  banner. The current line stays visible after a failure.
+- A successful serve reloads the live entries list (new serving person and
+  positions) and refreshes `/api/queues` so the length matches the server.
+- Added `serving`/`serveError` props to `ManageQueue`, reusing the existing
+  `admin-dashboard__status-error` styling. No new CSS was needed.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
 - `npx eslint app/admin-dashboard/page.tsx` passes.
-- `git diff` inspected; only `app/admin-dashboard/page.tsx` and
-  `app/ui/admin-dashboard/admin-dashboard.module.css` changed.
+- `git diff` inspected; only `app/admin-dashboard/page.tsx` changed.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
-- Because the endpoint handler is still missing, the manage view now shows
-  "The waiting list endpoint is not available yet." with a retry instead of an
-  empty list. Local join/remove rows stay visible behind that banner.
+- Because `app/api/queues/[queueId]/serve-next/route.ts` is missing, the button
+  currently receives `404` and shows "The serve-next endpoint is not available
+  yet." with the line still on screen.
 
 ## Blockers and READ-ONLY notes
 
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
-- `app/api/queues/[queueId]/entries/route.ts` needs a `GET` that calls
-  `requireQueueAdmin` and returns the waiting line with positions plus the
-  SERVING person (either shape the UI parser accepts); this is already listed
-  in section E's backend item.
-- The same missing route family blocks service-next and per-user removal.
-- Queue creation, toggle, deactivation, and editing remain blocked on the
-  missing `POST` / `PATCH` handlers (all `- [-]`).
+- `app/api/queues/[queueId]/serve-next/route.ts` needs a `POST` that calls
+  `requireQueueAdmin`, advances the line through the service layer, notifies
+  the serving and next users, and returns the served entry; this is already
+  listed in section E's backend item.
+- `GET /api/queues/:queueId/entries` is also still missing, so the automatic
+  refresh after a successful serve will surface the waiting-list error until
+  both handlers exist.
+- Queue creation, toggle, deactivation, editing, and the waiting-list load
+  remain blocked on the missing `POST` / `PATCH` / entries handlers (all
+  `- [-]`).
 - `/api/auth/me` still only returns the account role, so owned orgs and
   per-queue admin ids remain unavailable.
 
 ## Exact next item
 
-- [ ] Wire "Service Next User" to `POST /api/queues/:queueId/serve-next` and
-  refresh the entries list. File: `app/admin-dashboard/page.tsx`
-  (`serviceNextUser`, which still calls legacy `api/serveUser`). The endpoint
-  is READ-ONLY and still missing, so prepare the UI and mark it `- [-]` if that
-  is unchanged.
+- [ ] Wire per-user "Remove" to `DELETE /api/queues/:queueId/entries/:entryId`
+  and refresh. File: `app/admin-dashboard/page.tsx` (`removeUser`, which still
+  only updates local state). The DELETE route is READ-ONLY and missing, so
+  prepare the UI with serving/error/rollback handling and mark it `- [-]` if
+  that is unchanged.
