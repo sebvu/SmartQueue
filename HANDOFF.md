@@ -2,24 +2,24 @@
 
 ## Progress
 
-- Closed the `SERVING`/completed transition item in section C.
-- `/queue-status` no longer drops a served user straight to "not in a queue". When an active entry disappears, `app/ui/useQueueState.ts` checks `/api/me/history` for that exact entry id; only an outcome of `served` produces the confirmation, so a manual leave or staff removal still lands on the normal empty state.
-- The confirmation names the queue and served time, links to Join Queue and History, and can be dismissed with "Done". It auto-hides 5 minutes after the visit ended.
-- A recent served visit (within the same 5-minute window) is restored from history after a page reload, so the confirmation survives a refresh without reviving old visits.
-- No READ-ONLY, backend, schema, or `agent.sh` changes. `QueueContext` stays untouched; the behavior is layered in the existing client hook.
+- Closed the `?service=<id>` item in section C.
+- `/join-queue` now reads the `service` query parameter with `useSearchParams`, preselects that service once `/api/queues` resolves, and shows a notice when the linked service no longer exists.
+- A closed service from the link is still preselected so its details render and the Join button stays disabled; manual selection is unaffected.
+- The page is split into a suspense-wrapped content component with a matching loading fallback, so the App Router static build can prerender the search-param consumer safely.
+- No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/ui/useQueueState.ts app/queue-status/page.tsx` passes.
-- Touched files: `app/ui/useQueueState.ts`, `app/queue-status/page.tsx`, `app/ui/queue-status/queue-status.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- `npx eslint app/join-queue/page.tsx` passes.
+- Touched files: `app/join-queue/page.tsx`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
 
 ## Blockers and READ-ONLY notes
 
-- `app/lib/QueueContext.tsx` and `app/lib/apiMappers.ts` remain READ-ONLY. The entry's `SERVING` status still maps to `almost_ready`, so the served confirmation relies on history rather than an explicit `served` entry status.
-- `/api/me/entries` still excludes `COMPLETED`; there is no "recently served" endpoint. History is the available source of truth.
+- `app/lib/**` (including `api.ts` and `apiMappers.ts`) and `app/api/**` remain READ-ONLY. This item stayed inside the client route.
+- `apiGet` still collapses non-OK responses into `null`; the page reports a generic load failure, which is tracked later under section G.
 - Per-queue owner/admin detection still depends on the pending READ-ONLY `/api/auth/me` change from section A.
 
 ## Exact next item
 
-- [ ] In `/join-queue`, honor the `?service=<id>` query parameter that the dashboard already generates.
+- [ ] Add an unauthenticated state to `/join-queue` and `/queue-status` (the guards should normally catch it, but direct API failures still need a message and retry).

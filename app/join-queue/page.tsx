@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQueueState } from "../ui/useQueueState";
 import { apiGet } from "../lib/api";
@@ -10,13 +10,52 @@ import type { Service } from "../lib/types";
 import styles from "../ui/join-queue/join-queue.module.css";
 
 export default function JoinQueuePage() {
+  return (
+    <Suspense fallback={<JoinQueueFallback />}>
+      <JoinQueueContent />
+    </Suspense>
+  );
+}
+
+function JoinQueueFallback() {
+  return (
+    <main className={`page ${styles["join-queue"]}`}>
+      <header className="page__header">
+        <h1
+          className={`page__title ${styles["join-queue__title"]} ${styles["join-queue__title--context-xl"]}`}
+        >
+          Join Queue
+        </h1>
+
+        <p
+          className={`page__subtitle ${styles["join-queue__subtitle"]} ${styles["join-queue__subtitle--context-sm"]}`}
+        >
+          Select a service to join.
+        </p>
+      </header>
+
+      <section className={`card ${styles["join-queue__card"]}`}>
+        <p
+          className={`${styles["join-queue__status"]} ${styles["join-queue__status--context-sm"]}`}
+        >
+          Loading available services...
+        </p>
+      </section>
+    </main>
+  );
+}
+
+function JoinQueueContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedServiceId = searchParams.get("service") ?? "";
 
   const [selectedServiceId, setSelectedServiceId] = useState("");
   const [services, setServices] = useState<Service[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
   const [joining, setJoining] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [requestedServiceMissing, setRequestedServiceMissing] = useState(false);
 
   const { state: queueState, error: queueError, joinQueue, leaveQueue } =
     useQueueState();
@@ -28,13 +67,24 @@ export default function JoinQueuePage() {
     async function loadServices() {
       setLoadingServices(true);
       setLoadError(null);
+      setRequestedServiceMissing(false);
 
       const data = await apiGet<ApiQueueListItem[]>("/api/queues");
 
       if (cancelled) return;
 
       if (data) {
-        setServices(data.map(toService));
+        const loadedServices = data.map(toService);
+        setServices(loadedServices);
+
+        if (requestedServiceId) {
+          if (loadedServices.some((service) => service.id === requestedServiceId)) {
+            setSelectedServiceId(requestedServiceId);
+          } else {
+            setSelectedServiceId("");
+            setRequestedServiceMissing(true);
+          }
+        }
       } else {
         setLoadError("Could not load available services. Please try again.");
       }
@@ -47,7 +97,7 @@ export default function JoinQueuePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [requestedServiceId]);
 
   const selectedService = services.find(
     (service) => service.id === selectedServiceId
@@ -105,6 +155,16 @@ export default function JoinQueuePage() {
 
             {!loadError && services.length === 0 && (
               <p className="empty-state">No services are currently available.</p>
+            )}
+
+            {!loadError && requestedServiceMissing && (
+              <p
+                className={`${styles["join-queue__status"]} ${styles["join-queue__status--context-sm"]}`}
+                role="status"
+              >
+                The service from your link is no longer available. Choose a
+                service below.
+              </p>
             )}
 
             {!loadError && services.length > 0 && (
