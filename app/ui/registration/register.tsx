@@ -116,7 +116,7 @@ export default function Register({ onToggleMode }: RegisterProps) {
       // Load the new identity before navigating so the session boundary can
       // remount the queue and notification stores for this account.
       await refresh();
-      router.push("/home");
+      router.push("/user-dashboard");
     } catch (err) {
       if (err instanceof AuthApiError) {
         const { fieldErrors, hasUnmapped } = mapFieldErrors(

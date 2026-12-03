@@ -2,24 +2,22 @@
 
 ## Progress
 
-- Turned the `/home` "Sign Up" `<button>` into a real `next/link` CTA.
-- The target is `/registration` for signed-out visitors and `/user-dashboard` for signed-in users, using `useSession().user`.
-- The label mirrors the destination ("Sign Up" / "Open dashboard"), and `home.module.css` adds `text-decoration: none` so the link keeps the button appearance.
+- Successful login (`app/ui/registration/login.tsx`) and registration (`app/ui/registration/register.tsx`) now navigate to `/user-dashboard` instead of the `/home` landing page.
+- Both handlers still `await refresh()` before navigating, so the session boundary remounts queue/notification stores for the new account.
+- `/home` remains the public landing route and the destination of the `/` redirect; only the post-auth redirect changed.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/home/page.tsx` passes.
-- Touched files: `app/home/page.tsx`, `app/ui/home/home.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- `npx eslint app/ui/registration/login.tsx app/ui/registration/register.tsx` passes.
+- Touched files: `app/ui/registration/login.tsx`, `app/ui/registration/register.tsx`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
 - No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Blockers and READ-ONLY notes
 
 - None for this item.
-- `AppShell` already inverse-guards signed-in users from `/home`, so the signed-in CTA is a fallback for the brief client render and direct navigation; the guard still wins.
-- Login and registration still `router.push("/home")`; pointing them at `/user-dashboard` directly is the next backlog item.
-- The account-level role from `/api/auth/me` is still the only admin signal; per-queue owner/admin visibility remains blocked on the READ-ONLY endpoint change tracked in section E/F.
+- The `/registration` inverse guard still redirects authenticated users to `/user-dashboard`, so the in-form push and the guard agree on the destination. The next item should make that guard visible to the user instead of racing it.
 
 ## Exact next item
 
-- [ ] Point successful login and registration at `/user-dashboard`, not the `/home` placeholder.
+- [ ] Show a "already signed in" shortcut on `/registration` rather than rendering the forms again.
