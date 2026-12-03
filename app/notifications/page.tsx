@@ -25,8 +25,6 @@ function TypeIcon({ type }: { type: AppNotification["type"] }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="20"
-      height="20"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -67,11 +65,18 @@ export default function NotificationsPage() {
     filter === "unread" ? sorted.filter((n) => !n.read) : sorted;
 
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
+    <main className={`page ${styles.notifications}`}>
+      <header className={`page__header ${styles["notifications__header"]}`}>
         <div>
-          <h1 className={styles.title}>Notifications</h1>
-          <p className={styles.summary} aria-live="polite">
+          <h1
+            className={`page__title ${styles["notifications__title"]} ${styles["notifications__title--context-xxl"]}`}
+          >
+            Notifications
+          </h1>
+          <p
+            className={`page__subtitle ${styles["notifications__summary"]} ${styles["notifications__summary--context-sm"]}`}
+            aria-live="polite"
+          >
             {unreadCount > 0
               ? `${unreadCount} unread`
               : "You're all caught up"}
@@ -79,7 +84,7 @@ export default function NotificationsPage() {
         </div>
         <button
           type="button"
-          className={styles.markAll}
+          className={`button button--secondary ${styles["notifications__mark-all"]}`}
           onClick={markAllAsRead}
           disabled={unreadCount === 0}
         >
@@ -87,65 +92,98 @@ export default function NotificationsPage() {
         </button>
       </header>
 
-      <div className={styles.filters} role="group" aria-label="Filter notifications">
+      <div
+        className={styles["notifications__filters"]}
+        role="group"
+        aria-label="Filter notifications"
+      >
         <button
           type="button"
-          className={styles.filter}
+          className={`${styles["notifications__filter"]} ${styles["notifications__filter--context-sm"]}`}
           aria-pressed={filter === "all"}
           onClick={() => setFilter("all")}
         >
           All
-          <span className={styles.count}>{notifications.length}</span>
+          <span
+            className={`${styles["notifications__count"]} ${styles["notifications__count--context-xxs"]}`}
+          >
+            {notifications.length}
+          </span>
         </button>
         <button
           type="button"
-          className={styles.filter}
+          className={`${styles["notifications__filter"]} ${styles["notifications__filter--context-sm"]}`}
           aria-pressed={filter === "unread"}
           onClick={() => setFilter("unread")}
         >
           Unread
-          <span className={styles.count}>{unreadCount}</span>
+          <span
+            className={`${styles["notifications__count"]} ${styles["notifications__count--context-xxs"]}`}
+          >
+            {unreadCount}
+          </span>
         </button>
       </div>
 
       {visible.length === 0 ? (
-        <section className={styles.empty}>
-          <h2 className={styles.emptyTitle}>
+        <section className={`empty-state ${styles["notifications__empty"]}`}>
+          <h2
+            className={`${styles["notifications__empty-title"]} ${styles["notifications__empty-title--context-md"]}`}
+          >
             {filter === "unread" ? "Nothing unread" : "No notifications yet"}
           </h2>
-          <p className={styles.emptyText}>
+          <p
+            className={`${styles["notifications__empty-text"]} ${styles["notifications__empty-text--context-sm"]}`}
+          >
             {filter === "unread"
               ? "Every update has been read. Switch to All to see past updates."
               : "Join a queue and updates about your place in line will show up here."}
           </p>
         </section>
       ) : (
-        <ul className={styles.list}>
+        <ul className={`card ${styles["notifications__list"]}`}>
           {visible.map((n) => (
             <li
               key={n.id}
-              className={`${styles.item} ${n.read ? styles.read : styles.unread}`}
+              className={`${styles["notifications__item"]} ${
+                n.read
+                  ? styles["notifications__item--read"]
+                  : styles["notifications__item--unread"]
+              }`}
             >
-              <span className={styles.icon}>
+              <span className={styles["notifications__icon"]}>
                 <TypeIcon type={n.type} />
               </span>
-              <div className={styles.body}>
-                <p className={styles.message}>
-                  {!n.read && <span className={styles.srOnly}>Unread: </span>}
+              <div className={styles["notifications__body"]}>
+                <p
+                  className={`${styles["notifications__message"]} ${styles["notifications__message--context-sm"]}`}
+                >
+                  {!n.read && (
+                    <span className={styles["notifications__sr-only"]}>
+                      Unread:{" "}
+                    </span>
+                  )}
                   {n.message}
                 </p>
-                <p className={styles.meta}>
+                <p
+                  className={`${styles["notifications__meta"]} ${styles["notifications__meta--context-xs"]}`}
+                >
                   {TYPE_LABELS[n.type]}
-                  <span className={styles.sep} aria-hidden="true">
+                  <span
+                    className={styles["notifications__sep"]}
+                    aria-hidden="true"
+                  >
                     /
                   </span>
-                  <time dateTime={n.timestamp}>{formatTime(n.timestamp)}</time>
+                  <time dateTime={n.timestamp}>
+                    {formatTime(n.timestamp)}
+                  </time>
                 </p>
               </div>
               {!n.read && (
                 <button
                   type="button"
-                  className={styles.markOne}
+                  className={`button button--secondary ${styles["notifications__mark-one"]} ${styles["notifications__mark-one--context-xs"]}`}
                   onClick={() => markAsRead(n.id)}
                 >
                   Mark as read
