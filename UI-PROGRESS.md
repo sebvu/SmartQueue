@@ -125,7 +125,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: populated, empty, error, unread/read, 768px, 200% zoom.
   - Commit: `style: compact history and notification lists`
 
-- [ ] **T10 — Compact profile and settings**
+- [x] **T10 — Compact profile and settings**
   - Files: `app/ui/profile/profile.module.css`, `app/ui/settings/settings.module.css`
   - Change: Reduce card, row, org, action, and textarea spacing; keep read-only and
     account-access grouping clear.
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T09 are complete; T10–T16 remain.
+**Total tasks: 16.** T01–T10 are complete; T11–T16 remain.

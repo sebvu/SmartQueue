@@ -15,6 +15,7 @@
 }
 
 .settings__card {
+  gap: var(--space-xs);
   max-width: 40rem;
 }
 
@@ -29,7 +30,7 @@
 .settings__row {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: var(--space-md);
+  gap: var(--space-sm);
   align-items: center;
   justify-content: space-between;
 }

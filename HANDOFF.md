@@ -10,20 +10,19 @@
 - T07 — condensed user dashboard (`app/ui/user-dashboard/user-dashboard.module.css`): page gap `lg → xs`, error-banner padding `sm/md → xs/sm`, skeleton gap/padding `sm/xs → xs/xxs` (line sizing kept), status-card and status-top gaps `sm → xs`, stats gap `xl → sm` (mobile `lg → sm`), columns gap `lg → sm`, panel gap `sm → xxs`, panel-header gap `sm → xs`, service-row gap/padding `sm → xs/xxs`, notification-row padding `sm → xxs`, empty-inline gap `xs → xxxs`. Status-card border and skeleton line heights unchanged.
 - T08 — condensed queue action pages (`app/ui/join-queue/join-queue.module.css`, `app/ui/queue-status/queue-status.module.css`): join card gap `md → sm`, detail gap `sm → xs` + padding `md → sm`, action gap `sm → xs` + margin `xs → xxs`, notice gap/padding `xs/sm → xxs/xs`; status stats gap `sm → xs`, stat padding `sm → xs` + `min-width: 0`, status-row and action gaps `sm → xs`, served-card gap `sm → xs`. Served left border and primary-action emphasis kept.
 - T09 — compact history and notification lists (`app/ui/history/history.module.css`, `app/ui/notifications/notifications.module.css`): page gaps `lg → md`; both headers `sm/xs → xs/xxs`; error banners `sm/md → xs/sm` padding with `sm → xs` gaps; skeletons `sm/lg → xs/md`; history table header/cells `sm/md → xs/sm` (`xs` inline at ≤34rem); notification rows `md → xs/sm`, filter and mark-one buttons `xxs/sm → xxxs/xs`, actions gap `xs → xxs`; empty states `xl/lg → lg/md`. Table overflow scrolling and unread tint/icon/bold emphasis kept.
+- T10 — compact profile and settings (`app/ui/profile/profile.module.css`, `app/ui/settings/settings.module.css`): profile page gap `lg → sm`; unused `profile__card` gap `md → xs`; detail list gap `sm → xs`; detail row padding `sm → xs`; read-only badge gap `xs → xxs`; org-list gap `md → sm`; org gap `xs → xxs` and padding `sm/md → xs/sm`; queue-list gap `xs → xxs`; admin/error banners gap `sm → xs` and padding `sm/md → xs/sm`; form gap `md → sm`; action gap `sm → xs`; skeleton gap `sm → xs`; textarea min-height `7rem → 6rem`; empty-state padding `xl/lg → lg/md`; settings card gap added at `xs`; row gap `md → sm`. Read-only badge/grid row separators, org borders, and error banner emphasis kept.
 
 ## Verification
 
 - `npx tsc --noEmit` passes.
-- `npm run lint` was last run on TSX changes at T05; T06–T08 touched CSS only.
-- Token-only spacing; no new hex, radii, durations, or font sizes. Logo sizing uses `1em`.
-- Headless Firefox (Marionette) screenshots verified `/home` and the authenticated `/user-dashboard` header in light and dark at 1440px, in light/dark at 768px, and at 200% zoom. The logo sits centered beside both wordmarks without pushing the brand or title out of view; it keeps its 1:1 aspect ratio. CSS-generated content keeps the accessible names unchanged.
-- T07 dashboard states verified via headless Firefox (Marionette) at 1440px and 768px in light; in-queue also dark at 1440px. Loading was captured with the two API handlers delayed, and error with them returning 404 (both restored afterwards). Measured document height at 1440px: in-queue 1405 → 1240px and not-in-queue 1275 → 1125px. The first screen keeps the title, full queue state, and the start of Open services; line-height stays readable, and the status-card border/skeleton line sizing are untouched.
-- T08 states verified via headless Firefox (Marionette) at 1440px and 768px: join-queue open/closed/already-in-queue/error and queue-status waiting/almost-ready/served/error. Stat labels clear their values with no overlap, action groups stay separated from details, and the served left border plus primary actions remain prominent. Error states were forced by temporarily removing the API route files, then restored.
-- T09 states verified via headless Firefox (Marionette) at 1440px, 768px, and 720px (200% zoom equivalent): history populated/error and notifications populated/unread/empty/read/error. Date and outcome cells stay on one line, long injected notification copy wraps, a long injected service name wraps inside the table, and document width stays equal to the viewport at 720px. Error states were forced by temporarily moving the two API route files, then restoring them. `npx tsc --noEmit` passes; `npm run lint` reports only the two baseline findings.
+- `npm run lint` reports only the two baseline findings (`QueueContext.tsx:73`, `getQueues/route.ts:4`).
+- Token-only spacing; no new hex, radii, durations, or font sizes. Textarea min-height uses the existing `rem` sizing.
+- Headless Firefox (Marionette) verified `/profile` details, edit, saved, loading, error, admin org grouping, and `/settings`, at 1440px and 768px. Document width equals the viewport in each capture; row labels stay aligned, org borders/backgrounds preserve account-access grouping, and the textarea stays at its `rows` height with vertical resize.
+- Error state was forced by temporarily moving `app/api/me/profile/route.ts`; loading by temporarily delaying its `GET` handler. Both were restored before commit.
 
 ## Next
 
-- T10 — Compact profile and settings (`app/ui/profile/profile.module.css`, `app/ui/settings/settings.module.css`).
+- T11 — Tighten the public home layout (`app/ui/home/home.module.css`).
 
 ## Pending visual checks
 
