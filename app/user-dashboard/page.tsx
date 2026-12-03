@@ -401,52 +401,69 @@ export default function UserDashboardPage() {
                 No services are open right now. Check back soon.
               </p>
             ) : (
-              <ul className={styles["user-dashboard__list"]}>
-                {openServices.map((service) => {
-                  const isCurrent = entry?.serviceId === service.id;
-                  return (
-                    <li
-                      key={service.id}
-                      className={styles["user-dashboard__service-row"]}
+              <>
+                {entry && (
+                  <p
+                    className={`${styles["user-dashboard__note"]} ${styles["user-dashboard__note--context-xs"]}`}
+                  >
+                    You&apos;re already in a queue. Leave it from your{" "}
+                    <Link
+                      href={QUEUE_STATUS_PATH}
+                      className={styles["user-dashboard__note-link"]}
                     >
-                      <div className={styles["user-dashboard__service-info"]}>
-                        <p
-                          className={`${styles["user-dashboard__service-title"]} ${styles["user-dashboard__service-title--context-sm"]}`}
-                        >
-                          {service.name}
-                        </p>
-                        <p
-                          className={`${styles["user-dashboard__meta"]} ${styles["user-dashboard__meta--context-xs"]}`}
-                        >
-                          About {formatWait(service.estimatedWaitMinutes)} wait
-                          <span
-                            className={styles["user-dashboard__sep"]}
-                            aria-hidden="true"
+                      queue status page
+                    </Link>{" "}
+                    before joining another.
+                  </p>
+                )}
+
+                <ul className={styles["user-dashboard__list"]}>
+                  {openServices.map((service) => {
+                    const isCurrent = entry?.serviceId === service.id;
+                    return (
+                      <li
+                        key={service.id}
+                        className={styles["user-dashboard__service-row"]}
+                      >
+                        <div className={styles["user-dashboard__service-info"]}>
+                          <p
+                            className={`${styles["user-dashboard__service-title"]} ${styles["user-dashboard__service-title--context-sm"]}`}
                           >
-                            /
+                            {service.name}
+                          </p>
+                          <p
+                            className={`${styles["user-dashboard__meta"]} ${styles["user-dashboard__meta--context-xs"]}`}
+                          >
+                            About {formatWait(service.estimatedWaitMinutes)} wait
+                            <span
+                              className={styles["user-dashboard__sep"]}
+                              aria-hidden="true"
+                            >
+                              /
+                            </span>
+                            {service.queueLength} in line
+                          </p>
+                        </div>
+                        {isCurrent ? (
+                          <span
+                            className={`${styles["user-dashboard__joined"]} ${styles["user-dashboard__joined--context-xs"]}`}
+                          >
+                            You&apos;re in this queue
                           </span>
-                          {service.queueLength} in line
-                        </p>
-                      </div>
-                      {isCurrent ? (
-                        <span
-                          className={`${styles["user-dashboard__joined"]} ${styles["user-dashboard__joined--context-xs"]}`}
-                        >
-                          You&apos;re in this queue
-                        </span>
-                      ) : (
-                        <Link
-                          href={`${JOIN_QUEUE_PATH}?service=${service.id}`}
-                          className={`button button--secondary ${styles["user-dashboard__join-link"]} ${styles["user-dashboard__join-link--context-sm"]}`}
-                          aria-label={`Join ${service.name}`}
-                        >
-                          Join
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                        ) : (
+                          <Link
+                            href={`${JOIN_QUEUE_PATH}?service=${service.id}`}
+                            className={`button button--secondary ${styles["user-dashboard__join-link"]} ${styles["user-dashboard__join-link--context-sm"]}`}
+                            aria-label={`Join ${service.name}`}
+                          >
+                            Join
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
             )}
 
             {!loading && closedCount > 0 && (

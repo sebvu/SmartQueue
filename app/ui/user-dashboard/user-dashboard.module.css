@@ -294,6 +294,12 @@
   line-height: 1.4;
 }
 
+.user-dashboard__note-link {
+  color: var(--link-tags-pills-color);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 /* ---- Notifications summary ---- */
 
 .user-dashboard__note-row {

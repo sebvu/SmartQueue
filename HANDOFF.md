@@ -2,25 +2,40 @@
 
 ## Progress
 
-- Closed the unauthenticated-state item in section C.
-- `/join-queue` and `/queue-status` keep their signed-out cards but now explain the state and offer a "Try again" action that re-checks the session and reloads the relevant data.
-- `/join-queue` disables Join while signed out and now offers a retry when the service list fails to load, so a direct API failure no longer leaves a dead end.
-- `/queue-status` surfaces the raw queue error in the signed-out card and shows a "Checking..." state while retrying.
+- Closed the "already in a queue" join guard item in section C.
+- `/join-queue` now blocks joining both while an entry exists and while the
+  entry is still being fetched, so the first render cannot race a server `409`.
+- The Join button states why it is blocked ("Already in a queue" or "Checking
+  your queue...") and the in-queue notice names the queue, offers an inline
+  Leave Queue action, and links to `/queue-status` as the place to leave.
+- The dashboard's open-services panel now says the current queue must be left
+  first and links to the queue status page.
 - No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/join-queue/page.tsx app/queue-status/page.tsx` passes.
-- Touched files: `app/join-queue/page.tsx`, `app/queue-status/page.tsx`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- `npx eslint app/join-queue/page.tsx app/user-dashboard/page.tsx` passes.
+- Touched files: `app/join-queue/page.tsx`,
+  `app/ui/join-queue/join-queue.module.css`, `app/user-dashboard/page.tsx`,
+  `app/ui/user-dashboard/user-dashboard.module.css`, `PROGRESS-LOGIC.md`,
+  `HANDOFF.md`.
 
 ## Blockers and READ-ONLY notes
 
-- `app/lib/**` (including `api.ts` and `QueueContext.tsx`) and `app/api/**` remain READ-ONLY. The work stayed inside the two client routes and reused the existing `useQueueState` / `useSession` wrappers.
-- The retry buttons are defensive: `AppShell` normally redirects signed-out visitors before these pages render, so this only helps when a direct request fails while the page is already mounted.
-- `apiGet` still collapses non-OK responses into `null`; the services failure is reported generically, which stays tracked under section G.
-- Per-queue owner/admin detection still depends on the pending READ-ONLY `/api/auth/me` change from section A.
+- `app/lib/**` (including `QueueContext.tsx` and `api.ts`) and `app/api/**`
+  remain READ-ONLY. The work stayed in client routes and reused
+  `useQueueState`.
+- `useQueueState` still derives `error` without exposing a structured `409`;
+  if the server rejects a join for another reason the raw message falls through
+  to the existing alert. Surfacing `403`/`409` verbatim stays tracked in
+  section F.
+- `apiGet` still collapses failed service-list responses to `null`; that stays
+  tracked under section G.
+- Per-queue owner/admin detection still depends on the pending READ-ONLY
+  `/api/auth/me` change from section A.
 
 ## Exact next item
 
-- [ ] Disable joining when a user is already in any queue and explain where to leave it; today this is enforced mostly by server `409`s.
+- [ ] Audit the legacy `/api/userQueue`, `/api/serveUser`, and `/api/editQueue`
+  callers and migrate remaining screens to `/api/queues/*`.

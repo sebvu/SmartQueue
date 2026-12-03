@@ -88,3 +88,9 @@
   border: 1px solid var(--warning-color);
   border-radius: var(--radius-md);
 }
+
+.join-queue__notice-link {
+  color: var(--link-tags-pills-color);
+  font-weight: 600;
+  text-decoration: underline;
+}

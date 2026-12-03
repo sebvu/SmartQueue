@@ -64,6 +64,9 @@ function JoinQueueContent() {
   const { refresh: refreshSession } = useSession();
   const inQueue = queueState.status === "in-queue";
   const signedOut = queueState.status === "signed-out";
+  // The entry is not known yet on first load, so joining then could race the
+  // initial fetch and hit a server 409. Treat it as blocked until it settles.
+  const checkingQueue = queueState.status === "loading";
 
   async function retry() {
     // Re-check the session first: a direct API failure can leave the page
@@ -114,8 +117,32 @@ function JoinQueueContent() {
     (service) => service.id === selectedServiceId
   );
 
+  const joinDisabled =
+    !selectedService?.isOpen ||
+    inQueue ||
+    signedOut ||
+    joining ||
+    loadingServices ||
+    checkingQueue;
+
+  const joinLabel = joining
+    ? "Joining..."
+    : inQueue
+      ? "Already in a queue"
+      : signedOut
+        ? "Sign in to join"
+        : checkingQueue
+          ? "Checking your queue..."
+          : "Join Queue";
+
   async function handleJoin() {
-    if (!selectedService || !selectedService.isOpen || inQueue || joining) {
+    if (
+      !selectedService ||
+      !selectedService.isOpen ||
+      inQueue ||
+      joining ||
+      checkingQueue
+    ) {
       return;
     }
 
@@ -248,15 +275,9 @@ function JoinQueueContent() {
               <button
                 className="button button--primary"
                 onClick={handleJoin}
-                disabled={
-                  !selectedService.isOpen ||
-                  inQueue ||
-                  signedOut ||
-                  joining ||
-                  loadingServices
-                }
+                disabled={joinDisabled}
               >
-                {joining ? "Joining..." : "Join Queue"}
+                {joinLabel}
               </button>
             </div>
           </div>
@@ -299,19 +320,30 @@ function JoinQueueContent() {
         )}
 
         {queueState.status === "in-queue" && (
-          <div className={styles["join-queue__notice"]}>
+          <div className={styles["join-queue__notice"]} role="status">
             <p className={styles["join-queue__detail-text"]}>
               You are currently in the{" "}
-              {queueState.serviceName ?? "selected"} queue.
+              {queueState.serviceName ?? "selected"} queue, so joining another
+              queue is unavailable.
             </p>
             <p className={styles["join-queue__detail-text"]}>
-              Please leave your current queue before joining another.
+              Leave it here or from your{" "}
+              <Link
+                className={styles["join-queue__notice-link"]}
+                href="/queue-status"
+              >
+                queue status page
+              </Link>{" "}
+              before joining another queue.
             </p>
 
             <div className={styles["join-queue__actions"]}>
               <button className="button button--secondary" onClick={leaveQueue}>
                 Leave Queue
               </button>
+              <Link className="button button--secondary" href="/queue-status">
+                View queue status
+              </Link>
             </div>
           </div>
         )}
