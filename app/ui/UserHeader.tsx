@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import NotificationBell from "@/app/ui/NotificationBell";
+import { useSession } from "@/app/ui/SessionProvider";
 import styles from "@/app/ui/user-header/user-header.module.css";
 
 const LINKS = [
@@ -12,6 +14,17 @@ const LINKS = [
 
 export default function UserHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { logout } = useSession();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    // The session store clears the user, which remounts the queue and
+    // notification providers through SessionBoundary.
+    await logout();
+    router.replace("/registration");
+  }
 
   return (
     <header className={styles["user-header"]}>
@@ -37,6 +50,14 @@ export default function UserHeader() {
         <div className={styles["user-header__bell"]}>
           <NotificationBell />
         </div>
+        <button
+          type="button"
+          className={`${styles["user-header__logout"]} ${styles["user-header__logout--context-sm"]}`}
+          onClick={handleLogout}
+          disabled={loggingOut}
+        >
+          {loggingOut ? "Logging out…" : "Log out"}
+        </button>
       </div>
     </header>
   );

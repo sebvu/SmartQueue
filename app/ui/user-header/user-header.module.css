@@ -59,8 +59,39 @@
   color: var(--text-color);
 }
 
+.user-header__logout {
+  padding: var(--space-xxs) var(--space-sm);
+  color: var(--text-color);
+  font: inherit;
+  font-weight: 600;
+  background-color: var(--surface0-color);
+  border: 1px solid var(--overlay0-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.user-header__logout--context-sm {
+  line-height: 1.4;
+}
+
+.user-header__logout:hover {
+  background-color: var(--surface1-color);
+  border-color: var(--overlay1-color);
+}
+
+.user-header__logout:disabled {
+  color: var(--subtext0-color);
+  background-color: var(--surface0-color);
+  border-color: var(--overlay0-color);
+  cursor: wait;
+}
+
 .user-header__brand:focus-visible,
-.user-header__link:focus-visible {
+.user-header__link:focus-visible,
+.user-header__logout:focus-visible {
   outline: 2px solid var(--mauve-color);
   outline-offset: 2px;
 }

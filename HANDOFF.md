@@ -2,26 +2,24 @@
 
 ## Progress
 
-- Added `app/ui/SessionProvider.tsx`, a client session store backed by `GET /api/auth/me`. It exposes `{ user, role, loading, refresh, logout }`; tokens stay in the HttpOnly session cookie and are never stored in JS.
-- Wrapped the existing providers in `app/layout.tsx` with `SessionProvider` while preserving the old `NotificationProvider` -> `QueueProvider` -> `AppShell` / `Toast` order and placement.
-- Updated `app/ui/Sidebar.tsx` so the Account group hides when signed out and the Admin group only shows for `role === "ADMIN"`.
-- Added an auth guard in `app/ui/AppShell.tsx`: `/` and `/registration` stay public, every other route renders a session skeleton until `GET /api/auth/me` resolves, and unauthenticated visitors are `router.replace`d to `/registration`. The guard keeps the skeleton up during the redirect so protected content never flashes.
-- Added the inverse guard: an authenticated visitor on `/` or `/registration` is `router.replace`d to `/user-dashboard`, with the same skeleton held in place during the redirect so the public/login content never flashes. The shared skeleton markup now lives in a local `SessionGuard` component.
-- Added matching guard/skeleton styles (token-based spinner, pulsing bars, `prefers-reduced-motion` fallback) in `app/ui/app-shell/app-shell.module.css`.
+- Added a `Log out` button to the authenticated `UserHeader`. It calls the session store's `POST /api/auth/logout`, disables itself and shows a busy label while the request runs, then `router.replace`s to `/registration`.
+- Added `app/ui/SessionBoundary.tsx`, a client wrapper that keys `NotificationProvider` and `QueueProvider` by the active account id. A login, logout, or account switch remounts both providers, so queue entries, notifications, and toasts cannot carry over between accounts. `Toast` stays inside `NotificationProvider`.
+- Updated `app/layout.tsx` to use `SessionBoundary` in place of the direct provider nesting. The provider order (`SessionProvider` -> notification -> queue -> `AppShell`/`Toast`) is unchanged.
+- Added token-based styles for the header logout button, including hover, disabled, and `:focus-visible` states.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/ui/AppShell.tsx` passes.
-- Public routes now wait for the session before rendering. Signed-out visitors get the public page; signed-in visitors are sent to `/user-dashboard`.
-- `login.tsx` and `register.tsx` still `router.push("/home")`. Because `SessionProvider` does not refresh after the auth call, the in-memory `user` can still be `null` on the destination: the new guard then bounces the freshly signed-in visitor back to `/registration`. The explicit session refresh after login/register/logout is the next-but-one item and will resolve this.
+- `npx eslint app/ui/UserHeader.tsx app/ui/SessionBoundary.tsx app/layout.tsx app/ui/SessionProvider.tsx` passes with no warnings.
+- Signed-in users can log out from any protected page in one click; the cookie is cleared server-side, local session state is nulled, queue/notification state is remounted empty, and the user lands on `/registration`.
+- The restyle tokens and the existing `page` / `card` / `button` / `form-field` / `badge` / `empty-state` patterns were reused.
 
 ## Blockers and READ-ONLY notes
 
-- `/api/auth/me` returns only the account-level `role`. Users who own or administer a specific queue but have `role === "USER"` cannot be recognized in the Sidebar yet. Fixing this needs the READ-ONLY backend change tracked in section A ("Expose the caller's owned org ids and admin queue ids...").
-- `app/lib/NotificationContext.tsx` and `app/lib/QueueContext.tsx` are READ-ONLY and still fetch/seed independently of session state; clearing them on logout is scheduled in a later item.
-- Auth forms and the session store are outside the allowed edit scope for the post-login refresh (`login.tsx` / `register.tsx` are editable UI, `SessionProvider.tsx` is ours), so item A's refresh work is not blocked.
+- `app/lib/NotificationContext.tsx` and `app/lib/QueueContext.tsx` are READ-ONLY and expose no `clear`/`reset` action. The new `SessionBoundary` works around that boundary by remounting them on identity changes rather than adding reset methods. They still fire their initial fetches while signed out; the route guard hides that behind the session skeleton.
+- `/api/auth/me` still returns only the account-level `role`, so per-queue owners/admins with `role === "USER"` remain invisible to the Sidebar. This needs the backend item already tracked in section A.
+- Login and registration still `router.push("/home")` and do not refresh the session. The next item covers the shared refresh after login/register/logout; logout already refreshes by clearing state and redirecting.
 
 ## Exact next item
 
-- [ ] Add logout UI (header account menu or Profile) that calls `POST /api/auth/logout`, clears session/queue/notification state, and redirects to `/registration`.
+- [ ] Treat any `401` during normal fetches as an expired session: clear client state and redirect once, instead of leaving stale "not in a queue" screens.

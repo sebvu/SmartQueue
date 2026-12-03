@@ -18,7 +18,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 - [x] Wrap the providers in `layout.tsx` with the session provider, preserving the current provider order and the `AppShell`/`Toast` placement.
 - [x] Add a route guard in `AppShell`: public routes stay `/` and `/registration`; every other route redirects unauthenticated users to `/registration` and waits (skeleton/loading) instead of flashing content.
 - [x] Add the inverse guard on `/registration` and the public landing: authenticated users go to `/user-dashboard` (or the decided landing target).
-- [ ] Add logout UI (header account menu or Profile) that calls `POST /api/auth/logout`, clears session/queue/notification state, and redirects to `/registration`.
+- [x] Add logout UI (header account menu or Profile) that calls `POST /api/auth/logout`, clears session/queue/notification state, and redirects to `/registration`.
 - [ ] Treat any `401` during normal fetches as an expired session: clear client state and redirect once, instead of leaving stale "not in a queue" screens.
 - [ ] Refresh session, queue, and notification state after login/register/logout so data never carries over between accounts.
 - [ ] Show the signed-in name and role in `UserHeader`; add an account menu with Profile, Settings, and Log out.
