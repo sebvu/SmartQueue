@@ -163,6 +163,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setPendingMutation(mutation);
     setMutationError(null);
 
+    // Snapshot the read flags before the optimistic update so a failed request
+    // can put the exact previous state back instead of leaving unread items
+    // looking read.
+    const previousRead = new Map(
+      notifications.map((n) => [n.id, n.read] as const)
+    );
+
     // Keep the badge responsive, then reconcile from the response. The banner
     // offers a retry, and a later successful refresh clears any stale state.
     setNotifications((prev) =>
@@ -181,13 +188,23 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         : await apiRequest("/api/me/notifications/read-all", "POST");
 
     if (!result.ok) {
+      // Roll back only the flags this mutation changed. Notifications that
+      // arrived while the request was in flight are left untouched.
+      setNotifications((prev) =>
+        prev.map((n) => {
+          const wasRead = previousRead.get(n.id);
+          return wasRead === undefined || wasRead === n.read
+            ? n
+            : { ...n, read: wasRead };
+        })
+      );
       lastFailedMutationRef.current = mutation;
       setMutationError(
         apiErrorMessage(
           result,
           mutation.kind === "one"
-            ? "Could not mark the notification as read."
-            : "Could not mark all notifications as read.",
+            ? "Could not mark the notification as read. Your list was restored."
+            : "Could not mark all notifications as read. Your list was restored.",
           {
             404: "That notification no longer exists.",
             409: "The notification changed. Refresh and try again.",
@@ -200,7 +217,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     pendingMutationRef.current = null;
     setPendingMutation(null);
-  }, []);
+  }, [notifications]);
 
   const markAsRead = useCallback(
     (id: string) => {
