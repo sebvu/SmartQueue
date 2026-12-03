@@ -143,7 +143,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: signed-in/out CTA, light/dark, 1440px, 768px, 200% zoom.
   - Commit: `style: tighten public home spacing`
 
-- [ ] **T12 — Condense the admin dashboard**
+- [x] **T12 — Condense the admin dashboard**
   - Files: `app/ui/admin-dashboard/admin-dashboard.module.css`
   - Change: Reduce list, panel, form, action, and content padding/gaps while
     preserving the fixed queue rail on desktop and the column stack below 48rem.
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T11 are complete; T12–T16 remain.
+**Total tasks: 16.** T01–T12 are complete; T13–T16 remain.

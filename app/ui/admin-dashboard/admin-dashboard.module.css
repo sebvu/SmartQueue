@@ -8,9 +8,9 @@
 .admin-dashboard--denied {
   align-items: center;
   justify-content: center;
-  gap: var(--space-lg);
+  gap: var(--space-md);
   max-width: var(--content-max-width);
-  padding: var(--space-lg);
+  padding: var(--space-md);
 }
 
 .admin-dashboard__denied {
@@ -49,8 +49,8 @@
 
 .admin-dashboard__queue-list-container {
   flex: 0 0 18rem;
-  gap: var(--space-md);
-  padding: var(--space-md);
+  gap: var(--space-sm);
+  padding: var(--space-sm);
   border-radius: 0;
   border-top: 0;
   border-bottom: 0;
@@ -72,14 +72,14 @@
 .admin-dashboard__form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
 .admin-dashboard__edit-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md);
+  gap: var(--space-xs);
+  padding: var(--space-sm);
   background-color: var(--secondary-pane2);
   border: 1px solid var(--overlay0-color);
   border-radius: var(--radius-md);
@@ -88,7 +88,7 @@
 .admin-dashboard__edit-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
 }
 
 .admin-dashboard__create {
@@ -102,7 +102,7 @@
 
 .admin-dashboard__form-hint {
   margin: 0;
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--space-xxs) var(--space-sm);
   color: var(--subtext1-color);
   background-color: var(--secondary-pane2);
   border: 1px solid var(--overlay0-color);
@@ -119,7 +119,7 @@
 
 .admin-dashboard__status-error {
   margin: 0;
-  padding: var(--space-sm);
+  padding: var(--space-xs);
   color: var(--error-color);
   background-color: var(--surface0-color);
   border: 1px solid var(--error-color);
@@ -134,7 +134,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -152,9 +152,9 @@
 .admin-dashboard__list-error {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
   align-items: flex-start;
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--space-xxs) var(--space-sm);
   background-color: var(--secondary-pane2);
   border: 1px solid var(--error-color);
   border-radius: var(--radius-md);
@@ -169,7 +169,7 @@
 }
 
 .admin-dashboard__queue-item {
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--space-xxs) var(--space-sm);
   color: var(--text-color);
   background-color: var(--surface1-color);
   border-radius: var(--radius-md);
@@ -189,15 +189,15 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
   min-width: 0;
-  padding: var(--space-lg);
+  padding: var(--space-md);
 }
 
 .admin-dashboard__queue-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -206,16 +206,18 @@
 .admin-dashboard__panel-item {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: var(--space-md);
+  gap: var(--space-sm);
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-md);
+  padding: var(--space-sm);
 }
 
 .admin-dashboard__panel-info {
   display: flex;
+  flex: 1 1 12rem;
   flex-direction: column;
   gap: var(--space-xxxs);
+  min-width: 0;
 }
 
 .admin-dashboard__panel-info p {
@@ -229,15 +231,16 @@
 .admin-dashboard__panel-buttons {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
 }
 
 .admin-dashboard__manage-title {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: baseline;
   justify-content: space-between;
+  min-width: 0;
   color: var(--text-color);
   font-weight: 700;
 }
@@ -264,7 +267,7 @@
 .admin-dashboard__status-info {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xl);
+  gap: var(--space-md);
   color: var(--subtext1-color);
 }
 
@@ -279,13 +282,14 @@
 .admin-dashboard__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
+  align-items: flex-start;
 }
 
 .admin-dashboard__users-list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -294,7 +298,7 @@
 .admin-dashboard__line {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
 }
 
 .admin-dashboard__line-message {
@@ -309,9 +313,9 @@
 .admin-dashboard__line-error {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
   align-items: center;
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--space-xxs) var(--space-sm);
   background-color: var(--secondary-pane2);
   border: 1px solid var(--error-color);
   border-radius: var(--radius-md);
@@ -328,9 +332,9 @@
 .admin-dashboard__line-forbidden {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
   align-items: center;
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--space-xxs) var(--space-sm);
   background-color: var(--secondary-pane2);
   border: 1px solid var(--overlay1-color);
   border-radius: var(--radius-md);
@@ -347,12 +351,18 @@
 
 .admin-dashboard__user {
   display: flex;
-  gap: var(--space-xs);
+  flex-wrap: wrap;
+  gap: var(--space-xxs);
   align-items: center;
-  padding: var(--space-xxs) var(--space-sm);
+  min-width: 0;
+  padding: var(--space-xxxs) var(--space-sm);
   background-color: var(--secondary-pane2);
   border: 1px solid var(--overlay0-color);
   border-radius: var(--radius-md);
+}
+
+.admin-dashboard__user > span {
+  min-width: 0;
 }
 
 .admin-dashboard__user--context-sm {
@@ -366,8 +376,8 @@
 .admin-dashboard__confirm {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
+  gap: var(--space-xxs);
+  padding: var(--space-xxs) var(--space-sm);
   background-color: var(--secondary-pane2);
   border: 1px solid var(--overlay1-color);
   border-radius: var(--radius-md);
@@ -385,7 +395,7 @@
 .admin-dashboard__confirm-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-xxs);
 }
 
 .admin-dashboard__empty {
@@ -415,7 +425,7 @@
 .admin-dashboard__empty-steps {
   max-width: 32rem;
   margin: 0;
-  padding-left: var(--space-md);
+  padding-left: var(--space-sm);
   color: var(--subtext0-color);
 }
 
@@ -434,6 +444,6 @@
   }
 
   .admin-dashboard__content {
-    padding: var(--space-md);
+    padding: var(--space-sm);
   }
 }
