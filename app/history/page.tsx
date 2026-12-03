@@ -6,7 +6,6 @@ import { mockHistory } from "@/app/lib/mockData";
 import { apiGet } from "@/app/lib/api";
 import { toHistoryItem, type ApiHistoryItem } from "@/app/lib/apiMappers";
 import type { HistoryItem } from "@/app/lib/types";
-import UserHeader from "@/app/ui/UserHeader";
 import styles from "@/app/ui/history/history.module.css";
 
 const OUTCOME_LABELS: Record<HistoryItem["outcome"], string> = {
@@ -51,7 +50,6 @@ export default function HistoryPage() {
 
   return (
     <>
-      <UserHeader />
       <main className={styles.page}>
         <header className={styles.header}>
           <h1 className={styles.title}>History</h1>

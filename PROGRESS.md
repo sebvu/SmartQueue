@@ -12,8 +12,8 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 ## Step 3: App shell, sidebar, and root layout
 
 - [x] `app/ui/Sidebar.tsx` and `app/ui/sidebar/sidebar.module.css` — new grouped nav (Main/Account/Admin) with inline SVG icons, active `aria-current="page"`, and a CSS-only icon row below 48rem. Note: admin link shown to all; role-based hiding needs a human decision.
-- [ ] `app/ui/AppShell.tsx` and `app/ui/app-shell/app-shell.module.css` — new client shell (sidebar + header + main; shell-free centered layout on `/registration` and `/`).
-- [ ] `app/layout.tsx` — add allowed changes only: `blocks.css` import, `<AppShell>` around `{children}`, inline pre-paint theme `<script>`, and `suppressHydrationWarning` on `<html>`. Keep providers, `Toast`, metadata, and server-component shape untouched.
+- [x] `app/ui/AppShell.tsx` and `app/ui/app-shell/app-shell.module.css` — new client shell (sidebar/header/main grid, shell-free centered layout on `/registration` and `/`). `layout.tsx` did not render `UserHeader`, so the shell does; removed the now-duplicate page-level `<UserHeader />` from `user-dashboard` and `history`.
+- [x] `app/layout.tsx` — added only allowed changes: `blocks.css` import, `<AppShell>` around `{children}`, inline pre-paint theme script, `suppressHydrationWarning` on `<html>`. Providers, `Toast`, metadata and server-component shape untouched.
 
 ## Step 4: Theme toggle and Settings route
 
