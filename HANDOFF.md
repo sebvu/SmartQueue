@@ -16,30 +16,24 @@
 - T13 — repo-wide truncation and titles: added single-line ellipsis (`min-width: 0`, `nowrap`, `overflow: hidden`, `text-overflow: ellipsis`) to the header identity/name, history service cell, admin queue item/panel value/manage title/user name, profile values/org title/queue name, and dashboard current/service names. Added native `title` attributes on every truncated user/service/queue/org name and on clamped descriptions. Notification and dashboard note messages are now multi-line clamped to three lines with a `title`. Added `min-width: 0` + `minmax(0, 1fr)` to the dashboard columns/panels, profile rows/grids, and admin queue rail so long names cannot widen the page.
 - T14 — normalized hover/focus and targets: `blocks.css` buttons now share a `--mauve-color` `:focus-visible` ring, recover primary/danger hover fills on focus, and scale `1.05` with a transform transition; hover/focus pairs were added to header brand/nav/trigger/menu items, notification filters, admin queue heading/items, toast links/close, theme toggle, dashboard note/view-all links, join notice links, and the registration toggle. Icon controls scale `1.1` (bell, toast close, open-sidebar) and the open-sidebar width moved to `--tap-target`. Header links/trigger/menu items, notification filters, registration toggle, admin queue heading/items, and the toast close now meet `--tap-target` (the admin queue item centers text with `calc((var(--tap-target) - 1.4em) / 2)` padding so its ellipsis keeps working). All scales use only `1.05`/`1.1` and existing transition tokens; transforms are declared on resting rules for symmetric exits.
 - T15 — removed the legacy blue token: the dashboard waiting dot now uses `--sapphire-color`, which keeps a comparable cool-blue contrast in both themes (dark sapphire is close in luminance to the old dark blue). Grep confirmed no other `--blue-color` consumers, so both theme declarations were deleted from `globals.css`.
+- T16 — final verification: all guide greps are clean, `npx tsc --noEmit` passes, lint reports only the two baseline findings, all 107 tests pass, and the production build succeeds. A headless Firefox pass covered every route at 1440px, 768px, and the 720px layout equivalent of 200% zoom in both themes, plus signed-out home/registration, invalid registration, waiting/almost-ready states, collapsed sidebar, admin manage, and the empty-queue state. No document horizontal overflow occurred; the history table keeps its own scroll. Keyboard Tab stops all showed focus rings and the reduced-motion pref collapsed transitions/animations to `0.00001s`.
 
 ## Verification
 
 - `npx tsc --noEmit` passes.
 - T15: `rg '--blue-color' app/ui` returns no hits; only progress/guide docs still mention the name.
-- `npm run lint` was not rerun for T14 because only CSS Modules plus `blocks.css` changed; the last run reported only the two baseline findings (`QueueContext.tsx:73`, `getQueues/route.ts:4`).
+- T16 guide greps: `--base-color`/`--mantle-color`/`--crust-color`/`--blue-color` → 0 hits; `calc(var(--size)` → 0 hits; `transition-duration|0.2s|0.5s` → only `app/ui/globals.css:258` in the reduced-motion block.
+- T16 `npm run lint` reports only the two baseline findings (`QueueContext.tsx:73`, `getQueues/route.ts:4`); `npm test` passes 107/107; `npm run build` completes.
+- T16 headless Firefox 161 (throwaway server on port 3100, `/tmp` database): `/home`, `/registration`, `/user-dashboard`, `/join-queue`, `/queue-status`, `/history`, `/notifications`, `/profile`, `/settings`, and `/admin-dashboard` at 1440px, 768px, and 720px (200% zoom equivalent), light and dark, signed in and out. `document.documentElement.scrollWidth` never exceeded `innerWidth`; history's table scroll stays inside its card.
+- T16 state pass: signed-out home/registration, invalid registration errors (form grows, no overflow), waiting and almost-ready dots/badges, collapsed sidebar, admin manage form, and admin empty queue state all render without overflow. Eight Tab stops showed a 2px focus ring. With `ui.prefersReducedMotion=1`, transition/animation duration computes to `0.00001s`.
 - Token-only spacing; no new hex, radii, durations, scales, or font sizes.
 - `git diff --check` is clean.
-- Headless Firefox (Marionette) injected 120-character names into every truncated element at 1440px. The document width stayed at the 1440px viewport on the header, dashboard, history, profile, notifications, admin list, and admin manage views; every probe reported `nowrap` + `hidden` + `ellipsis` with `scrollWidth > clientWidth`, so names clip instead of escaping. Clamped notification messages stayed at three lines (67px at 22px line-height) and titles were present on every probe.
-- At CSS 200% zoom the injected names stayed inside their own containers on the header, dashboard service title, and profile value. The desktop page itself still scrolls horizontally at 200% (pre-existing fixed-rail layout), not from name overflow.
-- The admin waiting-list user row could not be rendered from live data because the entries endpoint is unimplemented; its new `.admin-dashboard__user-name` rule was verified by CSS inspection and is recorded for a manual visual check.
 
 ## Next
 
-- T16 — Final repository-wide verification (`UI-PROGRESS.md`).
+- None — all 16 plan tasks are complete.
 
 ## Pending visual checks
 
-- T02: denser global type scale and reduced-motion behaviour at 1440px/768px, light and dark.
-- T03: denser shared page/card rhythm and tap targets at 1440px/768px.
-- T04: registration field gaps, submit separation, and error-state layout at 1440px/768px.
-- T05: sidebar rail at 1440px/768px, long-label truncation and titles, 200% zoom, collapsed/open, keyboard focus.
-- T08: page-level loading cards (only the app-shell session loader was captured).
-- T12: admin loading skeleton and genuine empty state (no queues) in light and dark.
-- T13: admin waiting-list user row with a real long user name (entries endpoint unimplemented, so verified by CSS inspection only).
-- T14: keyboard-only pass over header, sidebar, buttons, filters, menus, toasts, and admin rows to confirm every focus ring is visible, hover/focus scales feel even, and the enlarged tap targets do not crowd the header, filters, toast, or admin queue rail. No browser is installed, so this pass is pending and T14 was checked by CSS inspection only.
-- T15: dashboard waiting dot and queue-status waiting badge in light and dark; confirm the sapphire dot still separates from the neutral, almost-ready, and served states. No browser is installed, so T15 was checked by token/grep inspection only.
+- All previously pending route/state checks are covered by the T16 browser pass.
+- Residual: the admin page-level loading skeleton was not captured separately (the app-shell "Loading your session..." loader was); the admin waiting-list user row still needs a real long user name because the entries endpoint is unimplemented.

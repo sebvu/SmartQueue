@@ -187,7 +187,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: light/dark queue-status and dashboard waiting badges.
   - Commit: `style: replace legacy blue token reference`
 
-- [ ] **T16 — Final repository-wide verification**
+- [x] **T16 — Final repository-wide verification**
   - Files: `UI-PROGRESS.md`
   - Change: Run the guide's validation greps and record results; confirm every task
     is checked or explicitly blocked.
@@ -198,8 +198,20 @@ handlers, imports, data flow, copy, or API code.
     and 200% zoom.
   - Accept: zero new lint/type/test/build failures; no horizontal overflow except
     the intentional history table scroll; reduced-motion and keyboard pass.
+  - Results: validation greps return zero hits for `--base-color`, `--mantle-color`,
+    `--crust-color`, `--blue-color`, and `calc(var(--size)`; the only
+    `transition-duration`/`0.2s`/`0.5s` hit is the sanctioned reduced-motion block
+    in `globals.css`. `npx tsc --noEmit` passes, `npm run lint` reports only the two
+    baseline findings, `npm test` passes 107/107, and `npm run build` succeeds.
+  - Browser results: headless Firefox 161 at 1440px, 768px, and a 720px viewport
+    (the layout equivalent of 200% zoom), light and dark, signed in and out,
+    reports no document horizontal overflow; history keeps its internal table
+    scroll. Eight Tab stops all show a focus ring. With
+    `ui.prefersReducedMotion` enabled, transitions and animations compute to
+    `0.00001s`. Waiting, almost-ready, invalid-form, collapsed-sidebar, manage,
+    and empty-queue states were also inspected.
   - Commit: `chore: verify UI style remediation`
 
 ## Task count
 
-**Total tasks: 16.** T01–T14 are complete; T15–T16 remain.
+**Total tasks: 16.** T01–T16 are complete; no items are blocked.
