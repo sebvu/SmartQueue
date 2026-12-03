@@ -2,24 +2,31 @@
 
 ## Progress
 
-- Completed section G: "Refresh the notification bell after mutations on the
-  Notifications page."
-- `NotificationProvider.runMutation` now calls `refresh()` after a successful
-  mark-one or mark-all mutation, so the shared unread count and the bell badge
-  reconcile with the server after the optimistic update.
-- The optimistic badge update and the existing rollback-on-failure behaviour are
-  unchanged; the background poll still pauses while a mutation is in flight.
+- Completed section G: "Verify all queue links use `queueId` consistently after
+  the admin/legacy route cleanup."
+- Verification found no inconsistency and needed no application changes:
+  - The only generated queue link is the dashboard's
+    `/join-queue?service=<id>`; `<id>` is `Service.id`, populated from
+    `ApiQueueListItem.queueId` by `toService`.
+  - `/join-queue` matches the `service` parameter against the same mapped id
+    and joins via `/api/queues/:queueId/join`.
+  - `QueueContext` leaves via the queue id carried in `QueueEntry.serviceId`,
+    which `toCurrentEntry` also maps from `queueId`.
+  - Sidebar and queue-status links are static routes, and every admin
+    selection/mutation keys on the server `queueId`.
+  - No `q67` ids or legacy-route links remain in `app/`.
+- Only the READ-ONLY demo fallback (`app/lib/mockData.ts`) still uses `s1`..`s5`
+  sample ids; those are isolated to the explicit offline sample and never mixed
+  with live data.
 
 ## Current state
 
 - `git status` was clean before the item.
 - `npx tsc --noEmit` passes.
-- `npx eslint app/ui/NotificationProvider.tsx` passes.
-- Changed: `app/ui/NotificationProvider.tsx`, `PROGRESS-LOGIC.md`, and this
-  handoff.
+- Changed: `PROGRESS-LOGIC.md` and this handoff only.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
-- No browser smoke test was run in this pass; the provider compiles, lints, and
-  was inspected by diff.
+- No browser smoke test was run in this pass; the link paths were traced
+  statically through the mappers, pages, queue context, and admin handlers.
 
 ## Blockers and READ-ONLY notes
 
@@ -30,5 +37,6 @@
 
 ## Exact next item
 
-- [ ] Verify all queue links use `queueId` consistently after the admin/legacy
-  route cleanup.
+- [ ] Add integration checks with the seeded demo accounts for: signed-out
+  redirect, login, join, almost-ready, serve, history, notification read,
+  logout, admin create/edit/serve/remove.
