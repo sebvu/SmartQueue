@@ -2,28 +2,24 @@
 
 ## Progress
 
-- Completed section G: "Add a single source of queue status copy/badges shared
-  by dashboard, queue status, and history."
-- Added `app/ui/queueStatusCopy.ts` as the shared source for queue status
-  labels/hints/badge modifiers and history outcome labels/badge modifiers.
-- Dashboard, queue-status, and history now import the shared maps instead of
-  duplicating them.
-- Queue status also renders the shared status label, so `almost_ready` reads
-  "Almost ready" instead of the raw underscored value.
-- Per-screen dot classes remain local because they belong to each page's CSS
-  module.
+- Completed section G: "Refresh the notification bell after mutations on the
+  Notifications page."
+- `NotificationProvider.runMutation` now calls `refresh()` after a successful
+  mark-one or mark-all mutation, so the shared unread count and the bell badge
+  reconcile with the server after the optimistic update.
+- The optimistic badge update and the existing rollback-on-failure behaviour are
+  unchanged; the background poll still pauses while a mutation is in flight.
 
 ## Current state
 
 - `git status` was clean before the item.
 - `npx tsc --noEmit` passes.
-- `npx eslint app/ui/queueStatusCopy.ts app/user-dashboard/page.tsx app/queue-status/page.tsx app/history/page.tsx` passes.
-- Changed: `app/ui/queueStatusCopy.ts` (new), `app/user-dashboard/page.tsx`,
-  `app/queue-status/page.tsx`, `app/history/page.tsx`, `PROGRESS-LOGIC.md`,
-  and this handoff.
+- `npx eslint app/ui/NotificationProvider.tsx` passes.
+- Changed: `app/ui/NotificationProvider.tsx`, `PROGRESS-LOGIC.md`, and this
+  handoff.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
-- No browser smoke test was run in this pass; the three screens compile, lint,
-  and were inspected by diff.
+- No browser smoke test was run in this pass; the provider compiles, lints, and
+  was inspected by diff.
 
 ## Blockers and READ-ONLY notes
 
@@ -34,4 +30,5 @@
 
 ## Exact next item
 
-- [ ] Refresh the notification bell after mutations on the Notifications page.
+- [ ] Verify all queue links use `queueId` consistently after the admin/legacy
+  route cleanup.

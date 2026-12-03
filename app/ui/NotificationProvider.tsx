@@ -213,11 +213,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       );
     } else {
       lastFailedMutationRef.current = null;
+      // Reconcile the list and the bell badge from the server after a
+      // successful mutation, so other tabs/clients or newly arrived
+      // notifications cannot leave the badge out of date.
+      refresh();
     }
 
     pendingMutationRef.current = null;
     setPendingMutation(null);
-  }, [notifications]);
+  }, [notifications, refresh]);
 
   const markAsRead = useCallback(
     (id: string) => {
