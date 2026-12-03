@@ -2,24 +2,24 @@
 
 ## Progress
 
-- Added expired-session handling to `app/ui/SessionProvider.tsx`. While a user is signed in, the provider wraps `window.fetch` and watches same-origin `/api/*` responses for `401`.
-- The first `401` calls `expireSession`, which clears the session store, resets the user ref, and `router.replace`s to `/registration`. Clearing the user also remounts `NotificationProvider`/`QueueProvider` through `SessionBoundary`, so queue and notification state are discarded instead of leaving a stale "not in a queue" screen.
-- Concurrent `401`s are ignored because the user ref is nulled immediately and a `redirectingRef` guard blocks repeat redirects until a successful session load.
-- `401`s from `/api/auth/me` while already signed out (the normal signed-out answer) do not trigger an extra redirect.
-- Logout now also nulls the user ref so any in-flight `401` after signing out is a no-op.
+- Login and registration now `await refresh()` after a successful `POST` so the new `/api/auth/me` identity is loaded before navigating. A failed refresh leaves the visitor on `/registration` instead of briefly entering the app with no session.
+- `SessionProvider` exposes a monotonic `sessionVersion` that increments after every `refresh()` and in the `finally` of `logout()`, even when the same account signs back in.
+- `SessionBoundary` keys the notification/queue providers by `${userId}:${sessionVersion}`. Every sign-in, sign-out, or explicit refresh therefore remounts both stores, discarding the prior account's queue entry, notifications, and toast before their mount fetches run.
+- `logout()` clears the identity in a `finally`, so a failed logout request cannot leave stale account state mounted.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/ui/SessionProvider.tsx` passes with no warnings.
-- Covered paths: a signed-in fetch that receives `401` clears identity/queue/notification state and lands on `/registration` once; a signed-out visitor receives no redirect loop.
+- `npx eslint` passes on `SessionProvider.tsx`, `SessionBoundary.tsx`, `login.tsx`, and `register.tsx`.
+- Flow: sign in as A -> new session hydrates -> providers remount to A's data; log out -> providers remount to signed-out; sign in as B -> remount again, so A's queue and notifications cannot reappear.
+- Login/register still navigate to `/home`; pointing them at `/user-dashboard` is item B3.
 
 ## Blockers and READ-ONLY notes
 
-- `app/lib/api.ts` is READ-ONLY, so the `401` signal is observed with a client-side fetch interceptor in the editable session provider rather than by changing the API helpers. Callers in READ-ONLY `QueueContext`/`NotificationContext` are covered without edits.
-- `401`s from mutation endpoints also expire the session, which is correct for an expired cookie but means a genuine auth failure (such as rejected login credentials) is treated the same way; the user is already on `/registration` in that case, so no visible problem.
-- Login and registration still `router.push("/home")` and do not call `refresh()`; the next item covers shared state refresh after auth changes.
+- `QueueContext.tsx` and `NotificationContext.tsx` live under READ-ONLY `app/lib/**` and expose no shared `refresh()` (notifications have no refresh at all). The conditional remount through the editable `SessionBoundary` is used instead of adding refresh methods to those contexts.
+- Notification state initializes from the `mockNotifications` seed before its mount fetch; this is still expected until item C replaces the seed with a real loading/error flow.
+- No backend or schema change was needed.
 
 ## Exact next item
 
-- [ ] Refresh session, queue, and notification state after login/register/logout so data never carries over between accounts.
+- [ ] Show the signed-in name and role in `UserHeader`; add an account menu with Profile, Settings, and Log out.

@@ -31,6 +31,9 @@ type SessionContextValue = {
   user: SessionUser | null;
   role: SessionRole | null;
   loading: boolean;
+  // Changes on login and logout so dependent stores remount even when the same
+  // account signs back in.
+  sessionVersion: number;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -56,6 +59,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionVersion, setSessionVersion] = useState(0);
   // Refs let the fetch interceptor read the current identity without being
   // reinstalled on every session change.
   const userRef = useRef<SessionUser | null>(null);
@@ -73,6 +77,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     applyResult(await apiRequest<SessionUser>("/api/auth/me", "GET"));
+    // Bump even when the identity is unchanged so a fresh sign-in discards any
+    // queue or notification state left behind by an earlier account.
+    setSessionVersion((version) => version + 1);
   }, [applyResult]);
 
   useEffect(() => {
@@ -114,9 +121,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [expireSession]);
 
   const logout = useCallback(async () => {
-    await apiRequest("/api/auth/logout", "POST");
-    userRef.current = null;
-    setUser(null);
+    try {
+      await apiRequest("/api/auth/logout", "POST");
+    } finally {
+      userRef.current = null;
+      setUser(null);
+      setSessionVersion((version) => version + 1);
+    }
   }, []);
 
   const value = useMemo(
@@ -124,10 +135,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       user,
       role: user?.role ?? null,
       loading,
+      sessionVersion,
       refresh,
       logout,
     }),
-    [user, loading, refresh, logout]
+    [user, loading, sessionVersion, refresh, logout]
   );
 
   return (

@@ -11,6 +11,7 @@ import {
   validateUsername,
 } from "./authValidation";
 import { AuthApiError, mapFieldErrors, postJson } from "./authApi";
+import { useSession } from "@/app/ui/SessionProvider";
 
 interface RegisterProps {
   onToggleMode: () => void;
@@ -22,6 +23,7 @@ const SERVER_FIELDS = ["username", "email", "password"] as const;
 
 export default function Register({ onToggleMode }: RegisterProps) {
   const router = useRouter();
+  const { refresh } = useSession();
 
   const [values, setValues] = useState<Record<Field, string>>({
     username: "",
@@ -111,6 +113,9 @@ export default function Register({ onToggleMode }: RegisterProps) {
         email: values.email.trim(),
         password: values.password,
       });
+      // Load the new identity before navigating so the session boundary can
+      // remount the queue and notification stores for this account.
+      await refresh();
       router.push("/home");
     } catch (err) {
       if (err instanceof AuthApiError) {

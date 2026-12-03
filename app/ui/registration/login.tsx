@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import styles from "./registration.module.css";
 import { PASSWORD_MAX, validateEmail } from "./authValidation";
 import { AuthApiError, mapFieldErrors, postJson } from "./authApi";
+import { useSession } from "@/app/ui/SessionProvider";
 
 interface LoginProps {
   onToggleMode: () => void;
@@ -13,6 +14,7 @@ const FIELDS = ["email", "password"] as const;
 
 export default function Login({ onToggleMode }: LoginProps) {
   const router = useRouter();
+  const { refresh } = useSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,6 +64,9 @@ export default function Login({ onToggleMode }: LoginProps) {
     try {
       // The server sets the session cookie on success.
       await postJson("/api/auth/login", { email: email.trim(), password });
+      // Load the new identity before navigating so the session boundary can
+      // remount the queue and notification stores for this account.
+      await refresh();
       router.push("/home");
     } catch (err) {
       if (err instanceof AuthApiError) {
