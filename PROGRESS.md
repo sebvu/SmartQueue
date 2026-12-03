@@ -57,3 +57,5 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 - Admin link visibility in `Sidebar.tsx` is shown to everyone for now; needs a human decision later.
 - `globals.css` has a pre-existing typo: `--selection-bacground` (missing "k"). Kept as-is because other files may already reference it.
 - New shared tokens added to `globals.css`: `--space-*`, `--radius-*`, `--shadow-sm/md`, `--transition-*`, `--sidebar-width`, `--header-height`, `--content-max-width`, `--tap-target`.
+- Removed the legacy `body` padding so the shell reaches the viewport edges; public shell-free routes keep their own padding.
+- Sidebar now has a close button that animates the grid column to zero and a fixed reopen control; open state is in-memory and resets on reload.

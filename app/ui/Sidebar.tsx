@@ -143,11 +143,40 @@ const GROUPS: NavGroup[] = [
   },
 ];
 
-export default function Sidebar() {
+type SidebarProps = {
+  open: boolean;
+  onClose: () => void;
+};
+
+export default function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
 
   return (
-    <aside className={styles.sidebar}>
+    <aside id="app-sidebar" className={styles.sidebar} inert={!open}>
+      <div className={styles.sidebar__top}>
+        <span className={styles.sidebar__brand}>Menu</span>
+        <button
+          type="button"
+          className={styles.sidebar__toggle}
+          onClick={onClose}
+          aria-label="Close sidebar"
+          aria-controls="app-sidebar"
+          aria-expanded={open}
+        >
+          <svg
+            className={styles["sidebar__toggle-icon"]}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+      </div>
       <nav className={styles.sidebar__nav} aria-label="Primary">
         {GROUPS.map((group) => (
           <div className={styles.sidebar__group} key={group.heading}>

@@ -10,7 +10,6 @@ body {
   justify-content: center;
 
   min-height: 100%;
-  padding: var(--space-xxl) var(--space-md);
 
   background-color: var(--background-pane);
   color: var(--text-color);

@@ -7,11 +7,57 @@
   grid-template-rows: var(--header-height) minmax(0, 1fr);
   min-height: 100vh;
   background-color: var(--background-pane);
+  transition:
+    grid-template-columns var(--transition-base),
+    grid-template-rows var(--transition-base);
+}
+
+.app-shell--sidebar-closed {
+  grid-template-columns: 0 minmax(0, 1fr);
 }
 
 .app-shell__sidebar {
   grid-area: sidebar;
   min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell__open-sidebar {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 3rem;
+  padding: 0;
+  color: var(--subtext1-color);
+  cursor: pointer;
+  background-color: var(--secondary-pane1);
+  border: 1px solid var(--overlay0-color);
+  border-left: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-50%);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.app-shell__open-sidebar:hover {
+  color: var(--text-color);
+  background-color: var(--surface0-color);
+}
+
+.app-shell__open-sidebar:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
+}
+
+.app-shell__open-sidebar svg {
+  width: 1em;
+  height: 1em;
 }
 
 .app-shell__header {
@@ -48,6 +94,10 @@
       "main";
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .app-shell--sidebar-closed {
+    grid-template-rows: 0 auto minmax(0, 1fr);
   }
 
   .app-shell__header {
