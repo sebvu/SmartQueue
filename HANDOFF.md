@@ -2,25 +2,24 @@
 
 ## Progress
 
-- `UserHeader` now shows the signed-in account's name and role (Member / Administrator) with an initials avatar.
-- Added an accessible account menu with Profile, Settings, and Log out. The trigger uses `aria-haspopup="menu"` / `aria-expanded` / `aria-controls`, the menu uses `role="menu"` with `menuitem` entries, and Escape closes it and returns focus to the trigger.
-- The menu closes on outside pointer presses, on selecting a menu action, and on route changes. Log out still clears the session through `SessionProvider` and redirects to `/registration`.
-- The old standalone header log-out button was folded into the menu. On narrow screens the duplicate header nav is hidden, the account control stays visible, and long names truncate.
-- `UserHeader` only renders the account control when a `user` exists, so a public or signed-out shell never shows anonymous account chrome.
+- `/admin-dashboard` now checks the session role before rendering admin tools.
+- Ordinary signed-in users see a clear "Admin access required" empty state with a link back to `/user-dashboard`, instead of the broken account-level queue list.
+- A signed-out / still-loading variant covers direct visits and shows a "Go to sign in" link during the loading status.
+- The legacy `../api/getQueues` fetch is skipped until the session confirms `role === "ADMIN"`, so non-admins no longer trigger admin requests.
+- The gate uses `useSession()` from `SessionProvider` and reuses the shared `page`, `empty-state`, and `button` blocks with new denied-state BEM classes.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/ui/UserHeader.tsx` passes.
-- Touched files: `app/ui/UserHeader.tsx`, `app/ui/user-header/user-header.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- `npx eslint app/admin-dashboard/page.tsx` has no errors; the seven warnings are pre-existing unused locals/imports in the legacy page.
+- Touched files: `app/admin-dashboard/page.tsx`, `app/ui/admin-dashboard/admin-dashboard.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
 - No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Blockers and READ-ONLY notes
 
-- None for this item.
-- The role shown is the account-level role from `/api/auth/me`; per-queue owner/admin identity is still unavailable until the READ-ONLY `/api/auth/me` expansion is done (tracked in section E).
-- Menu focus remains in normal DOM tab order rather than a trapped roving tabindex; Escape and outside-click dismissal are covered.
+- The gate uses the account-level `role` from `/api/auth/me`. A user who owns a queue but has account `role === "USER"` is still denied until `/api/auth/me` exposes manageable queue/org ids (READ-ONLY, tracked in section E/F).
+- The page's legacy `addQueue` / `editQueue` / `serveUser` mutations remain unchanged; moving them to `/api/queues/*` is tracked in section E.
 
 ## Exact next item
 
-- [ ] Gate `/admin-dashboard` client-side to admins; show a clear "no admin access" state for ordinary users instead of a broken queue list.
+- [ ] Keep the public shell free of account/admin nav until a session exists.

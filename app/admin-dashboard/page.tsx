@@ -2,6 +2,8 @@
 
 import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useSession } from "@/app/ui/SessionProvider";
 import type { Queue } from "../lib/server/types";
 
 class User {
@@ -275,7 +277,57 @@ function ManageQueue({ queue }: ManageQueueProps) {
   );
 }
 
+type NoAdminAccessProps = {
+  signedIn: boolean;
+};
+
+function NoAdminAccess({ signedIn }: NoAdminAccessProps) {
+  return (
+    <main className={`page ${styles["admin-dashboard--denied"]}`}>
+      <section
+        className={`empty-state ${styles["admin-dashboard__denied"]}`}
+        role="status"
+        aria-live="polite"
+      >
+        <svg
+          className={styles["admin-dashboard__denied-icon"]}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="11" width="18" height="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        <h1
+          className={`${styles["admin-dashboard__denied-title"]} ${styles["admin-dashboard__denied-title--context-xl"]}`}
+        >
+          Admin access required
+        </h1>
+        <p
+          className={`${styles["admin-dashboard__denied-text"]} ${styles["admin-dashboard__denied-text--context-md"]}`}
+        >
+          {signedIn
+            ? "Your account does not have administrator permissions, so there are no admin queues to show here."
+            : "Sign in with an administrator account to manage queues and waitlists."}
+        </p>
+        <Link
+          href={signedIn ? "/user-dashboard" : "/registration"}
+          className={`button button--secondary ${styles["admin-dashboard__denied-link"]}`}
+        >
+          {signedIn ? "Back to dashboard" : "Go to sign in"}
+        </Link>
+      </section>
+    </main>
+  );
+}
+
 export default function Page() {
+  const { user, role, loading } = useSession();
+  const isAdmin = role === "ADMIN";
   const [queues, setQueues] = useState<QueueOld[]>([]);
   const [selectedQueueId, setSelectedQueueId] = useState<number | null>(null);
   const [expectedDuration, setExpectedDuration] = useState("");
@@ -288,26 +340,40 @@ export default function Page() {
   const currQueueId = useRef(1);
 
   useEffect(() => {
-    // try {
-      const fetchQueues = async () => {
-      const queueRes = await (fetch("../api/getQueues"));
-      
-      // if (!queueRes.ok) {
-      //   throw new Error("Failed to fetch queues");
-      // }
+    // Ordinary users can still open this route directly, so skip the legacy
+    // queue fetch until the session confirms an administrator.
+    if (loading || !isAdmin) return;
+
+    const fetchQueues = async () => {
+      const queueRes = await fetch("../api/getQueues");
 
       const data: queueTest[] = await queueRes.json();
       setTestQueues(data);
-      console.log(data);
-    // } catch (error) {
-    //   console.error("LOLLLL", error);
-    // } finally {
-    //   console.log("bozo");
-    // }
-    }
-  // }
-  fetchQueues();
-}, []);
+    };
+
+    fetchQueues();
+  }, [isAdmin, loading]);
+
+  if (loading) {
+    return (
+      <main className={`page ${styles["admin-dashboard--denied"]}`}>
+        <section
+          className="empty-state"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <p className={styles["admin-dashboard__denied-text--context-md"]}>
+            Checking admin access…
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  if (!isAdmin) {
+    return <NoAdminAccess signedIn={Boolean(user)} />;
+  }
 
 
   async function createQueue(e: React.FormEvent<HTMLFormElement>) {

@@ -23,7 +23,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 - [x] Refresh session, queue, and notification state after login/register/logout so data never carries over between accounts.
 - [x] Show the signed-in name and role in `UserHeader`; add an account menu with Profile, Settings, and Log out.
 - [x] Decide admin visibility: show the Sidebar Admin group only for `role === "ADMIN"` or users owning/administering at least one queue. Hide the rest of Account/Admin when signed out. **(This resolves the first item.)** Note: `/api/auth/me` only returns the account role, so per-queue owner/admin users currently need `role === "ADMIN"`; expanding `/api/auth/me` is tracked in item A (backend, READ-ONLY).
-- [ ] Gate `/admin-dashboard` client-side to admins; show a clear "no admin access" state for ordinary users instead of a broken queue list.
+- [x] Gate `/admin-dashboard` client-side to admins; show a clear "no admin access" state for ordinary users instead of a broken queue list. Implemented with `useSession().role`; the legacy queue fetch is skipped for non-admins, and a signed-out/loading variant is included defensively.
 - [ ] Keep the public shell free of account/admin nav until a session exists.
 - [ ] Persist the sidebar open/closed preference (the current state resets on every reload).
 
