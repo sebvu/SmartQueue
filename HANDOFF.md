@@ -2,23 +2,24 @@
 
 ## Progress
 
-- Verified the public shell stays free of account/admin navigation until a session exists.
-- `AppShell` already returns a dedicated `app-shell--public` shell for `/` and `/registration` with no `Sidebar` or `UserHeader`, so public pages cannot show account or admin nav.
-- The inverse guard keeps public content behind `SessionGuard` while a session resolves or an authenticated user is redirected to `/user-dashboard`.
-- `Sidebar` also filters out the Account group without a user and the Admin group unless the role is `ADMIN`, as defense in depth for any future shell reuse.
+- Persisted the sidebar open/closed preference in `AppShell`.
+- The preference is stored in `localStorage["smartqueue:sidebar-open"]` and lazily read on the client so a reload restores the prior state instead of resetting to open.
+- Writes are best-effort and fall back to the open state when storage throws (for example, private browsing with storage disabled).
+- The stored value is only consumed client-side; the shared `SessionGuard` still owns the first render, so hydration output is unchanged.
 
 ## Current state
 
-- No application files needed changes; this item was already satisfied by the inverse-guard work in `4f810c4`.
 - `npx tsc --noEmit` passes.
-- Touched files: `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- `npx eslint app/ui/AppShell.tsx` passes.
+- Touched files: `app/ui/AppShell.tsx`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
 - No READ-ONLY, backend, schema, or `agent.sh` changes.
 
 ## Blockers and READ-ONLY notes
 
-- `AppShell` treats only `/` and `/registration` as public. `/home` is protected and redirects signed-out visitors to `/registration`; whether the root route or `/home` becomes the real landing page is still open in section B.
+- None for this item.
 - The account-level role from `/api/auth/me` is still the only admin signal; per-queue owner/admin visibility remains blocked on the READ-ONLY endpoint change tracked in section E/F.
+- `AppShell` still treats only `/` and `/registration` as public; the landing-route decision remains open in section B.
 
 ## Exact next item
 
-- [ ] Persist the sidebar open/closed preference (the current state resets on every reload).
+- [ ] Decide the root route: either make `/` redirect to `/home` or turn it into the real landing page; remove the "empty page on purpose" copy.

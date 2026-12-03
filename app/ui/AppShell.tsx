@@ -9,6 +9,18 @@ import styles from "@/app/ui/app-shell/app-shell.module.css";
 
 const PUBLIC_ROUTES = ["/", "/registration"];
 const AUTHENTICATED_HOME = "/user-dashboard";
+const SIDEBAR_STORAGE_KEY = "smartqueue:sidebar-open";
+
+function readSidebarPreference() {
+  if (typeof window === "undefined") return true;
+
+  try {
+    const stored = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    return stored === null ? true : stored === "true";
+  } catch {
+    return true;
+  }
+}
 
 function SessionGuard() {
   return (
@@ -44,10 +56,18 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, loading } = useSession();
   const isPublic = PUBLIC_ROUTES.includes(pathname);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebarPreference);
   // Keep the skeleton up while the session resolves and while a visitor is
   // being redirected, so public and protected content never flashes.
   const isGuarding = loading || (isPublic ? Boolean(user) : !user);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(sidebarOpen));
+    } catch {
+      // Persistence is best-effort when storage is unavailable (private mode).
+    }
+  }, [sidebarOpen]);
 
   useEffect(() => {
     if (loading) return;
