@@ -6,8 +6,8 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 
 - [x] `app/ui/reset.css` — already sensible; leave alone (no changes needed).
 - [x] `app/ui/globals.css` — added commented shared token section at the bottom of `:root` (spacing, radii, shadows, transitions, layout widths) derived from static size tokens. Kept misspelled `--selection-bacground` and noted the typo below.
-- [ ] `app/ui/blocks.css` — create global shared BEM blocks (`page`, `card`, `button`, `form-field`, `badge`, `empty-state`).
-- [ ] `app/ui/style.css` — legacy global styles; normalize hard-coded values (e.g., `4rem 2rem` padding) to tokens and note duplication with `blocks.css`; keep file and import.
+- [x] `app/ui/blocks.css` — created global shared BEM blocks (`page`, `card`, `button`, `form-field`, `badge`, `empty-state`) using only tokens.
+- [x] `app/ui/style.css` — replaced hard-coded body padding (`4rem 2rem`) with `--space-xxl`/`--space-md`; file and import kept. Note: legacy body flex-centering and padding overlap the new `page`/`app-shell` layout and may need a human review later (not removed).
 
 ## Step 3: App shell, sidebar, and root layout
 

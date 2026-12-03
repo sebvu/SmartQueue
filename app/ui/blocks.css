@@ -1,0 +1,210 @@
+/* === GLOBAL SHARED BLOCKS === */
+/* Reusable BEM blocks for structures that repeat across pages. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding-block: var(--space-lg);
+}
+
+.page__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+}
+
+.page__title {
+  margin: 0;
+  color: var(--text-color);
+}
+
+.page__subtitle {
+  margin: 0;
+  color: var(--subtext0-color);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  background-color: var(--surface0-color);
+  border: 1px solid var(--overlay0-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.card__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card__title {
+  margin: 0;
+  color: var(--text-color);
+}
+
+.card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.button {
+  display: inline-flex;
+  gap: var(--space-xs);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target);
+  padding: var(--space-xs) var(--space-md);
+  color: var(--text-color);
+  background-color: var(--surface0-color);
+  border: 1px solid var(--overlay0-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.button:hover:not(:disabled) {
+  background-color: var(--surface1-color);
+  border-color: var(--overlay0-color);
+}
+
+.button:active:not(:disabled) {
+  background-color: var(--surface2-color);
+}
+
+.button:disabled {
+  color: var(--overlay0-color);
+  cursor: not-allowed;
+}
+
+.button--primary {
+  color: var(--cross-dark-text);
+  background-color: var(--mauve-color);
+  border-color: var(--mauve-color);
+}
+
+.button--primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--mauve-color) 85%, var(--text-color));
+  border-color: color-mix(in srgb, var(--mauve-color) 85%, var(--text-color));
+}
+
+.button--primary:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--mauve-color) 75%, var(--text-color));
+}
+
+.button--secondary {
+  color: var(--text-color);
+  background-color: var(--secondary-pane1);
+  border-color: var(--overlay0-color);
+}
+
+.button--danger {
+  color: var(--cross-dark-text);
+  background-color: var(--error-color);
+  border-color: var(--error-color);
+}
+
+.button--danger:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--error-color) 85%, var(--text-color));
+  border-color: color-mix(in srgb, var(--error-color) 85%, var(--text-color));
+}
+
+.button--danger:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--error-color) 75%, var(--text-color));
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+}
+
+.form-field__label {
+  color: var(--subtext1-color);
+}
+
+.form-field__input {
+  min-height: var(--tap-target);
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--text-color);
+  background-color: var(--surface0-color);
+  border: 1px solid var(--overlay0-color);
+  border-radius: var(--radius-md);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.form-field__input:hover {
+  background-color: var(--surface1-color);
+}
+
+.form-field__input:focus {
+  background-color: var(--surface0-color);
+  border-color: var(--mauve-color);
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 1px;
+}
+
+.form-field__hint {
+  color: var(--subtext0-color);
+}
+
+.form-field__error {
+  color: var(--error-color);
+}
+
+.badge {
+  display: inline-flex;
+  gap: var(--space-xxxs);
+  align-items: center;
+  padding: var(--space-xxxs) var(--space-sm);
+  color: var(--link-tags-pills-color);
+  background-color: var(--secondary-pane2);
+  border: 1px solid var(--overlay0-color);
+  border-radius: var(--radius-pill);
+}
+
+.badge--success {
+  color: var(--success-color);
+  border-color: var(--success-color);
+}
+
+.badge--warning {
+  color: var(--warning-color);
+  border-color: var(--warning-color);
+}
+
+.badge--error {
+  color: var(--error-color);
+  border-color: var(--error-color);
+}
+
+.badge--neutral {
+  color: var(--subtext1-color);
+  border-color: var(--overlay1-color);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  align-items: center;
+  padding: var(--space-xl);
+  color: var(--subtext0-color);
+  text-align: center;
+  border: 1px dashed var(--overlay0-color);
+  border-radius: var(--radius-lg);
+}
