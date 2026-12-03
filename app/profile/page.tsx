@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { apiRequest } from "@/app/lib/api";
 import { useSession } from "@/app/ui/SessionProvider";
 import styles from "@/app/ui/profile/profile.module.css";
@@ -117,11 +118,13 @@ async function saveProfile(body: Record<string, unknown>): Promise<ProfileSaveRe
 }
 
 export default function Page() {
-  const { role } = useSession();
+  const router = useRouter();
+  const { role, logout } = useSession();
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [status, setStatus] = useState<ProfileStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const [managedQueues, setManagedQueues] = useState<ManagedQueue[]>([]);
   const [managedStatus, setManagedStatus] = useState<ManagedStatus>("idle");
@@ -140,6 +143,14 @@ export default function Page() {
   const retryManaged = useCallback(() => {
     setManagedReloadKey((key) => key + 1);
   }, []);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    // The session store clears the user, which remounts queue/notification
+    // state through SessionBoundary before we send the user to sign in.
+    await logout();
+    router.replace("/registration");
+  };
 
   // The account role is the only management signal /api/auth/me exposes. The
   // queue list is active-only because /api/queues hides deactivated queues.
@@ -704,6 +715,36 @@ export default function Page() {
                 </button>
               </div>
             </form>
+          </section>
+
+          <section className="card" aria-labelledby="profile-actions-heading">
+            <h2
+              id="profile-actions-heading"
+              className={`${styles["profile__heading"]} ${styles["profile__heading--context-md"]}`}
+            >
+              Account actions
+            </h2>
+            <p
+              className={`${styles["profile__hint"]} ${styles["profile__hint--context-sm"]}`}
+            >
+              Adjust the app appearance in Settings, or sign out of this device.
+            </p>
+            <div className={styles["profile__actions"]}>
+              <Link
+                href="/settings"
+                className={`button button--secondary ${styles["profile__action-link"]}`}
+              >
+                Open Settings
+              </Link>
+              <button
+                type="button"
+                className="button button--danger"
+                onClick={handleLogout}
+                disabled={loggingOut}
+              >
+                {loggingOut ? "Logging out..." : "Log out"}
+              </button>
+            </div>
           </section>
         </>
       )}

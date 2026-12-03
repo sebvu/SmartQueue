@@ -2,39 +2,40 @@
 
 ## Progress
 
-- Added the account role to the Profile details card as a semantic badge
-  ("Administrator" / "User").
-- Added an "Account access" card. For `role === "ADMIN"` it loads
-  `/api/queues`, groups the active queues by `orgId`, shows an open/closed
-  badge per queue, and links to `/admin-dashboard`.
-- Covered the new panel with skeleton, error/retry, and empty states so a
-  failed queue fetch does not leave a dead card.
-- Non-admins get a short explanation that queue management appears for
-  administrators.
+- Added an "Account actions" card to the Profile page with:
+  - an "Open Settings" link to `/settings`;
+  - a "Log out" action using `useSession().logout()`, followed by
+    `router.replace("/registration")`;
+  - a disabled "Logging out..." state while the request is in flight.
+- The session store already clears identity/version on logout, so
+  `SessionBoundary` remounts and drops queue/notification state before the
+  redirect.
+- Added local focus-visible styling for the Settings link.
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/profile/page.tsx` passes. ESLint still ignores the CSS
-  module (no matching configuration), as before.
-- Manually traced signed-in admin, signed-in user, signed-out, queue-load
-  failure, and empty queue list paths.
+- `npx eslint app/profile/page.tsx` passes.
+- Manually traced signed-in logout, the disabled in-flight state, and the
+  Settings navigation; the signed-out branch stays unchanged.
 - Touched files: `app/profile/page.tsx`,
   `app/ui/profile/profile.module.css`.
 - No READ-ONLY files were edited.
 
 ## Blockers and READ-ONLY notes
 
-- `/api/auth/me` only returns the account-level role, so the list means
-  "every active queue" rather than a per-user manageable set. Organization
-  names and real per-queue ownership need the READ-ONLY `/api/auth/me`
-  expansion or the dedicated manageable-queues endpoint tracked in section E.
-- `/api/queues` hides deactivated queues, so the list cannot show queues that
-  would need reactivation until that endpoint supports it.
+- `/api/auth/me` still returns only the account-level role, so Profile access
+  data means "every active queue" rather than a per-user manageable set.
+  Org names/per-queue ownership need the READ-ONLY `/api/auth/me` expansion or
+  a dedicated manageable-queues endpoint (tracked in section E).
+- `/api/queues` hides deactivated queues, so they cannot appear in the Profile
+  access list.
 - `app/lib/**` and `app/api/**` remain READ-ONLY.
 
 ## Exact next item
 
-- [ ] Add the logout action and link to Settings from Profile.
-  Note: `useSession().logout` already exists and `/settings` is a valid route;
-  this is a Profile UI-only change.
+- [ ] Replace the local `User` / `QueueOld` / `queueTest` classes with the
+  shared server types and a typed front-end queue shape.
+  File: `app/admin-dashboard/page.tsx`. Shared types live under
+  `app/lib/**` (READ-ONLY, so import them instead of editing), beginning the
+  admin-dashboard cleanup before the queue/toggle/edit wiring items.

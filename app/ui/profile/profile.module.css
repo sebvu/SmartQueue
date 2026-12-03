@@ -138,6 +138,15 @@
   outline-offset: 2px;
 }
 
+.profile__action-link {
+  text-decoration: none;
+}
+
+.profile__action-link:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
+}
+
 /* ---- Edit form ---- */
 
 .profile__hint {
