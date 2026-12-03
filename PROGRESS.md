@@ -29,7 +29,7 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 - [x] `app/home/page.tsx` (and `app/ui/home/`) — renamed to `home` BEM, moved to the `page`/`button` blocks, tokenized spacing/radii and `--context-md`; markup/logic untouched (button has no handler).
 - [x] `app/join-queue/page.tsx` (and `app/ui/join-queue/`) — applied `page`, `card`, `form-field`, `button`, `empty-state` blocks and `--context-*` sizes; added a service label; state/handlers/conditionals untouched.
 - [x] `app/queue-status/page.tsx` (and `app/ui/queue-status/`) — applied `page`/`card`/`button`/`badge` blocks and `--context-*` sizes across all branches; status/handlers/conditionals untouched.
-- [ ] `app/user-dashboard/page.tsx` (and `app/ui/user-dashboard/`) — align camelCase module classes to BEM, apply shared card/badge/button blocks, and work cleanly alongside existing `UserHeader`.
+- [x] `app/user-dashboard/page.tsx` (and `app/ui/user-dashboard/`) — aligned module classes to BEM, applied `page`/`card`/`badge`/`button`/`empty-state` blocks and context sizes; data/state/maps keep the same behavior.
 - [ ] `app/history/page.tsx` (and `app/ui/history/`) — align card/table/badge classes to BEM and shared blocks without moving existing `UserHeader`.
 - [ ] `app/notifications/page.tsx` (and `app/ui/notifications/`) — standardize camelCase module classes and apply `page`, `card`, `button`, `empty-state`, `badge` blocks.
 - [ ] `app/profile/page.tsx` (and new `app/ui/profile/profile.module.css`) — standardize bare markup and extract styles into `profile.module.css`.
