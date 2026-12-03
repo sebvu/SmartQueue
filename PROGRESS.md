@@ -24,7 +24,7 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 
 - [x] `app/ui/UserHeader.tsx` (and `app/ui/user-header/`) — renamed classes to `user-header` BEM, switched to tokens and `--context-*` sizes, aligned header height/border with the shell; logic untouched.
 - [x] `app/ui/NotificationBell.tsx` (and `app/ui/notification-bell/`) — renamed to `notification-bell` BEM, switched badge/colors/sizes to tokens and `--context-xxs`; logic untouched.
-- [ ] `app/ui/Toast.tsx` (and `app/ui/toast/`) — class names/BEM and tokens only.
+- [x] `app/ui/Toast.tsx` (and `app/ui/toast/`) — renamed to `toast` BEM, switched sizes/colors/shadows to tokens and `--context-*`; logic untouched.
 - [ ] `app/page.tsx` (and new `app/page.module.css`) — standardize landing/placeholder wrapper and create missing `page.module.css`.
 - [ ] `app/home/page.tsx` (and `app/ui/home/`) — standardize non-BEM classes, layout wrappers, and `blocks.css` form-field/button usage.
 - [ ] `app/join-queue/page.tsx` (and `app/ui/join-queue/`) — apply `page`, `card`, `form-field`, `button` blocks and `--context-*` sizing.

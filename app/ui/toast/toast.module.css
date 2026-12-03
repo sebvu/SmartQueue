@@ -1,82 +1,112 @@
-/* Uses the shared Catppuccin variables from app/ui/globals.css. */
-
-.region {
+.toast__region {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
+  right: var(--space-md);
+  bottom: var(--space-md);
   z-index: 1000;
-  width: min(22rem, calc(100vw - 2.5rem));
+  width: min(calc(var(--sidebar-width) * 1.6), calc(100vw - var(--space-xl)));
   pointer-events: none;
 }
 
 .toast {
   display: grid;
   grid-template-columns: auto 1fr auto;
+  gap: var(--space-xs);
   align-items: start;
-  gap: 0.75rem;
-  padding: 0.875rem 0.875rem 0.875rem 1rem;
-  border: 1px solid var(--surface1-color);
-  border-radius: 0.875rem;
-  background: var(--secondary-pane1);
+  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-sm);
   color: var(--text-color);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--text-color) 18%, transparent);
+  background-color: var(--secondary-pane1);
+  border: 1px solid var(--overlay1-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   pointer-events: auto;
 }
 
-.icon {
+.toast__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.toast__icon {
   display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--mauve-color) 18%, transparent);
+  width: var(--space-md);
+  height: var(--space-md);
   color: var(--mauve-color);
+  background-color: color-mix(in srgb, var(--mauve-color) 18%, transparent);
+  border-radius: var(--radius-pill);
 }
 
-.type {
+.toast__icon--context-sm {
+  line-height: 1.2;
+}
+
+.toast__icon svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.toast__type {
   color: var(--subtext1-color);
-  font-size: 0.8125rem;
 }
 
-.message {
-  margin-top: 0.125rem;
-  font-size: 0.9375rem;
+.toast__type--context-xs {
+  line-height: 1.3;
+}
+
+.toast__message {
+  margin-top: calc(var(--space-xxxs) * 0.5);
   font-weight: 600;
   line-height: 1.35;
 }
 
-.link {
+.toast__message--context-xs {
+  letter-spacing: 0.01em;
+}
+
+.toast__link {
   display: inline-block;
-  margin-top: 0.375rem;
+  margin-top: calc(var(--space-xxxs) * 0.5);
   color: var(--mauve-color);
-  font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
 }
 
-.link:hover {
+.toast__link--context-xxs {
+  line-height: 1.4;
+}
+
+.toast__link:hover {
   text-decoration: underline;
 }
 
-.close {
+.toast__close {
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 0;
-  border-radius: 0.375rem;
-  background: transparent;
+  width: calc(var(--space-md) * 0.8);
+  height: calc(var(--space-md) * 0.8);
   color: var(--subtext1-color);
   cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.close:hover {
-  background: var(--surface0-color);
+.toast__close svg {
+  width: 1em;
+  height: 1em;
+}
+
+.toast__close:hover {
   color: var(--text-color);
+  background-color: var(--surface0-color);
 }
 
-.link:focus-visible,
-.close:focus-visible {
+.toast__link:focus-visible,
+.toast__close:focus-visible {
   outline: 2px solid var(--mauve-color);
   outline-offset: 2px;
 }
@@ -84,14 +114,14 @@
 /* Short entrance, skipped for people who prefer reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   .toast {
-    animation: toast-in 180ms ease-out;
+    animation: toast-in var(--transition-base) ease-out;
   }
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(0.5rem);
+    transform: translateY(var(--space-sm));
   }
   to {
     opacity: 1;
@@ -99,10 +129,10 @@
   }
 }
 
-@media (max-width: 34rem) {
-  .region {
-    right: 0.75rem;
-    bottom: 0.75rem;
-    width: calc(100vw - 1.5rem);
+@media (max-width: 48rem) {
+  .toast__region {
+    right: var(--space-xs);
+    bottom: var(--space-xs);
+    width: calc(100vw - var(--space-lg));
   }
 }
