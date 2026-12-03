@@ -100,6 +100,19 @@
   color: var(--error-color);
 }
 
+.admin-dashboard__form-hint {
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--subtext1-color);
+  background-color: var(--secondary-pane2);
+  border: 1px solid var(--overlay0-color);
+  border-radius: var(--radius-md);
+}
+
+.admin-dashboard__form-hint--context-sm {
+  line-height: 1.4;
+}
+
 .admin-dashboard__form-error--context-sm {
   line-height: 1.4;
 }
@@ -396,6 +409,17 @@
 }
 
 .admin-dashboard__empty-text--context-sm {
+  line-height: 1.4;
+}
+
+.admin-dashboard__empty-steps {
+  max-width: 32rem;
+  margin: 0;
+  padding-left: var(--space-md);
+  color: var(--subtext0-color);
+}
+
+.admin-dashboard__empty-steps .admin-dashboard__empty-text--context-sm {
   line-height: 1.4;
 }
 

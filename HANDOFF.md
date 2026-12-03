@@ -2,47 +2,40 @@
 
 ## Progress
 
-- Worked the next unchecked item (section F: distinguish the account `ADMIN`
-  role from per-queue `OWNER`/`ADMIN` access) and marked it `- [-]` because the
-  required access signal is not exposed by the READ-ONLY API.
-- Audited the dependency chain without editing application code:
-  - `app/api/auth/me/route.ts` returns only `toPublicUser(requireUser(...))`, so
-    the client receives the account role but no owned org ids or admin queue
-    ids.
-  - `app/api/queues/route.ts` returns every active queue for any signed-in
-    user, and neither the queue shape nor its `GET` handler says who may manage
-    each queue.
-  - `getOwnedOrgIds()` / `getAdminQueueIds()` already exist in READ-ONLY
-    `app/lib/server/access.ts`, but no route exposes their results.
-- Recorded every role-gated call site and the exact resolution path in
-  `PROGRESS-LOGIC.md`.
+- Completed the next unchecked item (section F: explicit no-organization state
+  for admins who own none).
+- `app/admin-dashboard/page.tsx` now distinguishes an empty admin list with no
+  inferable organization from an organization that merely has no active queues:
+  - The manage panel renders a "No organization yet" `empty-state` with the
+    create-organization → create-queue steps and a note that an existing org may
+    have no active queues.
+  - The queue list uses matching no-organization copy instead of "Create one".
+  - Opening the create form without an organization shows an inline hint while
+    keeping the fields fillable.
+- Added `.admin-dashboard__form-hint` and `.admin-dashboard__empty-steps` to
+  `app/ui/admin-dashboard/admin-dashboard.module.css` using existing tokens.
 
 ## Current state
 
 - `git status` was clean before the item.
-- No application source changed; only `PROGRESS-LOGIC.md` and this handoff.
 - `npx tsc --noEmit` passes.
-- `git diff --check` passes.
+- `npx eslint app/admin-dashboard/page.tsx` passes.
+- Only `app/admin-dashboard/page.tsx`, its CSS module, `PROGRESS-LOGIC.md`, and
+  this handoff changed.
 - No READ-ONLY files were edited and `agent.sh` was not touched.
 
 ## Blockers and READ-ONLY notes
 
-- Item F (per-queue access) needs the backend signal already tracked in section
-  E item 80. The client cannot infer ownership/admin rights from the current
-  API: an account `ADMIN` with no queue and a per-queue `OWNER` with account
-  role `USER` look identical.
-- The still-unchanged call sites are Sidebar Admin visibility
-  (`app/ui/Sidebar.tsx` line 160), the dashboard gate
-  (`app/admin-dashboard/page.tsx` line 867), and the Profile access loader
-  (`app/profile/page.tsx` line 158).
-- Once `ownedOrgIds` / `adminQueueIds` (or a manageable-queues endpoint) lands,
-  the Sidebar and dashboard must gate queue powers on that signal, not on
-  `role === "ADMIN"`; account `ADMIN` should still reach the dashboard so the
-  no-organization state can render.
+- The client still cannot distinguish "owns no organization" from "owns an org
+  whose queues are all deactivated", because `/api/auth/me` exposes only the
+  account role and `/api/queues` returns only active queues. The state is
+  therefore inferred from loaded queues; the explanatory copy covers both cases.
+  A real owned-org signal remains the section E item 80 blocker.
+- There is no create-organization page or endpoint to link to yet, so the step is
+  explanatory rather than an active create form.
 - The section E admin endpoint blockers remain: create/edit/serve/remove still
   receive `404`/`405` until the missing handlers land.
 
 ## Exact next item
 
-- [ ] Add an explicit no-organization state for admins who own none, with a
-  create-organization step or an explanatory empty state.
+- [ ] Add a "no manageable queues" state and a link to create one where allowed.

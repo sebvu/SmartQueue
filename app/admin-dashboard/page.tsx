@@ -121,6 +121,7 @@ type QueueListProps = {
   submittingQueue: boolean;
   createError: string | null;
   orgOptions: string[];
+  hasOrganization: boolean;
   selectedOrgId: string | null;
   queueName: string;
   queueDescription: string;
@@ -148,6 +149,7 @@ function QueueList({
   submittingQueue,
   createError,
   orgOptions,
+  hasOrganization,
   selectedOrgId,
   queueName,
   queueDescription,
@@ -176,6 +178,15 @@ function QueueList({
       </h1>
       {creatingQueue ? (
         <form className={styles["admin-dashboard__form"]} onSubmit={onCreateQueue}>
+          {!hasOrganization ? (
+            <p
+              className={`${styles["admin-dashboard__form-hint"]} ${styles["admin-dashboard__form-hint--context-sm"]}`}
+              role="status"
+            >
+              No organization with active queues is linked to this account yet. You can fill in the details, but
+              creating the queue needs an organization first.
+            </p>
+          ) : null}
           {orgOptions.length > 1 ? (
             <div className="form-field">
               <label className="form-field__label" htmlFor="admin-queue-org">
@@ -329,7 +340,9 @@ function QueueList({
         <p
           className={`${styles["admin-dashboard__list-message"]} ${styles["admin-dashboard__list-message--context-sm"]}`}
         >
-          No active queues yet. Create one to get started.
+          {hasOrganization
+            ? "No active queues yet. Create one to get started."
+            : "No organization or active queue yet. Create an organization, then add a queue."}
         </p>
       ) : (
         <ul className={styles["admin-dashboard__queue-list"]}>
@@ -352,6 +365,7 @@ type PanelProps = {
   queues: AdminQueue[];
   loading: boolean;
   error: string | null;
+  hasOrganization: boolean;
   updatingStatusId: string | null;
   statusError: string | null;
   confirmingDeleteId: string | null;
@@ -369,6 +383,7 @@ function Panel({
   queues,
   loading,
   error,
+  hasOrganization,
   updatingStatusId,
   statusError,
   confirmingDeleteId,
@@ -418,15 +433,35 @@ function Panel({
           Loading queues…
         </p>
       ) : queues.length === 0 ? (
-        <section className={`empty-state ${styles["admin-dashboard__empty"]}`} role="status" aria-live="polite">
-          <h2 className={`${styles["admin-dashboard__empty-title"]} ${styles["admin-dashboard__empty-title--context-lg"]}`}>
-            No active queues
-          </h2>
-          <p className={`${styles["admin-dashboard__empty-text"]} ${styles["admin-dashboard__empty-text--context-sm"]}`}>
-            Deactivated queues stop accepting visitors and are hidden from this list. Create a new queue to keep
-            managing a line.
-          </p>
-        </section>
+        hasOrganization ? (
+          <section className={`empty-state ${styles["admin-dashboard__empty"]}`} role="status" aria-live="polite">
+            <h2 className={`${styles["admin-dashboard__empty-title"]} ${styles["admin-dashboard__empty-title--context-lg"]}`}>
+              No active queues
+            </h2>
+            <p className={`${styles["admin-dashboard__empty-text"]} ${styles["admin-dashboard__empty-text--context-sm"]}`}>
+              Deactivated queues stop accepting visitors and are hidden from this list. Create a new queue to keep
+              managing a line.
+            </p>
+          </section>
+        ) : (
+          <section className={`empty-state ${styles["admin-dashboard__empty"]}`} role="status" aria-live="polite">
+            <h2 className={`${styles["admin-dashboard__empty-title"]} ${styles["admin-dashboard__empty-title--context-lg"]}`}>
+              No organization yet
+            </h2>
+            <p className={`${styles["admin-dashboard__empty-text"]} ${styles["admin-dashboard__empty-text--context-sm"]}`}>
+              Every queue belongs to an organization, and none is linked to this account yet. To get started:
+            </p>
+            <ol className={`${styles["admin-dashboard__empty-steps"]} ${styles["admin-dashboard__empty-text--context-sm"]}`}>
+              <li>Create an organization and become its owner.</li>
+              <li>Link a queue to that organization from this page.</li>
+              <li>Invite visitors, or share the queue as a booth admin.</li>
+            </ol>
+            <p className={`${styles["admin-dashboard__empty-text"]} ${styles["admin-dashboard__empty-text--context-sm"]}`}>
+              Already administer an organization? It may simply have no active queues, so create one from the queue
+              list.
+            </p>
+          </section>
+        )
       ) : (
         <ul className={styles["admin-dashboard__queue-panel"]}>
           {queues.map((queue) => {
@@ -905,6 +940,7 @@ export default function Page() {
   const orgOptions = Array.from(new Set(queues.map((queue) => queue.orgId)));
   const orgId =
     orgOptions.length === 1 ? orgOptions[0] : orgOptions.includes(selectedOrgId ?? "") ? selectedOrgId : null;
+  const hasOrganization = orgOptions.length > 0;
 
   function queueListError(result: { status: number; message: string | null }): string {
     if (result.status === 403) {
@@ -1479,6 +1515,7 @@ export default function Page() {
         submittingQueue={submittingQueue}
         createError={createError}
         orgOptions={orgOptions}
+        hasOrganization={hasOrganization}
         selectedOrgId={orgId}
         queueName={queueName}
         queueDescription={queueDescription}
@@ -1548,6 +1585,7 @@ export default function Page() {
           queues={queues}
           loading={queuesLoading}
           error={queuesError}
+          hasOrganization={hasOrganization}
           updatingStatusId={updatingStatusId}
           statusError={statusError}
           confirmingDeleteId={confirmingDeleteId}
