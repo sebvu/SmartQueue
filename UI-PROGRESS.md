@@ -134,7 +134,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: details, edit, saved, loading, error, admin/no-admin, 768px.
   - Commit: `style: compact profile and settings layout`
 
-- [ ] **T11 — Tighten the public home layout**
+- [x] **T11 — Tighten the public home layout**
   - Files: `app/ui/home/home.module.css`
   - Change: Reduce hero gap and CTA padding, align the heading with the new logo
     treatment, and size the title through the context/token scale.
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T10 are complete; T11–T16 remain.
+**Total tasks: 16.** T01–T11 are complete; T12–T16 remain.
