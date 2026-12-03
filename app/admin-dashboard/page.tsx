@@ -36,19 +36,16 @@ class QueueOld {
   }
 
   async addUser(user: User) {
-    this.users.push(user);
-    this.currQueueLength = this.currQueueLength + 1;
-
-    const res = await fetch("api/userQueue", {
+    // The session-backed join endpoint resolves the caller from the cookie, so
+    // only the queue id is needed here.
+    const res = await fetch(`api/queues/q67${this.id}/join`, {
       method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({
-        queueId: "q67" + this.id,
-        userId: "u67",
-        roleIds: []
-      })
     });
 
+    if (!res.ok) return;
+
+    this.users.push(user);
+    this.currQueueLength = this.currQueueLength + 1;
   }
 
   removeUser(user: User) {
@@ -241,9 +238,10 @@ function Panel({ queues, onUpdateStatus, onSelectQueue }: PanelProps) {
 
 type ManageQueueProps = {
   queue: QueueOld | undefined;
+  currentUserName: string;
 };
 
-function ManageQueue({ queue }: ManageQueueProps) {
+function ManageQueue({ queue, currentUserName }: ManageQueueProps) {
   return (
     <section className={styles["admin-dashboard__content"]}>
       <div className={`${styles["admin-dashboard__manage-title"]} ${styles["admin-dashboard__manage-title--context-xl"]}`}>
@@ -260,7 +258,7 @@ function ManageQueue({ queue }: ManageQueueProps) {
       </div>
       <div className={styles["admin-dashboard__actions"]}>
         <button className="button button--primary" onClick={queue?.serviceNextUser}>Service Next User</button>
-        <button className="button button--secondary" onClick={() => queue?.addUser(new User(Date.now(), "TestUser"))}>Add TestUser</button>
+        <button className="button button--secondary" onClick={() => queue?.addUser(new User(Date.now(), currentUserName || "TestUser"))}>Add TestUser</button>
       </div>
       <ul className={styles["admin-dashboard__users-list"]}>
         {queue?.users.map((user) => (
@@ -448,7 +446,7 @@ export default function Page() {
         onDurationChange={setExpectedDuration}
       />
       {selectedQueue ? (
-        <ManageQueue queue={selectedQueue} />
+        <ManageQueue queue={selectedQueue} currentUserName={user?.name ?? ""} />
       ) : (
         <Panel
           queues={queues}
