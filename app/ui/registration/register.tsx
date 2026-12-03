@@ -136,7 +136,11 @@ export default function Register({ onToggleMode }: RegisterProps) {
     <div className={styles["registration__card"]}>
       <h1 className={`${styles["registration__title"]} ${styles["registration__title--context-xl"]}`}>Create Account</h1>
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className={styles["registration__form"]}
+      >
         <div className="form-field">
           <label
             className={`form-field__label ${styles["registration__label--context-sm"]} ${styles["registration__required"]}`}

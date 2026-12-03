@@ -63,7 +63,7 @@ handlers, imports, data flow, copy, or API code.
     1440px and 768px.
   - Commit: `style: compact shared page and card spacing`
 
-- [ ] **T04 — Fix registration form spacing and button separation**
+- [x] **T04 — Fix registration form spacing and button separation**
   - Files: `app/ui/registration/login.tsx`, `app/ui/registration/register.tsx`,
     `app/ui/registration/registration.module.css`
   - Change: Attach the existing `.registration__form` class to both forms; make the
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T03 are complete; T04–T16 remain.
+**Total tasks: 16.** T01–T04 are complete; T05–T16 remain.
