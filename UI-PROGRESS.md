@@ -52,7 +52,7 @@ handlers, imports, data flow, copy, or API code.
   - Verify: inspect computed typography at 1440px; grep shows no token duplicates.
   - Commit: `style: tune global density and reduced-motion defaults`
 
-- [ ] **T03 — Compact shared page and card primitives**
+- [x] **T03 — Compact shared page and card primitives**
   - Files: `app/ui/blocks.css`
   - Change: Tighten `.page` gap, `.card` gap/padding, `.empty-state` padding, and
     `.button` padding; add `min-width: 0` where flex text can overflow. Keep pill
@@ -202,4 +202,4 @@ handlers, imports, data flow, copy, or API code.
 
 ## Task count
 
-**Total tasks: 16.** T01–T02 are complete; T03–T16 remain.
+**Total tasks: 16.** T01–T03 are complete; T04–T16 remain.

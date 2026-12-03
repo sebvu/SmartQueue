@@ -4,11 +4,12 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--space-md);
   width: 100%;
   max-width: var(--content-max-width);
+  min-width: 0;
   margin-inline: auto;
-  padding-block: var(--space-lg);
+  padding-block: var(--space-md);
 }
 
 .page__header {
@@ -19,19 +20,21 @@
 
 .page__title {
   margin: 0;
+  min-width: 0;
   color: var(--text-color);
 }
 
 .page__subtitle {
   margin: 0;
+  min-width: 0;
   color: var(--subtext0-color);
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-lg);
+  gap: var(--space-sm);
+  padding: var(--space-md);
   background-color: var(--surface0-color);
   border: 1px solid var(--overlay0-color);
   border-radius: var(--radius-lg);
@@ -41,20 +44,22 @@
 .card__header {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: center;
   justify-content: space-between;
 }
 
 .card__title {
   margin: 0;
+  min-width: 0;
   color: var(--text-color);
 }
 
 .card__body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
+  min-width: 0;
 }
 
 .button {
@@ -62,12 +67,14 @@
   gap: var(--space-xs);
   align-items: center;
   justify-content: center;
+  min-width: 0;
+  max-width: 100%;
   min-height: var(--tap-target);
-  padding: var(--space-xs) var(--space-md);
+  padding: var(--space-xxs) var(--space-sm);
   color: var(--text-color);
   background-color: var(--surface0-color);
   border: 1px solid var(--overlay0-color);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -200,9 +207,9 @@
 .empty-state {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   align-items: center;
-  padding: var(--space-xl);
+  padding: var(--space-lg);
   color: var(--subtext0-color);
   text-align: center;
   border: 1px dashed var(--overlay0-color);
