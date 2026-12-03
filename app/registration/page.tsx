@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Login from "@/app/ui/registration/login";
 import Register from "@/app/ui/registration/register";
+import styles from "@/app/ui/registration/registration.module.css";
 
 export default function RegistrationPage() {
   // Toggle between 'login' and 'register'
@@ -13,14 +14,7 @@ export default function RegistrationPage() {
   };
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        padding: "1rem",
-      }}
-    >
+    <main className={styles["registration__page"]}>
       {mode === "login" ? (
         <Login onToggleMode={toggleMode} />
       ) : (

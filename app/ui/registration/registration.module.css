@@ -1,3 +1,7 @@
+.registration__page {
+  width: 100%;
+}
+
 .authContainer {
   display: flex;
   flex-direction: column;
