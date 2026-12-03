@@ -16,7 +16,7 @@ Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. 
 
 - [x] Add a client session store/provider (new file, e.g. `app/ui/SessionProvider.tsx`) that calls `GET /api/auth/me`, exposes `{ user, role, loading, refresh, logout }`, and never stores the session token in JS.
 - [x] Wrap the providers in `layout.tsx` with the session provider, preserving the current provider order and the `AppShell`/`Toast` placement.
-- [ ] Add a route guard in `AppShell`: public routes stay `/` and `/registration`; every other route redirects unauthenticated users to `/registration` and waits (skeleton/loading) instead of flashing content.
+- [x] Add a route guard in `AppShell`: public routes stay `/` and `/registration`; every other route redirects unauthenticated users to `/registration` and waits (skeleton/loading) instead of flashing content.
 - [ ] Add the inverse guard on `/registration` and the public landing: authenticated users go to `/user-dashboard` (or the decided landing target).
 - [ ] Add logout UI (header account menu or Profile) that calls `POST /api/auth/logout`, clears session/queue/notification state, and redirects to `/registration`.
 - [ ] Treat any `401` during normal fetches as an expired session: clear client state and redirect once, instead of leaving stale "not in a queue" screens.

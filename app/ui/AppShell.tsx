@@ -1,22 +1,63 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "@/app/ui/Sidebar";
 import UserHeader from "@/app/ui/UserHeader";
+import { useSession } from "@/app/ui/SessionProvider";
 import styles from "@/app/ui/app-shell/app-shell.module.css";
 
 const PUBLIC_ROUTES = ["/", "/registration"];
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading } = useSession();
   const isPublic = PUBLIC_ROUTES.includes(pathname);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Keep the skeleton up while the session resolves and while an
+  // unauthenticated visitor is being redirected, so page content never flashes.
+  const isGuarding = !isPublic && (loading || !user);
+
+  useEffect(() => {
+    if (!isPublic && !loading && !user) {
+      router.replace("/registration");
+    }
+  }, [isPublic, loading, user, router]);
 
   if (isPublic) {
     return (
       <div className={`${styles["app-shell"]} ${styles["app-shell--public"]}`}>
         <div className={styles["app-shell__content"]}>{children}</div>
+      </div>
+    );
+  }
+
+  if (isGuarding) {
+    return (
+      <div
+        className={styles["app-shell__guard"]}
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <div className={styles["app-shell__guard-card"]}>
+          <span className={styles["app-shell__guard-spinner"]} aria-hidden="true" />
+          <p
+            className={`${styles["app-shell__guard-copy"]} ${styles["app-shell__guard-copy--context-md"]}`}
+          >
+            Loading your session…
+          </p>
+          <div className={styles["app-shell__guard-bars"]} aria-hidden="true">
+            <span className={styles["app-shell__guard-bar"]} />
+            <span
+              className={`${styles["app-shell__guard-bar"]} ${styles["app-shell__guard-bar--short"]}`}
+            />
+            <span
+              className={`${styles["app-shell__guard-bar"]} ${styles["app-shell__guard-bar--shorter"]}`}
+            />
+          </div>
+        </div>
       </div>
     );
   }
