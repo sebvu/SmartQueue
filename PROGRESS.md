@@ -22,7 +22,7 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 
 ## Step 5: Shared components and existing routes (one at a time)
 
-- [ ] `app/ui/UserHeader.tsx` (and `app/ui/user-header/`) — keep logic; align classes and tokens with the shell header.
+- [x] `app/ui/UserHeader.tsx` (and `app/ui/user-header/`) — renamed classes to `user-header` BEM, switched to tokens and `--context-*` sizes, aligned header height/border with the shell; logic untouched.
 - [ ] `app/ui/NotificationBell.tsx` (and `app/ui/notification-bell/`) — class names/BEM and tokens only.
 - [ ] `app/ui/Toast.tsx` (and `app/ui/toast/`) — class names/BEM and tokens only.
 - [ ] `app/page.tsx` (and new `app/page.module.css`) — standardize landing/placeholder wrapper and create missing `page.module.css`.
