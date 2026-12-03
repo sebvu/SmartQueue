@@ -1,0 +1,100 @@
+- [ ] Sidebar admin link is shown to everyone; role-based visibility needs a product decision and auth-aware logic.
+
+# SmartQueue logic backlog
+
+Derived from `PROMPT.md`, `PROGRESS.md`, `docs/API.md`, and `docs/DATABASE.md`. The restyle is treated as done; these are the product/logic gaps the styled UI now exposes. Work top to bottom so later items can rely on a session model.
+
+## Boundaries
+
+- Allowed now: UI components/pages under `app/ui/**` and `app/<route>/**` that the restyle already owned, plus new non-route client modules.
+- READ-ONLY under `PROMPT.md`: `app/lib/**`, `app/api/**`, registration `authApi.ts` / `authValidation.ts` / `validation.ts`, `*.test.ts`, `docs/*.md`, `docs/schema.sql`.
+- Backend items below are marked **(backend, READ-ONLY)**. New API route files still count as backend; get explicit approval before editing them.
+- Do not change the completed visual system while doing this: reuse `page`, `card`, `button`, `form-field`, `badge`, `empty-state`, BEM, and tokens.
+- Each item should end with `npx tsc --noEmit`, an eslint pass on touched files, a manual logged-in/logged-out check, and its own commit.
+
+## A. Session and auth foundation
+
+- [ ] Add a client session store/provider (new file, e.g. `app/ui/SessionProvider.tsx`) that calls `GET /api/auth/me`, exposes `{ user, role, loading, refresh, logout }`, and never stores the session token in JS.
+- [ ] Wrap the providers in `layout.tsx` with the session provider, preserving the current provider order and the `AppShell`/`Toast` placement.
+- [ ] Add a route guard in `AppShell`: public routes stay `/` and `/registration`; every other route redirects unauthenticated users to `/registration` and waits (skeleton/loading) instead of flashing content.
+- [ ] Add the inverse guard on `/registration` and the public landing: authenticated users go to `/user-dashboard` (or the decided landing target).
+- [ ] Add logout UI (header account menu or Profile) that calls `POST /api/auth/logout`, clears session/queue/notification state, and redirects to `/registration`.
+- [ ] Treat any `401` during normal fetches as an expired session: clear client state and redirect once, instead of leaving stale "not in a queue" screens.
+- [ ] Refresh session, queue, and notification state after login/register/logout so data never carries over between accounts.
+- [ ] Show the signed-in name and role in `UserHeader`; add an account menu with Profile, Settings, and Log out.
+- [ ] Decide admin visibility: show the Sidebar Admin group only for `role === "ADMIN"` or users owning/administering at least one queue. Hide the rest of Account/Admin when signed out. **(This resolves the first item.)**
+- [ ] Gate `/admin-dashboard` client-side to admins; show a clear "no admin access" state for ordinary users instead of a broken queue list.
+- [ ] Keep the public shell free of account/admin nav until a session exists.
+- [ ] Persist the sidebar open/closed preference (the current state resets on every reload).
+
+## B. Landing and registration flow
+
+- [ ] Decide the root route: either make `/` redirect to `/home` or turn it into the real landing page; remove the "empty page on purpose" copy.
+- [ ] Make the `/home` "Sign Up" button a real link/action: `/registration` when signed out, `/user-dashboard` when signed in.
+- [ ] Point successful login and registration at `/user-dashboard`, not the `/home` placeholder.
+- [ ] Show a "already signed in" shortcut on `/registration` rather than rendering the forms again.
+- [ ] Keep validation behavior unchanged, but verify the server's field-error mapping still renders after the session redirect guard lands.
+- [ ] Ensure `/registration` clears stale mode/error state when switching login/register after a failed submit.
+
+## C. User queue flows
+
+- [ ] Replace the hard-coded `mockQueueEntry` / `mockServices` in `app/user-dashboard/page.tsx` with `/api/me/entries` plus `/api/queues`; keep sample data only as an explicit offline/demo fallback.
+- [ ] Resolve the dashboard's current service name from the real queue data instead of `mockServices.find(...)`, which will not match server queue ids.
+- [ ] Add loading, error, and retry states to the dashboard; distinguish "not signed in", "not in a queue", and "request failed".
+- [ ] Replace the `mockHistory` seed in `/history` with a loading/error/empty flow; the current mock makes the real empty state unreachable.
+- [ ] Replace `mockNotifications` seeding in `NotificationContext` with a real initial fetch, loading/error state, and a refresh path; clear notifications on logout.
+- [ ] Add polling or visibility/focus refresh for notifications and `QueueContext` so position and "almost ready" updates appear without a manual reload.
+- [ ] Rework `QueueContext` so `401` and "not in any queue" are different states; the current single `error` string cannot tell them apart.
+- [ ] Re-fetch the entry after `joinQueue`/`leaveQueue` and after `serve-next` notifications, rather than trusting only the mutation response.
+- [ ] Handle the `SERVING`/completed transition: `/api/me/entries` excludes `COMPLETED`, so a served user currently drops straight to "not in a queue"; decide whether to show a served confirmation and for how long.
+- [ ] In `/join-queue`, honor the `?service=<id>` query parameter that the dashboard already generates.
+- [ ] Add an unauthenticated state to `/join-queue` and `/queue-status` (the guards should normally catch it, but direct API failures still need a message and retry).
+- [ ] Disable joining when a user is already in any queue and explain where to leave it; today this is enforced mostly by server `409`s.
+- [ ] Audit the legacy `/api/userQueue`, `/api/serveUser`, and `/api/editQueue` callers and migrate remaining screens to `/api/queues/*`.
+
+## D. Profile and preferences
+
+- [ ] Move the profile `fetch("api/me/profile")` out of the render body into an effect (or a hook) so it does not fire on every render.
+- [ ] Use `/api/me/profile` with a same-origin absolute path (`/api/me/profile`), which also removes the static-build `Invalid URL` warning.
+- [ ] Add loading, error, and `401` states to the Profile page.
+- [ ] Add an edit form for `fullName`, `phone`, and `preferences` using `PATCH /api/me/profile`; show per-field validation and a saved confirmation.
+- [ ] Keep email display read-only unless an email-change endpoint is added; label it as such.
+- [ ] Show account role and, for admins, the queues/orgs they can manage.
+- [ ] Add the logout action and link to Settings from Profile.
+
+## E. Admin dashboard
+
+- [ ] Replace the local `User` / `QueueOld` / `queueTest` classes with the shared server types and a typed front-end queue shape.
+- [ ] Load queues from `/api/queues` instead of legacy `../api/getQueues`, and map `queueId`/`queueLength`/`isOpen` correctly.
+- [ ] Remove hard-coded ids: queue ids must come from the server (not `q67${id}`), the org from the owner's organization (not `o0`), and test users from real account ids (not `u67`).
+- [ ] Replace local-only queue creation with `POST /api/queues` plus `orgId`, `name`, `description`, `expectedDurationMinutes`, `priorityLevel`, `maxCapacity`; handle `400`/`403` and refresh.
+- [ ] Replace the local-only open/close toggle with `PATCH /api/queues/:queueId` `{ isOpen }`, roll back the UI on failure, and refresh.
+- [ ] Wire the unused `deleteQueue` to `PATCH /api/queues/:queueId` `{ isActive: false }`, with confirmation and a deactivated/empty follow-up state.
+- [ ] Add queue editing (name, description, duration, priority, capacity) through `PATCH /api/queues/:queueId`.
+- [ ] Load the waiting list and current-serving person from `GET /api/queues/:queueId/entries`; replace the local `users` array.
+- [ ] Wire "Service Next User" to `POST /api/queues/:queueId/serve-next` and refresh the entries list.
+- [ ] Wire per-user "Remove" to `DELETE /api/queues/:queueId/entries/:entryId` and refresh.
+- [ ] Add loading, empty, error, and permission states to the admin list/panel/manage views.
+- [ ] Select an org when an owner controls more than one; use the queue's org for create calls.
+- [ ] **(backend, READ-ONLY)** Implement the missing admin endpoints: `POST /api/queues`, `PATCH /api/queues/:queueId`, `GET /api/queues/:queueId/entries`, `POST /api/queues/:queueId/serve-next`, `DELETE /api/queues/:queueId/entries/:entryId`, all using `requireOrgOwner` / `requireQueueAdmin`, `parseBody`, and the service layer.
+- [ ] **(backend, READ-ONLY)** Expose the caller's owned org ids and admin queue ids (or a dedicated "manageable queues" endpoint) from `/api/auth/me`; today only the account-level `role` is returned.
+
+## F. Roles, organizations, and admin correctness
+
+- [ ] Confirm the demo/admin accounts (`owner@example.com`, `admin@example.com`, and seeded `ADMIN` users) can actually manage the seeded orgs/queues.
+- [ ] Distinguish account `role === "ADMIN"` from per-queue `OWNER`/`ADMIN` access; the Sidebar and guard should not grant queue powers from the account role alone.
+- [ ] Add an explicit no-organization state for admins who own none, with a create-organization step or an explanatory empty state.
+- [ ] Add a "no manageable queues" state and a link to create one where allowed.
+- [ ] Audit every admin mutation for optimistic UI and failure rollback (open/close, create, edit, deactivate, serve, remove).
+- [ ] Surface `403` and `409` messages verbatim instead of a generic failure.
+
+## G. Cross-cutting correctness
+
+- [ ] Make `apiGet`/`apiSend` callers handle real failures; `apiGet` currently collapses `401`, `404`, `500`, and network errors into `null`.
+- [ ] Add error rollback to notification read/read-all mutations; they update optimistically and ignore the response today.
+- [ ] Add a single source of queue status copy/badges shared by dashboard, queue status, and history.
+- [ ] Refresh the notification bell after mutations on the Notifications page.
+- [ ] Verify all queue links use `queueId` consistently after the admin/legacy route cleanup.
+- [ ] Add integration checks with the seeded demo accounts for: signed-out redirect, login, join, almost-ready, serve, history, notification read, logout, admin create/edit/serve/remove.
+- [ ] Run `npx vitest run` and confirm the READ-ONLY service tests still pass after backend work.
+- [ ] Run `npm run build`, `npm run lint`, and a production smoke test; record any remaining issues here before closing the file.
