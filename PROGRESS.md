@@ -17,8 +17,8 @@ Step 1 of `PROMPT.md` complete: scope read-through and dependency-ordered checkl
 
 ## Step 4: Theme toggle and Settings route
 
-- [ ] `app/ui/ThemeToggle.tsx` and `app/ui/theme-toggle/theme-toggle.module.css` — new light/dark toggle (`data-theme="dark"` vs removed attribute, `localStorage` `"theme"`, `prefers-color-scheme` fallback).
-- [ ] `app/settings/page.tsx` and `app/ui/settings/settings.module.css` — new Settings route hosting `<ThemeToggle />` inside a settings card.
+- [x] `app/ui/ThemeToggle.tsx` and `app/ui/theme-toggle/theme-toggle.module.css` — new accessible light/dark toggle: sets/removes `data-theme="dark"`, persists `localStorage` `"theme"` in `try/catch`, reads the pre-paint script's resolved theme (saved value or `prefers-color-scheme` fallback).
+- [x] `app/settings/page.tsx` and `app/ui/settings/settings.module.css` — new Settings route using the `page`/`card` blocks and hosting `<ThemeToggle />` in an Appearance card.
 
 ## Step 5: Shared components and existing routes (one at a time)
 
