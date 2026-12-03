@@ -15,10 +15,12 @@
 - T12 — condensed admin dashboard (`app/ui/admin-dashboard/admin-dashboard.module.css`): denied shell gap `lg → md` and padding `lg → md`; rail gap/padding `md → sm` with the `0 0 18rem` desktop basis kept; create/edit form gaps `sm → xs` and edit padding `md → sm`; action/confirm/list gaps and status/error/hint padding stepped down one or two tokens; content gap `md → sm`, padding `lg → md` (mobile `sm`), panel padding `md → sm`; status-info gap `xl → md`; users/line gaps `xs → xxs`, user row padding `xs/sm → xxxs/sm`; panel info got `flex: 1 1 12rem; min-width: 0`, user rows/wrappers got `flex-wrap`/`min-width: 0`, and the action row got `align-items: flex-start` so the inline confirm does not stretch sibling buttons. Rail, panel-card borders, empty-state, and 48rem column stack kept.
 - T13 — repo-wide truncation and titles: added single-line ellipsis (`min-width: 0`, `nowrap`, `overflow: hidden`, `text-overflow: ellipsis`) to the header identity/name, history service cell, admin queue item/panel value/manage title/user name, profile values/org title/queue name, and dashboard current/service names. Added native `title` attributes on every truncated user/service/queue/org name and on clamped descriptions. Notification and dashboard note messages are now multi-line clamped to three lines with a `title`. Added `min-width: 0` + `minmax(0, 1fr)` to the dashboard columns/panels, profile rows/grids, and admin queue rail so long names cannot widen the page.
 - T14 — normalized hover/focus and targets: `blocks.css` buttons now share a `--mauve-color` `:focus-visible` ring, recover primary/danger hover fills on focus, and scale `1.05` with a transform transition; hover/focus pairs were added to header brand/nav/trigger/menu items, notification filters, admin queue heading/items, toast links/close, theme toggle, dashboard note/view-all links, join notice links, and the registration toggle. Icon controls scale `1.1` (bell, toast close, open-sidebar) and the open-sidebar width moved to `--tap-target`. Header links/trigger/menu items, notification filters, registration toggle, admin queue heading/items, and the toast close now meet `--tap-target` (the admin queue item centers text with `calc((var(--tap-target) - 1.4em) / 2)` padding so its ellipsis keeps working). All scales use only `1.05`/`1.1` and existing transition tokens; transforms are declared on resting rules for symmetric exits.
+- T15 — removed the legacy blue token: the dashboard waiting dot now uses `--sapphire-color`, which keeps a comparable cool-blue contrast in both themes (dark sapphire is close in luminance to the old dark blue). Grep confirmed no other `--blue-color` consumers, so both theme declarations were deleted from `globals.css`.
 
 ## Verification
 
 - `npx tsc --noEmit` passes.
+- T15: `rg '--blue-color' app/ui` returns no hits; only progress/guide docs still mention the name.
 - `npm run lint` was not rerun for T14 because only CSS Modules plus `blocks.css` changed; the last run reported only the two baseline findings (`QueueContext.tsx:73`, `getQueues/route.ts:4`).
 - Token-only spacing; no new hex, radii, durations, scales, or font sizes.
 - `git diff --check` is clean.
@@ -28,7 +30,7 @@
 
 ## Next
 
-- T15 — Remove the legacy blue token reference (`app/ui/user-dashboard/user-dashboard.module.css`).
+- T16 — Final repository-wide verification (`UI-PROGRESS.md`).
 
 ## Pending visual checks
 
@@ -40,3 +42,4 @@
 - T12: admin loading skeleton and genuine empty state (no queues) in light and dark.
 - T13: admin waiting-list user row with a real long user name (entries endpoint unimplemented, so verified by CSS inspection only).
 - T14: keyboard-only pass over header, sidebar, buttons, filters, menus, toasts, and admin rows to confirm every focus ring is visible, hover/focus scales feel even, and the enlarged tap targets do not crowd the header, filters, toast, or admin queue rail. No browser is installed, so this pass is pending and T14 was checked by CSS inspection only.
+- T15: dashboard waiting dot and queue-status waiting badge in light and dark; confirm the sapphire dot still separates from the neutral, almost-ready, and served states. No browser is installed, so T15 was checked by token/grep inspection only.

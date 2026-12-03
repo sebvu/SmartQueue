@@ -177,7 +177,7 @@ handlers, imports, data flow, copy, or API code.
     toasts, admin rows.
   - Commit: `style: normalize hover and focus affordances`
 
-- [ ] **T15 — Remove the legacy blue token reference**
+- [x] **T15 — Remove the legacy blue token reference**
   - Files: `app/ui/user-dashboard/user-dashboard.module.css`
   - Change: Replace `--blue-color` on the waiting dot with the sanctioned
     `--sky-color`/`--sapphire-color` token, then remove the unused `--blue-color`
