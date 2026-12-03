@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNotifications } from "@/app/lib/NotificationContext";
+import { useNotifications } from "@/app/ui/NotificationProvider";
 import { mockQueueEntry, mockServices } from "@/app/lib/mockData";
 import { apiRequest } from "@/app/lib/api";
 import {
@@ -155,7 +155,11 @@ function useDashboardData(): DashboardState {
 }
 
 export default function UserDashboardPage() {
-  const { notifications, unreadCount } = useNotifications();
+  const {
+    notifications,
+    unreadCount,
+    status: notificationStatus,
+  } = useNotifications();
   const {
     entry,
     entryQueueName,
@@ -471,11 +475,29 @@ export default function UserDashboardPage() {
                 className={`${styles["user-dashboard__unread-count"]} ${styles["user-dashboard__unread-count--context-sm"]}`}
                 aria-live="polite"
               >
-                {unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}
+                {notificationStatus === "loading"
+                  ? "Loading updates..."
+                  : notificationStatus === "error"
+                    ? "Updates unavailable"
+                    : unreadCount > 0
+                      ? `${unreadCount} unread`
+                      : "All caught up"}
               </p>
             </div>
 
-            {latest.length === 0 ? (
+            {notificationStatus === "loading" ? (
+              <p
+                className={`${styles["user-dashboard__empty-text"]} ${styles["user-dashboard__empty-text--context-sm"]}`}
+              >
+                Loading your notifications...
+              </p>
+            ) : notificationStatus === "error" ? (
+              <p
+                className={`${styles["user-dashboard__empty-text"]} ${styles["user-dashboard__empty-text--context-sm"]}`}
+              >
+                Updates could not be loaded right now.
+              </p>
+            ) : latest.length === 0 ? (
               <p
                 className={`${styles["user-dashboard__empty-text"]} ${styles["user-dashboard__empty-text--context-sm"]}`}
               >

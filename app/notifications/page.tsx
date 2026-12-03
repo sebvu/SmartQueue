@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useNotifications } from "@/app/lib/NotificationContext";
+import Link from "next/link";
+import { useNotifications } from "@/app/ui/NotificationProvider";
 import type { AppNotification } from "@/app/lib/types";
 import styles from "@/app/ui/notifications/notifications.module.css";
 
@@ -48,8 +49,15 @@ function TypeIcon({ type }: { type: AppNotification["type"] }) {
 }
 
 export default function NotificationsPage() {
-  const { notifications, unreadCount, markAsRead, markAllAsRead } =
-    useNotifications();
+  const {
+    notifications,
+    unreadCount,
+    markAsRead,
+    markAllAsRead,
+    status,
+    errorMessage,
+    refresh,
+  } = useNotifications();
   const [filter, setFilter] = useState<Filter>("all");
 
   const sorted = useMemo(
@@ -64,8 +72,22 @@ export default function NotificationsPage() {
   const visible =
     filter === "unread" ? sorted.filter((n) => !n.read) : sorted;
 
+  const summary =
+    status === "loading"
+      ? "Loading notifications..."
+      : status === "signed-out"
+        ? "Sign in to see your notifications"
+        : status === "error"
+          ? "Notifications unavailable"
+          : unreadCount > 0
+            ? `${unreadCount} unread`
+            : "You're all caught up";
+
   return (
-    <main className={`page ${styles.notifications}`}>
+    <main
+      className={`page ${styles.notifications}`}
+      aria-busy={status === "loading"}
+    >
       <header className={`page__header ${styles["notifications__header"]}`}>
         <div>
           <h1
@@ -77,55 +99,138 @@ export default function NotificationsPage() {
             className={`page__subtitle ${styles["notifications__summary"]} ${styles["notifications__summary--context-sm"]}`}
             aria-live="polite"
           >
-            {unreadCount > 0
-              ? `${unreadCount} unread`
-              : "You're all caught up"}
+            {summary}
           </p>
         </div>
-        <button
-          type="button"
-          className={`button button--secondary ${styles["notifications__mark-all"]}`}
-          onClick={markAllAsRead}
-          disabled={unreadCount === 0}
-        >
-          Mark all as read
-        </button>
+        <div className={styles["notifications__actions"]}>
+          <button
+            type="button"
+            className={`button button--secondary ${styles["notifications__refresh"]}`}
+            onClick={refresh}
+            disabled={status === "loading" || status === "signed-out"}
+          >
+            Refresh
+          </button>
+          <button
+            type="button"
+            className={`button button--secondary ${styles["notifications__mark-all"]}`}
+            onClick={markAllAsRead}
+            disabled={status !== "ready" || unreadCount === 0}
+          >
+            Mark all as read
+          </button>
+        </div>
       </header>
 
-      <div
-        className={styles["notifications__filters"]}
-        role="group"
-        aria-label="Filter notifications"
-      >
-        <button
-          type="button"
-          className={`${styles["notifications__filter"]} ${styles["notifications__filter--context-sm"]}`}
-          aria-pressed={filter === "all"}
-          onClick={() => setFilter("all")}
-        >
-          All
-          <span
-            className={`${styles["notifications__count"]} ${styles["notifications__count--context-xxs"]}`}
+      {status === "error" && (
+        <div className={styles["notifications__error-banner"]} role="alert">
+          <p
+            className={`${styles["notifications__error-text"]} ${styles["notifications__error-text--context-sm"]}`}
           >
-            {notifications.length}
-          </span>
-        </button>
-        <button
-          type="button"
-          className={`${styles["notifications__filter"]} ${styles["notifications__filter--context-sm"]}`}
-          aria-pressed={filter === "unread"}
-          onClick={() => setFilter("unread")}
-        >
-          Unread
-          <span
-            className={`${styles["notifications__count"]} ${styles["notifications__count--context-xxs"]}`}
+            {errorMessage ?? "Notifications could not be loaded."}
+          </p>
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={refresh}
           >
-            {unreadCount}
-          </span>
-        </button>
-      </div>
+            Try again
+          </button>
+        </div>
+      )}
 
-      {visible.length === 0 ? (
+      {status === "ready" && (
+        <div
+          className={styles["notifications__filters"]}
+          role="group"
+          aria-label="Filter notifications"
+        >
+          <button
+            type="button"
+            className={`${styles["notifications__filter"]} ${styles["notifications__filter--context-sm"]}`}
+            aria-pressed={filter === "all"}
+            onClick={() => setFilter("all")}
+          >
+            All
+            <span
+              className={`${styles["notifications__count"]} ${styles["notifications__count--context-xxs"]}`}
+            >
+              {notifications.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`${styles["notifications__filter"]} ${styles["notifications__filter--context-sm"]}`}
+            aria-pressed={filter === "unread"}
+            onClick={() => setFilter("unread")}
+          >
+            Unread
+            <span
+              className={`${styles["notifications__count"]} ${styles["notifications__count--context-xxs"]}`}
+            >
+              {unreadCount}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {status === "loading" ? (
+        <div className={`card ${styles["notifications__card"]}`}>
+          <div
+            className={styles["notifications__skeleton"]}
+            role="status"
+            aria-live="polite"
+          >
+            <span
+              className={`${styles["notifications__skeleton-line"]} ${styles["notifications__skeleton-line--short"]}`}
+              aria-hidden="true"
+            />
+            <span
+              className={styles["notifications__skeleton-line"]}
+              aria-hidden="true"
+            />
+            <span
+              className={`${styles["notifications__skeleton-line"]} ${styles["notifications__skeleton-line--wide"]}`}
+              aria-hidden="true"
+            />
+            <span className={styles["notifications__sr-only"]}>
+              Loading your notifications...
+            </span>
+          </div>
+        </div>
+      ) : status === "signed-out" ? (
+        <section className={`empty-state ${styles["notifications__empty"]}`}>
+          <h2
+            className={`${styles["notifications__empty-title"]} ${styles["notifications__empty-title--context-md"]}`}
+          >
+            You&apos;re signed out
+          </h2>
+          <p
+            className={`${styles["notifications__empty-text"]} ${styles["notifications__empty-text--context-sm"]}`}
+          >
+            Sign in to see updates about your place in line.
+          </p>
+          <Link
+            href="/registration"
+            className={`button button--primary ${styles["notifications__empty-link"]}`}
+          >
+            Sign in
+          </Link>
+        </section>
+      ) : status === "error" ? (
+        <section className={`empty-state ${styles["notifications__empty"]}`}>
+          <h2
+            className={`${styles["notifications__empty-title"]} ${styles["notifications__empty-title--context-md"]}`}
+          >
+            Couldn&apos;t load notifications
+          </h2>
+          <p
+            className={`${styles["notifications__empty-text"]} ${styles["notifications__empty-text--context-sm"]}`}
+          >
+            Your updates reappear once the connection is back.
+          </p>
+        </section>
+      ) : visible.length === 0 ? (
         <section className={`empty-state ${styles["notifications__empty"]}`}>
           <h2
             className={`${styles["notifications__empty-title"]} ${styles["notifications__empty-title--context-md"]}`}

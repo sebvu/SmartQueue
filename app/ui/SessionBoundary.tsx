@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { NotificationProvider } from "@/app/lib/NotificationContext";
+import { NotificationProvider } from "@/app/ui/NotificationProvider";
 import { QueueProvider } from "@/app/lib/QueueContext";
 import { useSession } from "@/app/ui/SessionProvider";
 import Toast from "@/app/ui/Toast";

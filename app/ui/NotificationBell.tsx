@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useNotifications } from "../lib/NotificationContext";
+import { useNotifications } from "@/app/ui/NotificationProvider";
 import styles from "./notification-bell/notification-bell.module.css";
 
 export default function NotificationBell() {

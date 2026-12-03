@@ -2,22 +2,19 @@
 
 ## Progress
 
-- Closed the history loading/error/empty item in section C.
-- Removed the `mockHistory` seed from `/history`; the page now starts empty and fetches the signed-in user's history from `/api/me/history` with `apiRequest`.
-- Added distinct `loading | ready | signed-out | error` states:
-  - Loading renders reduced-motion-aware skeleton rows with a live-region label.
-  - A `401` renders a signed-out card with a sign-in link.
-  - Server/network failures render an alert banner with the server message and a "Try again" retry, plus an unavailable empty state.
-  - A successful response with no visits now reaches the real "No history yet" empty state.
-- The summary line reflects loading, signed-out, error, empty, and visit counts.
-- Added focus styling for the empty-state action and the error banner styles.
+- Closed the notification-fetch item in section C.
+- Added `app/ui/NotificationProvider.tsx`, a session-aware replacement for the mock-seeded `app/lib/NotificationContext.tsx` (left untouched because `app/lib/**` is READ-ONLY).
+- Notifications now start empty and load from `/api/me/notifications` only after the session check. The provider exposes distinct `loading | ready | signed-out | error` states, an error message, and a `refresh()` path.
+- Notifications clear on logout: `SessionBoundary` keys the provider by account/session identity, so a logout or account switch remounts an empty store and the provider also clears data when the user is null.
+- The Notifications page now has a loading skeleton, signed-out card with a sign-in link, error banner with "Try again", a manual Refresh action, and real empty states. The dashboard notification panel reflects loading/error instead of claiming "All caught up".
+- Migrated all `useNotifications` imports to the new provider (bell, toast, dashboard, notifications page, session boundary).
 
 ## Current state
 
 - `npx tsc --noEmit` passes.
-- `npx eslint app/history/page.tsx` passes.
-- Touched files: `app/history/page.tsx`, `app/ui/history/history.module.css`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
-- No READ-ONLY, backend, schema, or `agent.sh` changes.
+- `npx eslint` passes on all touched files.
+- Touched files: `app/ui/NotificationProvider.tsx` (new), `app/ui/SessionBoundary.tsx`, `app/ui/NotificationBell.tsx`, `app/ui/Toast.tsx`, `app/ui/notifications/notifications.module.css`, `app/notifications/page.tsx`, `app/user-dashboard/page.tsx`, `PROGRESS-LOGIC.md`, `HANDOFF.md`.
+- No READ-ONLY, backend, schema, or `agent.sh` changes. `app/lib/NotificationContext.tsx` remains in place, now unused by the app.
 
 ## Blockers and READ-ONLY notes
 
@@ -26,4 +23,4 @@
 
 ## Exact next item
 
-- [ ] Replace `mockNotifications` seeding in `NotificationContext` with a real initial fetch, loading/error state, and a refresh path; clear notifications on logout.
+- [ ] Add polling or visibility/focus refresh for notifications and `QueueContext` so position and "almost ready" updates appear without a manual reload.

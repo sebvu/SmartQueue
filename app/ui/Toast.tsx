@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useNotifications } from "@/app/lib/NotificationContext";
+import { useNotifications } from "@/app/ui/NotificationProvider";
 import styles from "@/app/ui/toast/toast.module.css";
 
 const TYPE_LABELS = {
