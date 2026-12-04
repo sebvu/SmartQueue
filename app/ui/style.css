@@ -2,20 +2,32 @@ html {
   height: 100%;
 }
 
-/* colors defined are discretionary, but these are sensible default */
-
 body {
   display: flex;
   flex-direction: column;
-  justify-content: center;
 
-  min-height: 100%;
-  padding: 4rem 2rem;
+  min-height: 100svh;
+  padding: 0;
 
-  background-color: var(--background-pane);
   color: var(--text-color);
+  background:
+    center / cover var(--background-pane)
+    url("/backdrops/light-background.jpg");
+  background-blend-mode: hard-light;
+  background-attachment: fixed;
 
-  font-weight: 200;
+  font-family: var(--font-ui);
+  font-weight: 400;
+}
+
+:root[data-theme="dark"] body {
+  background-image: url("/backdrops/dark-background.jpg");
+}
+
+#app-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 h1,
@@ -24,5 +36,182 @@ h3,
 h4,
 h5,
 h6 {
-  color: var(--subtext0-color);
+  color: var(--text-color);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  color: inherit;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--selection-bacground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Shared BEM primitives used across route modules. */
+.page {
+  width: min(100%, 78rem);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.glass {
+  border-radius: var(--radius-md);
+  background-color: rgb(from var(--background-pane) r g b / 0.85);
+  box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  min-height: 44px;
+  padding: 0.65rem 1.15rem;
+
+  color: var(--cross-dark-text);
+  background-color: var(--lavender-color);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 15px rgb(from var(--text-color) r g b / 0.35);
+
+  font-size: var(--size-xs);
+  font-weight: 700;
+  text-decoration: none;
+
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.button:hover {
+  transform: scale(1.08);
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.button--destructive {
+  background-color: var(--red-color);
+  box-shadow: 0 0 15px rgb(from var(--red-color) r g b / 0.55);
+}
+
+.button--quiet {
+  color: var(--subtext1-color);
+  background: transparent;
+  box-shadow: none;
+}
+
+.button--quiet:hover {
+  color: var(--text-color);
+  background-color: rgb(from var(--lavender-color) r g b / 0.12);
+  box-shadow: none;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  padding: 0.3rem 0.7rem;
+
+  border: 1px solid var(--surface1-color);
+  border-radius: var(--radius-pill);
+
+  font-size: var(--size-xxs);
+  white-space: nowrap;
+}
+
+.badge__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge--waiting {
+  color: var(--blue-color);
+  border-color: var(--blue-color);
+}
+
+.badge--almost {
+  color: var(--yellow-color);
+  border-color: var(--yellow-color);
+  background-color: rgb(from var(--yellow-color) r g b / 0.1);
+}
+
+.badge--served {
+  color: var(--green-color);
+  border-color: var(--green-color);
+}
+
+.badge--danger {
+  color: var(--red-color);
+  border-color: var(--red-color);
+}
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.7rem 0.85rem;
+
+  color: var(--text-color);
+  background-color: var(--secondary-pane2);
+  border: 1px solid var(--surface1-color);
+  border-radius: var(--radius-sm);
+
+  font-size: var(--size-sm);
+}
+
+.field::placeholder {
+  color: var(--overlay1-color);
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

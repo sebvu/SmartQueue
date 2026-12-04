@@ -14,11 +14,11 @@ export default function Toast() {
 
   return (
     // The live region stays mounted so screen readers announce new toasts.
-    <div className={styles.region} role="status" aria-live="polite">
+    <div className={styles["toast"]} role="status" aria-live="polite">
       {toast && (
         // key restarts the entrance animation when a new toast replaces an old one
-        <div key={toast.id} className={styles.toast}>
-          <span className={styles.icon} aria-hidden="true">
+        <div key={toast.id} className={styles["toast__item"]}>
+          <span className={styles["toast__icon"]} aria-hidden="true">
             <svg
               viewBox="0 0 24 24"
               width="20"
@@ -33,12 +33,12 @@ export default function Toast() {
               <path d="M13.7 21a2 2 0 0 1-3.4 0" />
             </svg>
           </span>
-          <div className={styles.body}>
-            <p className={styles.type}>{TYPE_LABELS[toast.type]}</p>
-            <p className={styles.message}>{toast.message}</p>
+          <div className={styles["toast__body"]}>
+            <p className={styles["toast__type"]}>{TYPE_LABELS[toast.type]}</p>
+            <p className={styles["toast__message"]}>{toast.message}</p>
             <Link
               href="/notifications"
-              className={styles.link}
+              className={styles["toast__link"]}
               onClick={dismissToast}
             >
               View notifications
@@ -46,7 +46,7 @@ export default function Toast() {
           </div>
           <button
             type="button"
-            className={styles.close}
+            className={styles["toast__close"]}
             onClick={dismissToast}
             aria-label="Dismiss notification"
           >

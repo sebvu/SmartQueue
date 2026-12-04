@@ -1,0 +1,56 @@
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  padding: 0.5rem 0.75rem 0.5rem 0.65rem;
+
+  background-color: rgb(from var(--background-pane) r g b / 0.82);
+  border-radius: var(--radius-pill);
+  box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
+}
+
+.app-header__brand {
+  margin-inline: 0.25rem auto;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.app-header__toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  color: var(--text-color);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.app-header__toggle:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgb(from var(--text-color) r g b / 0.35);
+}
+
+.app-header__toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
+@media (max-width: 40rem) {
+  .app-header {
+    gap: 0.4rem;
+  }
+}
