@@ -115,21 +115,29 @@ export function updateProfile(
 
 // ---------------------------------------------------------------- sessions
 
-export function insertSession(token: string, userId: string): void {
+export function insertSession(token: string, userId: string, expiresAt: string): void {
   getDb()
-    .prepare("INSERT INTO session (token, user_id, created_at) VALUES (?, ?, ?)")
-    .run(token, userId, new Date().toISOString());
+    .prepare("INSERT INTO session (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
+    .run(token, userId, new Date().toISOString(), expiresAt);
 }
 
 export function deleteSession(token: string): void {
   getDb().prepare("DELETE FROM session WHERE token = ?").run(token);
 }
 
+export function sessionExists(token: string): boolean {
+  return !!getDb()
+    .prepare("SELECT 1 FROM session WHERE token = ? AND expires_at > ?")
+    .get(token, new Date().toISOString());
+}
+
 export function findUserBySession(token: string): User | null {
   const row = getDb()
-    .prepare(`${USER_SELECT} JOIN session s ON s.user_id = c.user_id WHERE s.token = ?`)
-    .get(token) as UserRow | undefined;
-  return row ? toUser(row) : null;
+    .prepare(`${USER_SELECT} JOIN session s ON s.user_id = c.user_id WHERE s.token = ? AND s.expires_at > ?`)
+    .get(token, new Date().toISOString()) as UserRow | undefined;
+  if (row) return toUser(row);
+  getDb().prepare("DELETE FROM session WHERE expires_at <= ?").run(new Date().toISOString());
+  return null;
 }
 
 // ---------------------------------------------------------------- organizations and admins

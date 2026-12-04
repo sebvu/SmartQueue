@@ -133,7 +133,8 @@ CREATE INDEX IF NOT EXISTS ix_notification_user ON notification(user_id);
 CREATE TABLE IF NOT EXISTS session (
   token      TEXT PRIMARY KEY,
   user_id    TEXT NOT NULL REFERENCES user_credentials(user_id) ON DELETE CASCADE,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
 );
 `;
 
