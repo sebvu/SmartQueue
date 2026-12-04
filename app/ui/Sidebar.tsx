@@ -44,6 +44,11 @@ const SECONDARY_LINKS = [
     label: "Admin",
     path: "M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z",
   },
+  {
+    href: "/reports",
+    label: "Reports",
+    path: "M5 3h14v18H5Zm3 4v2h8V7Zm0 4v2h8v-2Zm0 4v2h5v-2Z",
+  },
 ];
 
 type NavLink = (typeof PRIMARY_LINKS)[number];
