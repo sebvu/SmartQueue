@@ -39,6 +39,7 @@ export function getDb(): Db {
     db.pragma("journal_mode = WAL");
     db.pragma("foreign_keys = ON");
     db.exec(SCHEMA_SQL);
+    migrate(db);
     seedIfEmpty(db);
     globalForDb.__smartQueueDb = db;
   }
@@ -52,8 +53,32 @@ export function resetDb(): Db {
   for (const table of TABLES_IN_DROP_ORDER) db.exec(`DROP TABLE IF EXISTS ${table}`);
   db.pragma("foreign_keys = ON");
   db.exec(SCHEMA_SQL);
+  migrate(db);
   seedIfEmpty(db);
   return db;
+}
+
+// Databases created before a column existed keep their old tables (CREATE TABLE IF NOT EXISTS
+// does not change them), so new columns are added here. Safe to run every time.
+export function migrate(db: Db): void {
+  const columns = db.prepare("PRAGMA table_info(queue_entry)").all() as { name: string }[];
+  if (!columns.some((c) => c.name === "served_at")) {
+    db.exec("ALTER TABLE queue_entry ADD COLUMN served_at TEXT");
+  }
+}
+
+// Demo data only: a finished visit started being served partway through, and the visit
+// being served now started 10 minutes after joining. Real visits get the real time from advanceQueue.
+export function seedServedAt(joinedAt: string, endedAt: string | null, status: string): string | null {
+  const utc = (t: string) => Date.parse(t.endsWith("Z") ? t : `${t}Z`);
+  const format = (ms: number) => new Date(ms).toISOString().slice(0, 19) + (joinedAt.endsWith("Z") ? "Z" : "");
+  if (status === "SERVING") return format(utc(joinedAt) + 10 * 60000);
+  if (status === "COMPLETED" && endedAt) {
+    const start = utc(joinedAt);
+    const minutes = Math.max(1, Math.round(((utc(endedAt) - start) * 0.4) / 60000));
+    return format(start + minutes * 60000);
+  }
+  return null;
 }
 
 // ---- Queue order ----
@@ -139,11 +164,11 @@ function seedIfEmpty(db: Db): void {
     for (const r of mockCustomRoles) insertRole.run(r.roleId, r.queueId, r.name, r.priorityWeight);
 
     const insertEntry = db.prepare(
-      "INSERT INTO queue_entry (entry_id, queue_id, user_id, joined_at, ended_at, status) VALUES (?, ?, ?, ?, ?, ?)"
+      "INSERT INTO queue_entry (entry_id, queue_id, user_id, joined_at, served_at, ended_at, status) VALUES (?, ?, ?, ?, ?, ?, ?)"
     );
     const insertEntryRole = db.prepare("INSERT INTO queue_entry_role (entry_id, role_id) VALUES (?, ?)");
     for (const e of mockQueueEntries) {
-      insertEntry.run(e.entryId, e.queueId, e.userId, e.joinedAt, e.endedAt, e.status);
+      insertEntry.run(e.entryId, e.queueId, e.userId, e.joinedAt, seedServedAt(e.joinedAt, e.endedAt, e.status), e.endedAt, e.status);
       for (const roleId of e.roleIds) insertEntryRole.run(e.entryId, roleId);
     }
 
