@@ -7,6 +7,7 @@ import { apiGet } from "@/app/lib/api";
 import { toHistoryItem, type ApiHistoryItem } from "@/app/lib/apiMappers";
 import type { HistoryItem } from "@/app/lib/types";
 import AppShell from "@/app/ui/AppShell";
+import Skeleton from "@/app/ui/Skeleton";
 import styles from "@/app/ui/history/history.module.css";
 
 const OUTCOME_LABELS: Record<HistoryItem["outcome"], string> = {
@@ -31,14 +32,24 @@ function formatDate(date: string): string {
   });
 }
 
+type LoadState = "loading" | "ready" | "sample";
+
 export default function HistoryPage() {
-  // Start with the sample data, then replace it with the signed-in user's real history.
-  const [history, setHistory] = useState<HistoryItem[]>(mockHistory);
+  // Load into a skeleton; only fall back to the sample data when the request fails.
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [load, setLoad] = useState<LoadState>("loading");
 
   useEffect(() => {
     let cancelled = false;
     apiGet<ApiHistoryItem[]>("/api/me/history").then((data) => {
-      if (!cancelled && data) setHistory(data.map(toHistoryItem));
+      if (cancelled) return;
+      if (data) {
+        setHistory(data.map(toHistoryItem));
+        setLoad("ready");
+      } else {
+        setHistory(mockHistory);
+        setLoad("sample");
+      }
     });
     return () => {
       cancelled = true;
@@ -55,13 +66,21 @@ export default function HistoryPage() {
         <header className={styles["history__header"]}>
           <h1 className={styles["history__title"]}>History</h1>
           <p className={styles["history__summary"]}>
-            {items.length === 0
-              ? "No past visits"
-              : `${items.length} ${items.length === 1 ? "visit" : "visits"}, ${servedCount} served`}
+            {load === "loading"
+              ? "Loading visits"
+              : items.length === 0
+                ? "No past visits"
+                : `${items.length} ${items.length === 1 ? "visit" : "visits"}, ${servedCount} served`}
           </p>
         </header>
 
-        {items.length === 0 ? (
+        {load === "loading" ? (
+          <Skeleton
+            rows={4}
+            label="Loading your history"
+            block={styles["history__skeleton"]}
+          />
+        ) : items.length === 0 ? (
           <section className={styles["history__empty"]}>
             <h2 className={styles["history__empty-title"]}>No history yet</h2>
             <p className={styles["history__empty-text"]}>
@@ -95,6 +114,12 @@ export default function HistoryPage() {
               </li>
             ))}
           </ul>
+        )}
+
+        {load === "sample" && (
+          <p className={styles["history__notice"]} role="status">
+            Showing sample data because your history could not load.
+          </p>
         )}
       </main>
     </AppShell>
