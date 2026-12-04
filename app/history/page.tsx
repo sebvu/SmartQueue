@@ -6,7 +6,7 @@ import { mockHistory } from "@/app/lib/mockData";
 import { apiGet } from "@/app/lib/api";
 import { toHistoryItem, type ApiHistoryItem } from "@/app/lib/apiMappers";
 import type { HistoryItem } from "@/app/lib/types";
-import UserHeader from "@/app/ui/UserHeader";
+import AppShell from "@/app/ui/AppShell";
 import styles from "@/app/ui/history/history.module.css";
 
 const OUTCOME_LABELS: Record<HistoryItem["outcome"], string> = {
@@ -50,8 +50,7 @@ export default function HistoryPage() {
   const servedCount = items.filter((item) => item.outcome === "served").length;
 
   return (
-    <>
-      <UserHeader />
+    <AppShell>
       <main className={styles.page}>
         <header className={styles.header}>
           <h1 className={styles.title}>History</h1>
@@ -73,42 +72,31 @@ export default function HistoryPage() {
             </Link>
           </section>
         ) : (
-          <div className={styles.card}>
-            <table className={styles.table}>
-              <caption className={styles.srOnly}>Past queue visits, newest first</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className={styles.th}>
-                    Date
-                  </th>
-                  <th scope="col" className={styles.th}>
-                    Service
-                  </th>
-                  <th scope="col" className={styles.th}>
-                    Outcome
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id} className={styles.row}>
-                    <td className={styles.date}>
-                      <time dateTime={item.date}>{formatDate(item.date)}</time>
-                    </td>
-                    <td className={styles.service}>{item.serviceName}</td>
-                    <td className={styles.outcomeCell}>
-                      <span className={`${styles.badge} ${OUTCOME_CLASS[item.outcome]}`}>
-                        <span className={styles.dot} aria-hidden="true" />
-                        {OUTCOME_LABELS[item.outcome]}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul
+            className={styles.timeline}
+            aria-label="Past queue visits, newest first"
+          >
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className={`${styles.item} ${OUTCOME_CLASS[item.outcome]}`}
+              >
+                <div className={styles.itemBody}>
+                  <p className={styles.service}>{item.serviceName}</p>
+                  <time className={styles.date} dateTime={item.date}>
+                    {formatDate(item.date)}
+                  </time>
+                </div>
+
+                <span className={styles.badge}>
+                  <span className={styles.dot} aria-hidden="true" />
+                  {OUTCOME_LABELS[item.outcome]}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </main>
-    </>
+    </AppShell>
   );
 }
