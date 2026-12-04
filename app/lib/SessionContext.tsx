@@ -62,6 +62,14 @@ export function SessionProvider({
     if (result.ok && result.data) {
       setLastFailed(false);
       if (mounted.current) setSession(result.data);
+
+      // A restore can put a public page on screen before the old tree unmounts; finish
+      // the redirect the public layout would have made.
+      const path = window.location.pathname;
+      if (path === "/home" || path === "/registration") {
+        router.replace("/user-dashboard");
+      }
+
       return true;
     }
 
