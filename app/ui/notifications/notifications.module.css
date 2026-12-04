@@ -109,6 +109,18 @@
 
 /* ---- List ---- */
 
+/* Match the real two-line row: 1rem padding + 83.2px body = 115.2px. */
+.notifications .notifications__skeleton {
+  min-height: 7.2rem;
+  padding: 1rem;
+  border-radius: var(--radius-sm);
+}
+
+/* Match the list gap so the block does not shift when rows replace shimmers. */
+.notifications [class*="skeleton-group"] {
+  gap: 0.6rem;
+}
+
 .notifications__list {
   display: flex;
   flex-direction: column;
@@ -236,6 +248,12 @@
   color: var(--subtext1-color);
   font-size: var(--size-sm);
   line-height: 1.6;
+}
+
+.notifications__notice {
+  margin-top: var(--size-md);
+  color: var(--subtext0-color);
+  font-size: var(--size-xs);
 }
 
 

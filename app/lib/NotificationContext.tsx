@@ -16,8 +16,11 @@ import { toNotification, type ApiNotification } from "./apiMappers";
 
 type NotificationType = AppNotification["type"];
 
+type NotificationStatus = "loading" | "ready" | "sample";
+
 type NotificationContextValue = {
   notifications: AppNotification[];
+  status: NotificationStatus;
   unreadCount: number;
   toast: AppNotification | null;
   addNotification: (message: string, type: NotificationType) => void;
@@ -31,16 +34,23 @@ const NotificationContext = createContext<NotificationContextValue | null>(null)
 const TOAST_DURATION_MS = 4000;
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
-  const [notifications, setNotifications] =
-    useState<AppNotification[]>(mockNotifications);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [status, setStatus] = useState<NotificationStatus>("loading");
   const [toast, setToast] = useState<AppNotification | null>(null);
 
   // Load the signed-in user's notifications from the API. If that fails (for example,
-  // not logged in yet), keep the sample data so the screen still works.
+  // not logged in yet), fall back to the sample data so the screen still works.
   useEffect(() => {
     let cancelled = false;
     apiGet<ApiNotification[]>("/api/me/notifications").then((data) => {
-      if (!cancelled && data) setNotifications(data.map(toNotification));
+      if (cancelled) return;
+      if (data) {
+        setNotifications(data.map(toNotification));
+        setStatus("ready");
+      } else {
+        setNotifications(mockNotifications);
+        setStatus("sample");
+      }
     });
     return () => {
       cancelled = true;
@@ -92,6 +102,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       notifications,
+      status,
       unreadCount,
       toast,
       addNotification,
@@ -99,7 +110,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       markAllAsRead,
       dismissToast,
     }),
-    [notifications, unreadCount, toast, addNotification, markAsRead, markAllAsRead, dismissToast]
+    [notifications, status, unreadCount, toast, addNotification, markAsRead, markAllAsRead, dismissToast]
   );
 
   return (

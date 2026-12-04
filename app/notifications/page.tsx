@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useNotifications } from "@/app/lib/NotificationContext";
 import type { AppNotification } from "@/app/lib/types";
 import AppShell from "@/app/ui/AppShell";
+import Skeleton from "@/app/ui/Skeleton";
 import styles from "@/app/ui/notifications/notifications.module.css";
 
 type Filter = "all" | "unread";
@@ -51,7 +52,7 @@ function TypeIcon({ type }: { type: AppNotification["type"] }) {
 }
 
 export default function NotificationsPage() {
-  const { notifications, unreadCount, markAsRead, markAllAsRead } =
+  const { notifications, status, unreadCount, markAsRead, markAllAsRead } =
     useNotifications();
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -74,9 +75,11 @@ export default function NotificationsPage() {
         <div>
           <h1 className={styles["notifications__title"]}>Notifications</h1>
           <p className={styles["notifications__summary"]} aria-live="polite">
-            {unreadCount > 0
-              ? `${unreadCount} unread`
-              : "You're all caught up"}
+            {status === "loading"
+              ? "Loading"
+              : unreadCount > 0
+                ? `${unreadCount} unread`
+                : "You're all caught up"}
           </p>
         </div>
         <button
@@ -110,7 +113,13 @@ export default function NotificationsPage() {
         </button>
       </div>
 
-      {visible.length === 0 ? (
+      {status === "loading" ? (
+        <Skeleton
+          rows={5}
+          label="Loading your notifications"
+          block={styles["notifications__skeleton"]}
+        />
+      ) : visible.length === 0 ? (
         <section className={styles["notifications__empty"]}>
           <h2 className={styles["notifications__empty-title"]}>
             {filter === "unread" ? "Nothing unread" : "No notifications yet"}
@@ -156,6 +165,12 @@ export default function NotificationsPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {status === "sample" && (
+        <p className={styles["notifications__notice"]} role="status">
+          Showing sample data because your notifications could not load.
+        </p>
       )}
       </main>
     </AppShell>
