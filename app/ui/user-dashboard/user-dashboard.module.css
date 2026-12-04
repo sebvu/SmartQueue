@@ -280,6 +280,20 @@
 
 /* ---- Notifications summary ---- */
 
+/* Match the real two-line note row: 0.75rem padding + 78.4px body = 102.4px. */
+.user-dashboard .user-dashboard__notes-skeleton {
+  min-height: 6.4rem;
+  padding: 0.75rem;
+  margin-inline: -0.25rem;
+  border-radius: var(--radius-sm);
+}
+
+/* Match the list offset and row spacing so the block does not shift. */
+.user-dashboard [class*="skeleton-group"] {
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
 .user-dashboard__note-row {
   padding: 0.75rem;
   margin-inline: -0.25rem;

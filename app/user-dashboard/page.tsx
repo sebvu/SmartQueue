@@ -9,6 +9,7 @@ import { toCurrentEntry, type ApiMyEntry } from "@/app/lib/apiMappers";
 import { TYPE_LABELS, formatTime, formatWait } from "@/app/lib/format";
 import type { QueueEntry, QueueStatus } from "@/app/lib/types";
 import AppShell from "@/app/ui/AppShell";
+import Skeleton from "@/app/ui/Skeleton";
 import styles from "@/app/ui/user-dashboard/user-dashboard.module.css";
 
 // Routes owned by the Join Queue / Queue Status screens. Change here if they differ.
@@ -63,7 +64,7 @@ function useCurrentEntry(): Current {
 }
 
 export default function UserDashboardPage() {
-  const { notifications, unreadCount } = useNotifications();
+  const { notifications, status, unreadCount } = useNotifications();
   const { entry, serviceName } = useCurrentEntry();
 
   const currentService = entry
@@ -197,11 +198,21 @@ export default function UserDashboardPage() {
                 Notifications
               </h2>
               <p className={styles["user-dashboard__unread-count"]} aria-live="polite">
-                {unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}
+                {status === "loading"
+                  ? "Loading"
+                  : unreadCount > 0
+                    ? `${unreadCount} unread`
+                    : "All caught up"}
               </p>
             </div>
 
-            {latest.length === 0 ? (
+            {status === "loading" ? (
+              <Skeleton
+                rows={2}
+                label="Loading your notifications"
+                block={styles["user-dashboard__notes-skeleton"]}
+              />
+            ) : latest.length === 0 ? (
               <p className={styles["user-dashboard__empty-text"]}>
                 Updates about your place in line will show up here.
               </p>
