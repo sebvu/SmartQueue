@@ -2,9 +2,6 @@ import type { Metadata } from "next";
 import "./ui/reset.css";
 import "./ui/globals.css";
 import "./ui/style.css";
-import { NotificationProvider } from "./lib/NotificationContext";
-import { QueueProvider } from "./lib/QueueContext";
-import Toast from "./ui/Toast";
 import Footer from "./ui/Footer";
 import { displayFont, uiFont } from "./ui/fonts";
 
@@ -30,12 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <div id="app-root">
-          <div className="app-root__content">
-            <NotificationProvider>
-              <QueueProvider>{children}</QueueProvider>
-              <Toast />
-            </NotificationProvider>
-          </div>
+          <div className="app-root__content">{children}</div>
           <Footer />
         </div>
       </body>
