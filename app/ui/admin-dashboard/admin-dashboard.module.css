@@ -1,171 +1,393 @@
-body {
-  padding: 0;
-}
-
 .main {
-  display: flex;
-  flex-direction: row;
-  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(16rem, 19rem) minmax(0, 1fr);
+  gap: 1rem;
+
+  width: min(100%, 78rem);
+  margin-inline: auto;
+  padding: 0.5rem 0.25rem 2rem;
 }
 
-.main > div {
-  border: 1px rgb(41, 44, 60) solid;
-}
-
-.mainContent {
-  flex: 1;
-  display: flex;
-  flex-direction:column;
-  color: white;
-  background-color: rgb(165, 173, 203);
-}
+/* ---- Queue column ---- */
 
 .queueListContainer {
-  padding: 5vh 0;
-  color: white;
-  font-size: 1em;
-  background-color: rgb(128, 135, 162);
-  flex: 0 0 20%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4em;
+  gap: 0.8rem;
+  align-self: start;
+
+  padding: 1.25rem;
+
+  background-color: rgb(from var(--background-pane) r g b / 0.85);
+  border-radius: var(--radius-md);
+  box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
 }
 
-.queueListContainer h1 {
-  text-align: center;
+.eyebrow {
+  color: var(--subtext0-color);
+  font-size: var(--size-xxs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.queueListTitle {
+  cursor: pointer;
+  font-size: var(--size-lg);
+}
+
+.createForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.field {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.6rem 0.7rem;
+
+  color: var(--text-color);
+  background-color: var(--secondary-pane2);
+  border: 1px solid var(--surface1-color);
+  border-radius: var(--radius-sm);
+
+  font-size: var(--size-xxs);
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
+}
+
+.formActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.createButton,
+.cancelButton {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+
+  border-radius: var(--radius-pill);
+  font-size: var(--size-xxs);
+  font-weight: 700;
+}
+
+.createButton {
+  flex: 1;
+  color: var(--cross-dark-text);
+  background-color: var(--lavender-color);
+  border: 0;
+}
+
+.cancelButton {
+  color: var(--text-color);
+  background: transparent;
+  border: 1px solid var(--surface1-color);
+}
+
+.cancelButton:hover {
+  border-color: var(--red-color);
+  color: var(--red-color);
 }
 
 .createQueueButton {
-  margin: 1em;
-  align-self: center;
-  width: 8em;
-  height: 2em;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+
+  color: var(--cross-dark-text);
+  background-color: var(--lavender-color);
   border: 0;
-  background-color: rgb(153, 209, 219);
-  border-radius: 1em;
-  font-size: 2em;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 15px rgb(from var(--text-color) r g b / 0.25);
+
+  font-size: var(--size-xxs);
+  font-weight: 700;
 }
 
 .createQueueButton:hover {
-  background-color: rgb(140, 170, 238)
+  transform: scale(1.03);
 }
 
 .queueList {
-  color: white;
-  list-style-type: none;
-  max-width: 20%;
-  min-width: 20em;
   display: flex;
-  flex-direction: column;
-  flex: 1;
-  width: 100%;
-  gap: 1.5em;
-  margin: 0;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
   padding: 0;
+  margin: 0;
+  list-style: none;
 }
 
 .queueItem {
-  /* border: black solid; */
-  border-radius: 0.7em;
-  font-size: 1.5em;
-  margin: 0 1em;
-  padding: 0.5em 1em;
-  background-color: rgb(91, 96, 120);
+  padding: 0.45rem 0.8rem;
+
+  color: var(--subtext1-color);
+  background-color: rgb(from var(--text-color) r g b / 0.05);
+  border: 1px solid var(--surface0-color);
+  border-radius: var(--radius-pill);
+
+  font-size: var(--size-xxs);
+  cursor: pointer;
+
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
 }
 
 .queueItem:hover {
-  background-color: rgb(36, 39, 58);
+  color: var(--text-color);
+  border-color: var(--surface1-color);
+}
+
+.queueItemActive {
+  color: var(--text-color);
+  background-color: rgb(from var(--lavender-color) r g b / 0.2);
+  border-color: var(--lavender-color);
+}
+
+/* ---- Content column ---- */
+
+.mainContent {
+  min-width: 0;
+  padding: clamp(1.15rem, 3vw, 1.75rem);
+
+  background-color: rgb(from var(--background-pane) r g b / 0.85);
+  border-radius: var(--radius-md);
+  box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
+}
+
+.contentHeader {
+  margin-bottom: 1rem;
+}
+
+.contentTitle {
+  font-size: var(--size-lg);
+}
+
+.contentHint {
+  margin-top: 0.35rem;
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
 }
 
 .queuePanel {
-  color: rgb(41, 44, 60);
-  list-style-type: none;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  gap: 2em;
+  gap: 0.7rem;
+
+  padding: 0;
   margin: 0;
-  padding: 3em 3em;
+  list-style: none;
 }
 
 .panelItem {
-  background-color: white;
-  border-radius: 1em;
-  padding: 1em 2em;
-  min-height: 5em;
-  font-size: 2em;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
+  gap: 1rem;
+
+  padding: 1rem;
+
+  background-color: rgb(from var(--secondary-pane1) r g b / 0.7);
+  border-inline-start: 4px solid var(--lavender-color);
+  border-radius: var(--radius-sm);
+}
+
+.panelItemInfo {
+  min-width: 12rem;
+}
+
+.panelName {
+  font-family: var(--font-display);
+  font-size: var(--size-sm);
+}
+
+.panelMeta {
+  margin-top: 0.2rem;
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
 }
 
 .panelItemButtons {
   display: flex;
-  flex-direction: column;
-  justify-content: space-around;
+  gap: 0.45rem;
 }
 
-.panelItemButtons button {
-  background-color: rgb(131, 139, 167);
-  color: white;
-  border-radius: 0.5em;
-  padding: 0 0.5em;
+.pill {
+  display: inline-flex;
+  align-items: center;
+
+  margin-top: 0.45rem;
+  padding: 0.25rem 0.65rem;
+
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+
+  font-size: var(--size-xxxs);
+  font-weight: 700;
+}
+
+.pillOpen {
+  color: var(--green-color);
+}
+
+.pillClosed {
+  color: var(--red-color);
+}
+
+.quietButton,
+.manageButton,
+.removeButton {
+  min-height: 38px;
+  padding: 0.4rem 0.85rem;
+
+  border-radius: var(--radius-pill);
+  font-size: var(--size-xxs);
+  font-weight: 700;
+
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+.quietButton {
+  color: var(--text-color);
+  background: transparent;
+  border: 1px solid var(--surface1-color);
+}
+
+.quietButton:hover {
+  border-color: var(--lavender-color);
+  background-color: rgb(from var(--lavender-color) r g b / 0.12);
+}
+
+.manageButton {
+  color: var(--cross-dark-text);
+  background-color: var(--lavender-color);
+  border: 0;
+  box-shadow: 0 0 15px rgb(from var(--text-color) r g b / 0.25);
+}
+
+.manageButton:hover {
+  transform: translateY(-1px);
+}
+
+.removeButton {
+  color: var(--red-color);
+  background: transparent;
+  border: 1px solid var(--red-color);
+}
+
+/* ---- Manage view ---- */
+
+.backButton {
+  margin-bottom: 0.9rem;
+  padding: 0.35rem 0;
+
+  color: var(--subtext1-color);
+  background: transparent;
+  border: 0;
+
+  font-size: var(--size-xxs);
+  font-weight: 700;
+}
+
+.backButton:hover {
+  color: var(--text-color);
 }
 
 .manageTitle {
-  color: rgb(48, 52, 70);
-  font-size: 4em;
-  padding: 1em 1em 0 1em;
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.manageName {
+  font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
 .description {
-  color: rgb(48, 52, 70);
-  font-size: 2em;
-  padding: 1em;
-  display: flex;
-  justify-content: space-between;
+  max-width: 60ch;
+  margin-top: 0.5rem;
+  color: var(--subtext1-color);
+  font-size: var(--size-sm);
+  line-height: 1.6;
 }
 
 .divider {
-  background-color: rgb(48, 52, 70);
-  width: 90%;
-  height: 5px;
-  align-self: center;
+  height: 1px;
+  margin-block: 1.1rem;
+  background-color: var(--surface0-color);
 }
 
 .queueStatusInfo {
   display: flex;
-  justify-content: space-around;
-  font-size: 2em;
-  padding: 1em;
-  color: rgb(48, 52, 70);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.queueStatusInfo .pill {
+  margin-top: 0;
+}
+
+.statPill {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 0.25rem 0.65rem;
+
+  color: var(--subtext1-color);
+  border: 1px solid var(--surface1-color);
+  border-radius: var(--radius-pill);
+
+  font-size: var(--size-xxxs);
 }
 
 .queueActions {
   display: flex;
-  justify-content: space-around;
-  font-size: 3em;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
 }
 
 .manageUsersList {
-  list-style-type: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  width: 100%;
-  color: rgb(48, 52, 70);
-  font-size: 2em;
-  margin: 1em 0;
-  padding: 1em;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: left;
-  gap: 1em;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  padding: 0;
+  margin-top: 1.1rem;
+  list-style: none;
 }
 
-.text {
-  /* example color styling */
-  color: orange;
+.manageUser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  padding: 0.6rem 0.75rem;
+
+  background-color: rgb(from var(--secondary-pane1) r g b / 0.7);
+  border-radius: var(--radius-sm);
+
+  font-size: var(--size-xxs);
+}
+
+@media (max-width: 56rem) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .queueList {
+    max-height: 12rem;
+    overflow-y: auto;
+  }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
+import AppShell from "@/app/ui/AppShell";
 import { useEffect, useRef, useState } from "react";
 import type { Queue } from "../lib/server/types";
 
@@ -179,10 +180,12 @@ export default function Page() {
   function QueueList() {
     return (
       <div className={styles.queueListContainer}>
-          <h1 onClick={() => setSelectedQueueId(null)}>Queue List</h1>
+          <p className={styles.eyebrow}>Admin</p>
+          <h1 className={styles.queueListTitle} onClick={() => setSelectedQueueId(null)}>Queue list</h1>
           {creatingQueue ? (
-          <form onSubmit={createQueue}>
+          <form className={styles.createForm} onSubmit={createQueue}>
             <input
+              className={styles.field}
               type="text"
               placeholder="Queue name"
               value={queueName}
@@ -191,6 +194,7 @@ export default function Page() {
             />
 
             <textarea
+              className={styles.field}
               placeholder="Description"
               value={queueDescription}
               onChange={(e) => setQueueDescription(e.target.value)}
@@ -198,6 +202,7 @@ export default function Page() {
             />
 
             <input
+              className={styles.field}
               type="number"
               placeholder="Expected duration (minutes)"
               value={expectedDuration}
@@ -206,30 +211,35 @@ export default function Page() {
               required
             />
 
-            <button type="submit">
-              Create
-            </button>
+            <div className={styles.formActions}>
+              <button className={styles.createButton} type="submit">
+                Create
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setCreatingQueue(false)}
-            >
-              Cancel
-            </button>
+              <button
+                className={styles.cancelButton}
+                type="button"
+                onClick={() => setCreatingQueue(false)}
+              >
+                Cancel
+              </button>
+            </div>
           </form>
         ) : (
           <button
             className={styles.createQueueButton}
             onClick={() => setCreatingQueue(true)}
           >
-            Create Queue
+            + Create queue
           </button>
         )}
           <ul className={styles.queueList}>
             {queues.map((queue) => (
               <li
                 key={queue.id}
-                className={styles.queueItem}
+                className={`${styles.queueItem} ${
+                  queue.id === selectedQueueId ? styles.queueItemActive : ""
+                }`}
                 onClick={() => setSelectedQueueId(queue.id)}>
                 {queue.name}
               </li>
@@ -242,19 +252,38 @@ export default function Page() {
   function Panel() {
     return (
       <div className={styles.mainContent}>
+          <div className={styles.contentHeader}>
+            <h2 className={styles.contentTitle}>Overview</h2>
+            <p className={styles.contentHint}>
+              Select a queue to manage it, or create a new one.
+            </p>
+          </div>
+
           <ul className={styles.queuePanel}>
             {queues.map((queue) => (
               <li key={queue.id} className={styles.panelItem}>
                 <div className={styles.panelItemInfo}>
-                  <p>{"Name: " + queue.name}</p>
-                  <p>{"ID: " + queue.id}</p>
-                  <p>{"Status: " + (queue.open ? "Open" : "Closed")}</p>
-                  <p>{queue.expectedDuration + " minute wait"}</p>
+                  <p className={styles.panelName}>{queue.name}</p>
+                  <p className={styles.panelMeta}>{"ID: " + queue.id}</p>
+                  <p className={styles.panelMeta}>
+                    {queue.expectedDuration + " minute wait"}
+                  </p>
+                  <span
+                    className={`${styles.pill} ${
+                      queue.open ? styles.pillOpen : styles.pillClosed
+                    }`}
+                  >
+                    {queue.open ? "Open" : "Closed"}
+                  </span>
                 </div>
 
                 <div className={styles.panelItemButtons}>
-                  <button onClick={() => updateQueueStatus(queue)}>Open/Close</button>
-                  <button onClick={() => setSelectedQueueId(queue.id)}>Manage Queue</button>
+                  <button className={styles.quietButton} onClick={() => updateQueueStatus(queue)}>
+                    {queue.open ? "Close" : "Open"}
+                  </button>
+                  <button className={styles.manageButton} onClick={() => setSelectedQueueId(queue.id)}>
+                    Manage queue
+                  </button>
                 </div>
               </li>
             ))}
@@ -266,27 +295,47 @@ export default function Page() {
   function ManageQueue() {
     return (
       <div className={styles.mainContent}>
+        <button
+          className={styles.backButton}
+          onClick={() => setSelectedQueueId(null)}
+        >
+          ← All queues
+        </button>
+
         <div className={styles.manageTitle}>
-          <span>{selectedQueue?.name}</span>
-          <span>{"ID: " + selectedQueue?.id}</span>
+          <h2 className={styles.manageName}>{selectedQueue?.name}</h2>
+          <span className={styles.panelMeta}>{"ID: " + selectedQueue?.id}</span>
         </div>
-        <div className={styles.description}>Description: {selectedQueue?.description}</div>
+        <p className={styles.description}>{selectedQueue?.description}</p>
         <div className={styles.divider}></div>
         <div className={styles.queueStatusInfo}>
-          <p>{selectedQueue?.open ? "Open" : "Closed"}</p>
-          <p>{selectedQueue?.currQueueLength + " in Line"}</p>
-          <p>{selectedQueue?.expectedDuration + " minute wait"}</p>
-          <p>{"Current User: " + (selectedQueue?.currentUser ? selectedQueue?.currentUser : "None")}</p>
+          <span
+            className={`${styles.pill} ${
+              selectedQueue?.open ? styles.pillOpen : styles.pillClosed
+            }`}
+          >
+            {selectedQueue?.open ? "Open" : "Closed"}
+          </span>
+          <span className={styles.statPill}>
+            {selectedQueue?.currQueueLength + " in line"}
+          </span>
+          <span className={styles.statPill}>
+            {selectedQueue?.expectedDuration + " minute wait"}
+          </span>
+          <span className={styles.statPill}>
+            Current user:{" "}
+            {selectedQueue?.currentUser ? selectedQueue.currentUser.name : "None"}
+          </span>
         </div>
         <div className={styles.queueActions}>
-          <button onClick={selectedQueue?.serviceNextUser}>Service Next User</button>
-          <button onClick={() => selectedQueue?.addUser(new User(Date.now(), "TestUser"))}>Add TestUser</button>
+          <button className={styles.manageButton} onClick={selectedQueue?.serviceNextUser}>Service next user</button>
+          <button className={styles.quietButton} onClick={() => selectedQueue?.addUser(new User(Date.now(), "TestUser"))}>Add test user</button>
         </div>
         <ul className={styles.manageUsersList}>
           {selectedQueue?.users.map((user) => (
-            <li key={user.id}>
+            <li className={styles.manageUser} key={user.id}>
               {user.name}
-              <button onClick={() => selectedQueue.removeUser(user)}>Remove</button>
+              <button className={styles.removeButton} onClick={() => selectedQueue.removeUser(user)}>Remove</button>
             </li>
           ))}
         </ul>
@@ -296,13 +345,15 @@ export default function Page() {
 
   return (
     // must always return a root!
-    <div className={styles.main}>
-      <QueueList/>
-      {selectedQueue ? (
-        <ManageQueue/>
-      ) : (
-        <Panel />
-      )}
-    </div>
+    <AppShell>
+      <div className={styles.main}>
+        <QueueList/>
+        {selectedQueue ? (
+          <ManageQueue/>
+        ) : (
+          <Panel />
+        )}
+      </div>
+    </AppShell>
   );
 }
