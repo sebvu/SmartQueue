@@ -74,47 +74,52 @@ export default function HistoryPage() {
           </p>
         </header>
 
-        {load === "loading" ? (
-          <Skeleton
-            rows={4}
-            label="Loading your history"
-            block={styles["history__skeleton"]}
-          />
-        ) : items.length === 0 ? (
-          <section className={styles["history__empty"]}>
-            <h2 className={styles["history__empty-title"]}>No history yet</h2>
-            <p className={styles["history__empty-text"]}>
-              Once you&apos;ve joined a queue, your past visits will show up here.
-            </p>
-            <Link href="/user-dashboard" className={styles["history__empty-link"]}>
-              Go to dashboard
-            </Link>
-          </section>
-        ) : (
-          <ul
-            className={styles["history__timeline"]}
-            aria-label="Past queue visits, newest first"
-          >
-            {items.map((item) => (
-              <li
-                key={item.id}
-                className={`${styles["history__item"]} ${OUTCOME_CLASS[item.outcome]}`}
-              >
-                <div className={styles["history__item-body"]}>
-                  <p className={styles["history__service"]}>{item.serviceName}</p>
-                  <time className={styles["history__date"]} dateTime={item.date}>
-                    {formatDate(item.date)}
-                  </time>
-                </div>
+        <div
+          className={styles["history__list-region"]}
+          aria-busy={load === "loading"}
+        >
+          {load === "loading" ? (
+            <Skeleton
+              rows={6}
+              label="Loading your history"
+              block={styles["history__skeleton"]}
+            />
+          ) : items.length === 0 ? (
+            <section className={styles["history__empty"]}>
+              <h2 className={styles["history__empty-title"]}>No history yet</h2>
+              <p className={styles["history__empty-text"]}>
+                Once you&apos;ve joined a queue, your past visits will show up here.
+              </p>
+              <Link href="/user-dashboard" className={styles["history__empty-link"]}>
+                Go to dashboard
+              </Link>
+            </section>
+          ) : (
+            <ul
+              className={styles["history__timeline"]}
+              aria-label="Past queue visits, newest first"
+            >
+              {items.map((item) => (
+                <li
+                  key={item.id}
+                  className={`${styles["history__item"]} ${OUTCOME_CLASS[item.outcome]}`}
+                >
+                  <div className={styles["history__item-body"]}>
+                    <p className={styles["history__service"]}>{item.serviceName}</p>
+                    <time className={styles["history__date"]} dateTime={item.date}>
+                      {formatDate(item.date)}
+                    </time>
+                  </div>
 
-                <span className={styles["history__badge"]}>
-                  <span className={styles["history__dot"]} aria-hidden="true" />
-                  {OUTCOME_LABELS[item.outcome]}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+                  <span className={styles["history__badge"]}>
+                    <span className={styles["history__dot"]} aria-hidden="true" />
+                    {OUTCOME_LABELS[item.outcome]}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         {load === "sample" && (
           <p className={styles["history__notice"]} role="status">

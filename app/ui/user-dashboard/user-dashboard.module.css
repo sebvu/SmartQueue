@@ -280,6 +280,16 @@
 
 /* ---- Notifications summary ---- */
 
+.user-dashboard__notes-region {
+  display: block;
+}
+
+.user-dashboard__notice {
+  margin-top: var(--size-md);
+  color: var(--subtext0-color);
+  font-size: var(--size-xs);
+}
+
 /* Match the real two-line note row: 0.75rem padding + 78.4px body = 102.4px. */
 .user-dashboard .user-dashboard__notes-skeleton {
   min-height: 6.4rem;

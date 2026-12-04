@@ -74,7 +74,7 @@ export default function NotificationsPage() {
       <header className={styles["notifications__header"]}>
         <div>
           <h1 className={styles["notifications__title"]}>Notifications</h1>
-          <p className={styles["notifications__summary"]} aria-live="polite">
+          <p className={styles["notifications__summary"]}>
             {status === "loading"
               ? "Loading"
               : unreadCount > 0
@@ -100,7 +100,9 @@ export default function NotificationsPage() {
           onClick={() => setFilter("all")}
         >
           All
-          <span className={styles["notifications__count"]}>{notifications.length}</span>
+          <span className={styles["notifications__count"]}>
+            {status === "loading" ? "--" : notifications.length}
+          </span>
         </button>
         <button
           type="button"
@@ -109,63 +111,70 @@ export default function NotificationsPage() {
           onClick={() => setFilter("unread")}
         >
           Unread
-          <span className={styles["notifications__count"]}>{unreadCount}</span>
+          <span className={styles["notifications__count"]}>
+            {status === "loading" ? "--" : unreadCount}
+          </span>
         </button>
       </div>
 
-      {status === "loading" ? (
-        <Skeleton
-          rows={5}
-          label="Loading your notifications"
-          block={styles["notifications__skeleton"]}
-        />
-      ) : visible.length === 0 ? (
-        <section className={styles["notifications__empty"]}>
-          <h2 className={styles["notifications__empty-title"]}>
-            {filter === "unread" ? "Nothing unread" : "No notifications yet"}
-          </h2>
-          <p className={styles["notifications__empty-text"]}>
-            {filter === "unread"
-              ? "Every update has been read. Switch to All to see past updates."
-              : "Join a queue and updates about your place in line will show up here."}
-          </p>
-        </section>
-      ) : (
-        <ul className={styles["notifications__list"]}>
-          {visible.map((n) => (
-            <li
-              key={n.id}
-              className={`${styles["notifications__item"]} ${n.read ? styles["notifications__item--read"] : styles["notifications__item--unread"]}`}
-            >
-              <span className={styles["notifications__icon"]}>
-                <TypeIcon type={n.type} />
-              </span>
-              <div className={styles["notifications__body"]}>
-                <p className={styles["notifications__message"]}>
-                  {!n.read && <span className="sr-only">Unread: </span>}
-                  {n.message}
-                </p>
-                <p className={styles["notifications__meta"]}>
-                  {TYPE_LABELS[n.type]}
-                  <span className={styles["notifications__sep"]} aria-hidden="true">
-                    /
-                  </span>
-                  <time dateTime={n.timestamp}>{formatTime(n.timestamp)}</time>
-                </p>
-              </div>
-              {!n.read && (
-                <button
-                  type="button"
-                  className={styles["notifications__mark-one"]}
-                  onClick={() => markAsRead(n.id)}
-                >
-                  Mark as read
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div
+        className={styles["notifications__list-region"]}
+        aria-busy={status === "loading"}
+      >
+        {status === "loading" ? (
+          <Skeleton
+            rows={6}
+            label="Loading your notifications"
+            block={styles["notifications__skeleton"]}
+          />
+        ) : visible.length === 0 ? (
+          <section className={styles["notifications__empty"]}>
+            <h2 className={styles["notifications__empty-title"]}>
+              {filter === "unread" ? "Nothing unread" : "No notifications yet"}
+            </h2>
+            <p className={styles["notifications__empty-text"]}>
+              {filter === "unread"
+                ? "Every update has been read. Switch to All to see past updates."
+                : "Join a queue and updates about your place in line will show up here."}
+            </p>
+          </section>
+        ) : (
+          <ul className={styles["notifications__list"]}>
+            {visible.map((n) => (
+              <li
+                key={n.id}
+                className={`${styles["notifications__item"]} ${n.read ? styles["notifications__item--read"] : styles["notifications__item--unread"]}`}
+              >
+                <span className={styles["notifications__icon"]}>
+                  <TypeIcon type={n.type} />
+                </span>
+                <div className={styles["notifications__body"]}>
+                  <p className={styles["notifications__message"]}>
+                    {!n.read && <span className="sr-only">Unread: </span>}
+                    {n.message}
+                  </p>
+                  <p className={styles["notifications__meta"]}>
+                    {TYPE_LABELS[n.type]}
+                    <span className={styles["notifications__sep"]} aria-hidden="true">
+                      /
+                    </span>
+                    <time dateTime={n.timestamp}>{formatTime(n.timestamp)}</time>
+                  </p>
+                </div>
+                {!n.read && (
+                  <button
+                    type="button"
+                    className={styles["notifications__mark-one"]}
+                    onClick={() => markAsRead(n.id)}
+                  >
+                    Mark as read
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {status === "sample" && (
         <p className={styles["notifications__notice"]} role="status">

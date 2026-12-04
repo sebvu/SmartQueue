@@ -16,7 +16,7 @@
 
   transition:
     padding var(--motion-slow) var(--ease-standard),
-    opacity var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-slow) var(--ease-standard),
     visibility 0s;
 }
 
@@ -118,7 +118,7 @@
 
     transition:
       padding var(--motion-slow) var(--ease-standard),
-      opacity var(--motion-fast) var(--ease-standard),
+      opacity var(--motion-slow) var(--ease-standard),
       transform var(--motion-fast) var(--ease-standard),
       visibility 0s linear var(--motion-slow);
   }

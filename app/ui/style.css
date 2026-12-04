@@ -41,6 +41,10 @@ body {
   flex: 1;
 }
 
+.app-root__content > header {
+  flex: 0 0 auto;
+}
+
 h1,
 h2,
 h3,

@@ -197,7 +197,7 @@ export default function UserDashboardPage() {
               <h2 id="notifications-heading" className={styles["user-dashboard__section-title"]}>
                 Notifications
               </h2>
-              <p className={styles["user-dashboard__unread-count"]} aria-live="polite">
+              <p className={styles["user-dashboard__unread-count"]}>
                 {status === "loading"
                   ? "Loading"
                   : unreadCount > 0
@@ -206,39 +206,50 @@ export default function UserDashboardPage() {
               </p>
             </div>
 
-            {status === "loading" ? (
-              <Skeleton
-                rows={2}
-                label="Loading your notifications"
-                block={styles["user-dashboard__notes-skeleton"]}
-              />
-            ) : latest.length === 0 ? (
-              <p className={styles["user-dashboard__empty-text"]}>
-                Updates about your place in line will show up here.
+            <div
+              className={styles["user-dashboard__notes-region"]}
+              aria-busy={status === "loading"}
+            >
+              {status === "loading" ? (
+                <Skeleton
+                  rows={3}
+                  label="Loading your notifications"
+                  block={styles["user-dashboard__notes-skeleton"]}
+                />
+              ) : latest.length === 0 ? (
+                <p className={styles["user-dashboard__empty-text"]}>
+                  Updates about your place in line will show up here.
+                </p>
+              ) : (
+                <ul className={styles["user-dashboard__list"]}>
+                  {latest.map((n) => (
+                    <li
+                      key={n.id}
+                      className={`${styles["user-dashboard__note-row"]} ${
+                        n.read ? styles["user-dashboard__note-row--read"] : styles["user-dashboard__note-row--unread"]
+                      }`}
+                    >
+                      <p className={styles["user-dashboard__note-message"]}>
+                        {!n.read && <span className="sr-only">Unread: </span>}
+                        {n.message}
+                      </p>
+                      <p className={styles["user-dashboard__meta"]}>
+                        {TYPE_LABELS[n.type]}
+                        <span className={styles["user-dashboard__sep"]} aria-hidden="true">
+                          /
+                        </span>
+                        <time dateTime={n.timestamp}>{formatTime(n.timestamp)}</time>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {status === "sample" && (
+              <p className={styles["user-dashboard__notice"]} role="status">
+                Showing sample data because your notifications could not load.
               </p>
-            ) : (
-              <ul className={styles["user-dashboard__list"]}>
-                {latest.map((n) => (
-                  <li
-                    key={n.id}
-                    className={`${styles["user-dashboard__note-row"]} ${
-                      n.read ? styles["user-dashboard__note-row--read"] : styles["user-dashboard__note-row--unread"]
-                    }`}
-                  >
-                    <p className={styles["user-dashboard__note-message"]}>
-                      {!n.read && <span className="sr-only">Unread: </span>}
-                      {n.message}
-                    </p>
-                    <p className={styles["user-dashboard__meta"]}>
-                      {TYPE_LABELS[n.type]}
-                      <span className={styles["user-dashboard__sep"]} aria-hidden="true">
-                        /
-                      </span>
-                      <time dateTime={n.timestamp}>{formatTime(n.timestamp)}</time>
-                    </p>
-                  </li>
-                ))}
-              </ul>
             )}
 
             <Link href="/notifications" className={styles["user-dashboard__view-all"]}>

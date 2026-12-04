@@ -109,6 +109,10 @@
 
 /* ---- List ---- */
 
+.notifications__list-region {
+  display: block;
+}
+
 /* Match the real two-line row: 1rem padding + 83.2px body = 115.2px. */
 .notifications .notifications__skeleton {
   min-height: 7.2rem;

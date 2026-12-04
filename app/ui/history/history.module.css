@@ -22,6 +22,10 @@
 
 /* ---- Timeline ---- */
 
+.history__list-region {
+  display: block;
+}
+
 .history .history__skeleton {
   min-height: 5.25rem;
   padding: 1rem 1.1rem 1rem 1.4rem;
