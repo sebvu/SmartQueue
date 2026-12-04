@@ -19,9 +19,11 @@ import type { SessionSnapshot } from "@/app/lib/server/sessionService";
 // after they change something (for example, joining a queue). A refresh that finds the
 // session gone sends the person back to the signed-out home screen.
 
-type SessionContextValue = {
+export type SessionContextValue = {
   session: SessionSnapshot;
   refresh: () => Promise<void>;
+  lastFailed: boolean;
+  isRefreshing: boolean;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -34,9 +36,11 @@ export function SessionProvider({
   children: ReactNode;
 }) {
   const [session, setSession] = useState(initial);
+  const [lastFailed, setLastFailed] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const router = useRouter();
   const mounted = useRef(true);
-  const inFlight = useRef<Promise<void> | null>(null);
+  const seq = useRef(0);
 
   useEffect(() => {
     mounted.current = true;
@@ -45,30 +49,38 @@ export function SessionProvider({
     };
   }, []);
 
-  const refresh = useCallback((): Promise<void> => {
-    // Share the running request so two quick refreshes cannot land out of order.
-    if (inFlight.current) return inFlight.current;
+  // A server re-render rebuilt the snapshot, so adopt it instead of drifting.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- adopt a rebuilt server snapshot
+    setSession(initial);
+  }, [initial]);
 
-    const run = (async () => {
-      const result = await apiRequest<SessionSnapshot>("/api/auth/session", "GET");
-      if (!mounted.current) return;
+  const refresh = useCallback(async (): Promise<void> => {
+    // A newer refresh always wins, even if an older response arrives after it.
+    const id = ++seq.current;
+    setIsRefreshing(true);
 
-      if (result.ok && result.data) {
-        setSession(result.data);
-      } else if (result.status === 401) {
-        // Keep the last snapshot while the redirect happens; the screen unmounts shortly.
-        router.replace("/home");
-      }
-    })();
+    const result = await apiRequest<SessionSnapshot>("/api/auth/session", "GET");
+    if (id !== seq.current) return;
 
-    inFlight.current = run;
-    void run.finally(() => {
-      if (inFlight.current === run) inFlight.current = null;
-    });
-    return run;
+    setIsRefreshing(false);
+
+    if (result.ok && result.data) {
+      setLastFailed(false);
+      if (mounted.current) setSession(result.data);
+    } else if (result.status === 401) {
+      // Keep the last snapshot while the redirect happens; the screen unmounts shortly.
+      // lastFailed stays as it was because the redirect is the feedback.
+      router.replace("/home");
+    } else {
+      setLastFailed(true);
+    }
   }, [router]);
 
-  const value = useMemo(() => ({ session, refresh }), [session, refresh]);
+  const value = useMemo(
+    () => ({ session, refresh, lastFailed, isRefreshing }),
+    [session, refresh, lastFailed, isRefreshing]
+  );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
