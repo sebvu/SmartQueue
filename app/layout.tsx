@@ -26,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <link rel="preload" as="image" href="/backdrops/dark-background.jpg" />
       </head>
       <body>
         <div id="app-root">
