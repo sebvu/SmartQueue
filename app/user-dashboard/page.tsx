@@ -8,7 +8,7 @@ import { apiGet } from "@/app/lib/api";
 import { toCurrentEntry, type ApiMyEntry } from "@/app/lib/apiMappers";
 import { TYPE_LABELS, formatTime, formatWait } from "@/app/lib/format";
 import type { QueueEntry, QueueStatus } from "@/app/lib/types";
-import UserHeader from "@/app/ui/UserHeader";
+import AppShell from "@/app/ui/AppShell";
 import styles from "@/app/ui/user-dashboard/user-dashboard.module.css";
 
 // Routes owned by the Join Queue / Queue Status screens. Change here if they differ.
@@ -85,8 +85,7 @@ export default function UserDashboardPage() {
   );
 
   return (
-    <>
-      <UserHeader />
+    <AppShell>
       <main className={styles.page}>
         <h1 className={styles.title}>Dashboard</h1>
 
@@ -237,6 +236,6 @@ export default function UserDashboardPage() {
           </section>
         </div>
       </main>
-    </>
+    </AppShell>
   );
 }
