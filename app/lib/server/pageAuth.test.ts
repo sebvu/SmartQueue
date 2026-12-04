@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "./auth";
 import { SESSION_COOKIE } from "./config";
 import { resetStore } from "./store";
@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { getUserFromCookies, ensureSession } from "./pageAuth";
+import { getUserFromCookies, ensureSession, requireUserFromCookies } from "./pageAuth";
 
 beforeEach(() => { resetStore(); jar.clear(); });
 
@@ -24,5 +24,16 @@ it("returns the user behind a valid cookie", async () => {
 
 it("returns null without a cookie and redirects from ensureSession", async () => {
   expect(await getUserFromCookies()).toBeNull();
+  jar.set(SESSION_COOKIE, "");
+  expect(await getUserFromCookies()).toBeNull();
   await expect(ensureSession()).rejects.toMatchObject({ to: "/home" });
+});
+
+it("rejects with 401 when there is no session", async () => {
+  await expect(requireUserFromCookies()).rejects.toMatchObject({
+    status: 401,
+    code: "UNAUTHENTICATED",
+  });
+  jar.set(SESSION_COOKIE, createSession("u3"));
+  expect((await requireUserFromCookies()).userId).toBe("u3");
 });
