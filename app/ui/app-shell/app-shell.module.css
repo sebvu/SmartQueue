@@ -19,6 +19,7 @@
   grid-row: 1 / span 2;
   min-width: 0;
   overflow: hidden;
+  overflow: clip;
 }
 
 .app-shell__sidebar > aside {

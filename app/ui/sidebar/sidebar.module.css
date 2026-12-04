@@ -124,6 +124,12 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .sidebar--collapsed {
+    transition-delay: 0s;
+  }
+}
+
 @media (max-width: 40rem) {
   .sidebar.sidebar {
     position: fixed;
