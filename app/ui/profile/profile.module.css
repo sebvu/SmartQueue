@@ -124,7 +124,7 @@
 }
 
 .profile__logout {
-  min-height: 42px;
+  min-height: 44px;
   padding: 0.55rem 1.1rem;
 
   color: var(--red-color);
