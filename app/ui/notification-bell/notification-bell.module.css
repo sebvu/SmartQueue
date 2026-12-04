@@ -1,32 +1,45 @@
 .bell {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+
+  color: var(--text-color);
   border-radius: 50%;
+
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
 }
 
 .bell:hover {
-  background: rgba(128, 128, 128, 0.15);
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgb(from var(--text-color) r g b / 0.35);
 }
 
 .icon {
   display: block;
+  width: 21px;
+  height: 21px;
 }
 
 .badge {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: 1px;
+  right: 0;
+
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 9px;
-  background: #d92d20;
-  color: #ffffff;
-  font-size: 11px;
+
+  color: var(--cross-dark-text);
+  background: var(--lavender-color);
+  border-radius: var(--radius-pill);
+
+  font-size: var(--size-xxxs);
   font-weight: 700;
   line-height: 18px;
   text-align: center;

@@ -1,29 +1,40 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./ui/reset.css";
 import "./ui/globals.css";
 import "./ui/style.css";
 import { NotificationProvider } from "./lib/NotificationContext";
 import { QueueProvider } from "./lib/QueueContext";
 import Toast from "./ui/Toast";
-
-const inter = Inter({
-  subsets: ["latin"],
-});
+import Footer from "./ui/Footer";
+import { displayFont, uiFont } from "./ui/fonts";
 
 export const metadata: Metadata = {
   title: "SmartQueue",
   description: "COSC 4353 Group 1 Project",
 };
 
+// Runs before paint so a saved light theme never flashes the dark backdrop.
+const themeScript = `try{var t=localStorage.getItem("sq-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.className}`} data-theme="dark">
-      <body data-new-gr-c-s-check-loaded="8.937.0" data-gr-ext-installed="">
-        <NotificationProvider>
-          <QueueProvider>{children}</QueueProvider>
-          <Toast />
-        </NotificationProvider>
+    <html
+      lang="en"
+      className={`${displayFont.variable} ${uiFont.variable}`}
+      data-theme="dark"
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>
+        <div id="app-root">
+          <NotificationProvider>
+            <QueueProvider>{children}</QueueProvider>
+            <Toast />
+          </NotificationProvider>
+          <Footer />
+        </div>
       </body>
     </html>
   );

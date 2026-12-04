@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import AppHeader from "./AppHeader";
+import Sidebar from "./Sidebar";
+import styles from "./app-shell/app-shell.module.css";
+
+const MOBILE = "(max-width: 40rem)";
+
+export default function AppShell({ children }: { children: ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
+
+  function toggleNav() {
+    if (window.matchMedia(MOBILE).matches) {
+      setMobileOpen((open) => !open);
+    } else {
+      setCollapsed((value) => !value);
+    }
+  }
+
+  // Move focus into the sheet when it opens and back to the toggle when it closes.
+  useEffect(() => {
+    if (mobileOpen) {
+      sidebarRef.current?.querySelector<HTMLElement>("a")?.focus();
+      wasOpen.current = true;
+    } else if (wasOpen.current) {
+      toggleRef.current?.focus();
+      wasOpen.current = false;
+    }
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && mobileOpen) setMobileOpen(false);
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
+  return (
+    <div
+      className={`${styles.shell} ${
+        collapsed ? styles["shell--collapsed"] : ""
+      }`}
+    >
+      <div className={styles.sidebar} ref={sidebarRef}>
+        <Sidebar
+          onNavigate={() => setMobileOpen(false)}
+          open={mobileOpen}
+          collapsed={collapsed}
+        />
+      </div>
+
+      {mobileOpen && (
+        <button
+          type="button"
+          className={styles.scrim}
+          aria-label="Close navigation"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      <div className={styles.body}>
+        <AppHeader
+          navOpen={mobileOpen || !collapsed}
+          onToggleNav={toggleNav}
+          toggleRef={toggleRef}
+        />
+        <main className={styles.main}>{children}</main>
+      </div>
+    </div>
+  );
+}

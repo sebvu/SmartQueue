@@ -1,0 +1,45 @@
+.toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  color: var(--text-color);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.toggle:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgb(from var(--text-color) r g b / 0.35);
+}
+
+.toggle svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* Dark is primary: in the dark theme the control offers light. */
+.sun {
+  display: none;
+}
+
+.moon {
+  display: block;
+}
+
+:global([data-theme="light"]) .sun {
+  display: block;
+}
+
+:global([data-theme="light"]) .moon {
+  display: none;
+}

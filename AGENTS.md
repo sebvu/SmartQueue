@@ -53,3 +53,13 @@ SmartQueue is a Next.js 16 App Router / React 19 / TypeScript project backed by 
 - `/` redirects to `/home`; `app/page.tsx` is an unused placeholder and imports the missing `page.module.css` without using it.
 - `app/profile/page.tsx` fetches during render, so `npm run build` logs `ERR_INVALID_URL` while still succeeding.
 - This checkout is `important/ui-refactor`. The unmerged `feat/logic-ui-overhaul` branch has newer UI work and extra workflow docs (`PROMPT.md`, `STYLE_GUIDE.md`, `UI-PROGRESS.md`, `HANDOFF.md`); read those when working there.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

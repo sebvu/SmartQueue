@@ -1,0 +1,28 @@
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+
+  color: var(--cross-dark-text);
+  background-color: var(--mauve-color);
+  border-radius: 50%;
+  box-shadow: 0 0 15px rgb(from var(--mauve-color) r g b / 0.5);
+
+  font-family: var(--font-display);
+  font-size: var(--size-xs);
+  text-decoration: none;
+
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.avatar:hover {
+  transform: scale(1.08);
+}
+
+.avatar svg {
+  width: 22px;
+  height: 22px;
+}
