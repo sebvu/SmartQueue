@@ -29,17 +29,17 @@
 
 /* Dark is primary: in the dark theme the control offers light. */
 .sun {
-  display: none;
+  display: block;
 }
 
 .moon {
-  display: block;
+  display: none;
 }
 
 :global([data-theme="light"]) .sun {
-  display: block;
+  display: none;
 }
 
 :global([data-theme="light"]) .moon {
-  display: none;
+  display: block;
 }
