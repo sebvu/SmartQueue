@@ -247,6 +247,17 @@
   white-space: nowrap;
 }
 
+@media (max-width: 34rem) {
+  .header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .markAll {
+    margin-inline-start: auto;
+  }
+}
+
 @media (max-width: 30rem) {
   .item {
     flex-wrap: wrap;
