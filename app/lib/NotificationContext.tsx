@@ -26,8 +26,8 @@ type NotificationContextValue = {
   unreadCount: number;
   toast: AppNotification | null;
   addNotification: (message: string, type: NotificationType) => void;
-  markAsRead: (id: string) => void;
-  markAllAsRead: () => void;
+  markAsRead: (id: string) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
   dismissToast: () => void;
 };
 
@@ -39,37 +39,36 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const { session, refresh } = useSession();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [status, setStatus] = useState<NotificationStatus>("loading");
-  const [unreadCount, setUnreadCount] = useState(session.unreadCount);
   const [toast, setToast] = useState<AppNotification | null>(null);
-  const seededCount = useRef(session.unreadCount);
+  const loadSeq = useRef(0);
+  const loaded = useRef(false);
 
-  // The snapshot rebuilt on the server carries a newer count, so adopt it.
-  useEffect(() => {
-    if (seededCount.current === session.unreadCount) return;
-    seededCount.current = session.unreadCount;
-    setUnreadCount(session.unreadCount);
-  }, [session.unreadCount]);
+  // Load the rows. A newer load cancels an older one. The first failure falls back to
+  // sample data; once real rows exist, a later failure keeps them on screen.
+  const loadNotifications = useCallback(async () => {
+    const id = ++loadSeq.current;
+    const data = await apiGet<ApiNotification[]>("/api/me/notifications");
+    if (id !== loadSeq.current) return;
 
-  // Load the signed-in user's notifications from the API. If that fails (for example,
-  // not logged in yet), fall back to the sample data so the screen still works.
-  useEffect(() => {
-    let cancelled = false;
-    apiGet<ApiNotification[]>("/api/me/notifications").then((data) => {
-      if (cancelled) return;
-      if (data) {
-        const rows = data.map(toNotification);
-        setNotifications(rows);
-        setUnreadCount(rows.filter((n) => !n.read).length);
-        setStatus("ready");
-      } else {
-        setNotifications(mockNotifications);
-        setStatus("sample");
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+    if (data) {
+      setNotifications(data.map(toNotification));
+      setStatus("ready");
+      loaded.current = true;
+    } else if (!loaded.current) {
+      setNotifications(mockNotifications);
+      setStatus("sample");
+    }
   }, []);
+
+  // Load on mount and whenever the window regains focus.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
+    void loadNotifications();
+
+    const onFocus = () => void loadNotifications();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [loadNotifications]);
 
   // Hide the toast automatically a few seconds after it appears.
   useEffect(() => {
@@ -89,31 +88,30 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       };
       // Newest first, so lists can render in the stored order.
       setNotifications((prev) => [created, ...prev]);
-      setUnreadCount((prev) => prev + 1);
       setToast(created);
+      void refresh();
     },
-    []
+    [refresh]
   );
 
   const markAsRead = useCallback(
-    (id: string) => {
-      void apiSend(`/api/me/notifications/${id}`, "PATCH", { isRead: true });
-      const target = notifications.find((n) => n.id === id);
+    async (id: string) => {
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, read: true } : n))
       );
-      if (target && !target.read) setUnreadCount((count) => Math.max(0, count - 1));
-      void refresh();
+      await apiSend(`/api/me/notifications/${id}`, "PATCH", { isRead: true });
+      await refresh();
+      await loadNotifications();
     },
-    [notifications, refresh]
+    [refresh, loadNotifications]
   );
 
-  const markAllAsRead = useCallback(() => {
-    void apiSend("/api/me/notifications/read-all", "POST");
+  const markAllAsRead = useCallback(async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    setUnreadCount(0);
-    void refresh();
-  }, [refresh]);
+    await apiSend("/api/me/notifications/read-all", "POST");
+    await refresh();
+    await loadNotifications();
+  }, [refresh, loadNotifications]);
 
   const dismissToast = useCallback(() => setToast(null), []);
 
@@ -121,14 +119,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     () => ({
       notifications,
       status,
-      unreadCount,
+      unreadCount: session.unreadCount,
       toast,
       addNotification,
       markAsRead,
       markAllAsRead,
       dismissToast,
     }),
-    [notifications, status, unreadCount, toast, addNotification, markAsRead, markAllAsRead, dismissToast]
+    [notifications, status, session.unreadCount, toast, addNotification, markAsRead, markAllAsRead, dismissToast]
   );
 
   return (

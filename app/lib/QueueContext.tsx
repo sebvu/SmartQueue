@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -20,7 +21,7 @@ type QueueContextType = {
   loading: boolean;
   joinQueue: (service: Service) => Promise<boolean>;
   leaveQueue: () => Promise<void>;
-  refreshQueue: () => Promise<void>;
+  refreshQueue: () => Promise<boolean>;
 };
 
 const QueueContext = createContext<QueueContextType | undefined>(undefined);
@@ -35,6 +36,13 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     return entry ? toCurrentEntry(entry) : null;
   }, [session.activeEntries]);
 
+  // A rebuilt snapshot means the queue caught up, so a stale "could not refresh"
+  // message can go. Mutation failures produce no new snapshot, so they stay.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- adopt a rebuilt snapshot
+    setError(null);
+  }, [session.activeEntries]);
+
   // Join a real queue through the backend, then adopt the rebuilt snapshot.
   async function joinQueue(service: Service): Promise<boolean> {
     setError(null);
@@ -45,7 +53,8 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     );
 
     if (result.ok) {
-      await refresh();
+      const refreshed = await refresh();
+      if (!refreshed) setError("Joined, but your queue could not be refreshed.");
       return true;
     }
 
@@ -71,7 +80,8 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     );
 
     if (result.ok || result.status === 404) {
-      await refresh();
+      const refreshed = await refresh();
+      if (!refreshed) setError("Left, but your queue could not be refreshed.");
       return;
     }
 

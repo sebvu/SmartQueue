@@ -78,10 +78,6 @@
   height: 22px;
 }
 
-.app-header__retry[hidden] {
-  display: none;
-}
-
 @media (max-width: 40rem) {
   .app-header {
     gap: 0.4rem;

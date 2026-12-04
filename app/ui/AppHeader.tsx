@@ -53,9 +53,11 @@ export default function AppHeader({
             type="button"
             className={styles["app-header__retry"]}
             aria-label="Retry loading your data"
-            onClick={() => void refresh()}
-            disabled={isRefreshing}
-            hidden={isRefreshing}
+            onClick={() => {
+              if (!isRefreshing) void refresh();
+            }}
+            aria-disabled={isRefreshing}
+            aria-busy={isRefreshing}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path

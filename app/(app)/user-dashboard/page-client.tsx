@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useNotifications } from "@/app/lib/NotificationContext";
-import { useSession } from "@/app/lib/SessionContext";
+import { useQueue } from "@/app/lib/QueueContext";
 import { mockServices } from "@/app/lib/mockData";
-import { toCurrentEntry } from "@/app/lib/apiMappers";
 import { TYPE_LABELS, formatTime, formatWait } from "@/app/lib/format";
-import type { QueueEntry, QueueStatus } from "@/app/lib/types";
+import type { QueueStatus } from "@/app/lib/types";
 import Skeleton from "@/app/ui/Skeleton";
 import styles from "@/app/ui/user-dashboard/user-dashboard.module.css";
 
@@ -38,19 +37,9 @@ const STATUS_CLASS: Record<QueueStatus, string> = {
   served: styles["user-dashboard__badge--served"],
 };
 
-// The signed-in user's current queue comes straight from the session snapshot.
-const EMPTY: { entry: QueueEntry | null; serviceName: string | null } = {
-  entry: null,
-  serviceName: null,
-};
-
 export default function UserDashboardPage() {
   const { notifications, status, unreadCount } = useNotifications();
-  const { session } = useSession();
-  const { entry, serviceName } = useMemo(() => {
-    const active = session.activeEntries[0];
-    return active ? toCurrentEntry(active) : EMPTY;
-  }, [session.activeEntries]);
+  const { queueEntry: entry, serviceName } = useQueue();
 
   const currentService = entry
     ? mockServices.find((s) => s.id === entry.serviceId)

@@ -21,7 +21,7 @@ import type { SessionSnapshot } from "@/app/lib/server/sessionService";
 
 export type SessionContextValue = {
   session: SessionSnapshot;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
   lastFailed: boolean;
   isRefreshing: boolean;
 };
@@ -55,26 +55,32 @@ export function SessionProvider({
     setSession(initial);
   }, [initial]);
 
-  const refresh = useCallback(async (): Promise<void> => {
+  const refresh = useCallback(async (): Promise<boolean> => {
     // A newer refresh always wins, even if an older response arrives after it.
     const id = ++seq.current;
     setIsRefreshing(true);
 
     const result = await apiRequest<SessionSnapshot>("/api/auth/session", "GET");
-    if (id !== seq.current) return;
+    // A superseded call reports success: the newer call owns the outcome.
+    if (id !== seq.current) return true;
 
     setIsRefreshing(false);
 
     if (result.ok && result.data) {
       setLastFailed(false);
       if (mounted.current) setSession(result.data);
-    } else if (result.status === 401) {
+      return true;
+    }
+
+    if (result.status === 401) {
       // Keep the last snapshot while the redirect happens; the screen unmounts shortly.
       // lastFailed stays as it was because the redirect is the feedback.
       router.replace("/home");
-    } else {
-      setLastFailed(true);
+      return false;
     }
+
+    setLastFailed(true);
+    return false;
   }, [router]);
 
   // Returning to the tab re-reads the snapshot; every consumer (queue state included)

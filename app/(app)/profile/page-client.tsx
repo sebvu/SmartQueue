@@ -21,7 +21,8 @@ export default function Page() {
   const { session } = useSession();
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const { fullName, email } = session.profile;
+  const { fullName, email, phone, preferences } = session.profile;
+  const preferenceRows = Object.entries(preferences ?? {});
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -58,6 +59,23 @@ export default function Page() {
             <dt className={styles["profile__label"]}>Email</dt>
             <dd className={styles["profile__value"]}>{email}</dd>
           </div>
+          <div className={styles["profile__row"]}>
+            <dt className={styles["profile__label"]}>Phone</dt>
+            <dd className={styles["profile__value"]}>{phone ?? "Not set"}</dd>
+          </div>
+          {preferenceRows.length === 0 ? (
+            <div className={styles["profile__row"]}>
+              <dt className={styles["profile__label"]}>Preferences</dt>
+              <dd className={styles["profile__value"]}>Not set</dd>
+            </div>
+          ) : (
+            preferenceRows.map(([key, value]) => (
+              <div key={key} className={styles["profile__row"]}>
+                <dt className={styles["profile__label"]}>{key}</dt>
+                <dd className={styles["profile__value"]}>{JSON.stringify(value)}</dd>
+              </div>
+            ))
+          )}
         </dl>
       </section>
 
