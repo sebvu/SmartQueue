@@ -1,0 +1,151 @@
+.page {
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding: 0.5rem 0.25rem 2rem;
+}
+
+.title {
+  font-size: clamp(2rem, 4vw, 2.6rem);
+}
+
+.subtitle {
+  margin-top: 0.35rem;
+  color: var(--subtext1-color);
+  font-size: var(--size-sm);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+
+  background-color: rgb(from var(--background-pane) r g b / 0.85);
+  border-radius: var(--radius-md);
+  box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  width: 64px;
+  height: 64px;
+
+  color: var(--cross-dark-text);
+  background-color: var(--mauve-color);
+  border-radius: 50%;
+  box-shadow: 0 0 25px rgb(from var(--mauve-color) r g b / 0.45);
+
+  font-family: var(--font-display);
+  font-size: var(--size-md);
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: var(--size-md);
+}
+
+.email {
+  margin-top: 0.2rem;
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
+  overflow-wrap: anywhere;
+}
+
+.card {
+  margin-top: 1rem;
+  padding: 1.25rem;
+
+  background-color: rgb(from var(--background-pane) r g b / 0.85);
+  border-radius: var(--radius-md);
+  box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
+}
+
+.sectionTitle {
+  color: var(--subtext0-color);
+  font-family: var(--font-ui);
+  font-size: var(--size-xxs);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.details {
+  margin-top: 0.6rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+
+  padding: 0.8rem 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--surface0-color);
+}
+
+.label {
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
+}
+
+.value {
+  font-size: var(--size-sm);
+  overflow-wrap: anywhere;
+}
+
+.danger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  margin-top: 1rem;
+  padding: 1.15rem 1.25rem;
+
+  background-color: rgb(from var(--red-color) r g b / 0.07);
+  border: 1px solid rgb(from var(--red-color) r g b / 0.45);
+  border-radius: var(--radius-md);
+}
+
+.dangerText {
+  margin-top: 0.35rem;
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
+}
+
+.logout {
+  min-height: 42px;
+  padding: 0.55rem 1.1rem;
+
+  color: var(--red-color);
+  background: transparent;
+  border: 1px solid var(--red-color);
+  border-radius: var(--radius-pill);
+
+  font-size: var(--size-xxs);
+  font-weight: 700;
+
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+.logout:hover:not(:disabled) {
+  color: var(--cross-dark-text);
+  background-color: var(--red-color);
+}
+
+.logout:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
