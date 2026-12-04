@@ -1,0 +1,38 @@
+import { requireUser } from "@/app/lib/server/auth";
+import { ApiError, handle, ok } from "@/app/lib/server/http";
+import { generateReport, reportToCsv } from "@/app/lib/server/reportService";
+
+// GET /api/admin/reports?type=summary|queues|users|history&from=YYYY-MM-DD&to=YYYY-MM-DD&queueId=...&format=json|csv
+// Administrators only. Every parameter is optional (type defaults to summary, format to json).
+// format=csv downloads the report as a CSV file.
+export const GET = handle(async (request: Request) => {
+  const user = requireUser(request);
+  const params = new URL(request.url).searchParams;
+
+  const format = params.get("format") ?? "json";
+  if (format !== "json" && format !== "csv") {
+    throw new ApiError(400, "VALIDATION_ERROR", "Some fields are invalid.", {
+      format: "Format must be json or csv.",
+    });
+  }
+
+  const report = generateReport(user, {
+    type: params.get("type"),
+    from: params.get("from"),
+    to: params.get("to"),
+    queueId: params.get("queueId"),
+  });
+
+  if (format === "csv") {
+    const { filename, text } = reportToCsv(report);
+    return new Response(text, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+  return ok(report);
+});

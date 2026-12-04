@@ -261,11 +261,12 @@ type EntryRow = {
   user_id: string;
   queue_id: string;
   joined_at: string;
+  served_at: string | null;
   ended_at: string | null;
   status: EntryStatus;
 };
 
-const ENTRY_SELECT = "SELECT entry_id, user_id, queue_id, joined_at, ended_at, status FROM queue_entry";
+const ENTRY_SELECT = "SELECT entry_id, user_id, queue_id, joined_at, served_at, ended_at, status FROM queue_entry";
 
 function roleIdsFor(entryId: string): string[] {
   const rows = getDb().prepare("SELECT role_id FROM queue_entry_role WHERE entry_id = ? ORDER BY role_id").all(entryId) as {
@@ -280,6 +281,7 @@ function toEntry(r: EntryRow): QueueEntry {
     userId: r.user_id,
     queueId: r.queue_id,
     joinedAt: r.joined_at,
+    servedAt: r.served_at,
     endedAt: r.ended_at,
     status: r.status,
     roleIds: roleIdsFor(r.entry_id),
@@ -350,7 +352,9 @@ export function setEntryStatus(entryId: string, status: EntryStatus, endedAt: st
   const current = findEntry(entryId);
   if (!current) return null;
   db.transaction(() => {
-    db.prepare("UPDATE queue_entry SET status = ?, ended_at = ? WHERE entry_id = ?").run(status, endedAt, entryId);
+    db.prepare(
+      "UPDATE queue_entry SET status = ?, ended_at = ?, served_at = CASE WHEN ? = 'SERVING' THEN COALESCE(served_at, ?) ELSE served_at END WHERE entry_id = ?"
+    ).run(status, endedAt, status, new Date().toISOString(), entryId);
     refreshPositions(db, current.queueId);
   })();
   return findEntry(entryId);
@@ -374,7 +378,7 @@ export function advanceQueue(queueId: string): { completed: QueueEntry | null; s
       db.prepare("UPDATE queue_entry SET status = 'COMPLETED', ended_at = ? WHERE entry_id = ?").run(now, current.entryId);
     }
     const next = listWaitingOrdered(queueId)[0] ?? null;
-    if (next) db.prepare("UPDATE queue_entry SET status = 'SERVING' WHERE entry_id = ?").run(next.entryId);
+    if (next) db.prepare("UPDATE queue_entry SET status = 'SERVING', served_at = ? WHERE entry_id = ?").run(now, next.entryId);
     refreshPositions(db, queueId);
     return {
       completed: current ? findEntry(current.entryId) : null,
