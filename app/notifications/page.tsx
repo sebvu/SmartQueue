@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useNotifications } from "@/app/lib/NotificationContext";
 import type { AppNotification } from "@/app/lib/types";
+import AppShell from "@/app/ui/AppShell";
 import styles from "@/app/ui/notifications/notifications.module.css";
 
 type Filter = "all" | "unread";
@@ -67,7 +68,8 @@ export default function NotificationsPage() {
     filter === "unread" ? sorted.filter((n) => !n.read) : sorted;
 
   return (
-    <main className={styles.page}>
+    <AppShell>
+      <main className={styles.page}>
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Notifications</h1>
@@ -155,6 +157,7 @@ export default function NotificationsPage() {
           ))}
         </ul>
       )}
-    </main>
+      </main>
+    </AppShell>
   );
 }
