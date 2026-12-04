@@ -11,21 +11,9 @@ export default function QueueStatusPage() {
     queueEntry,
     serviceName,
     error,
-    loading,
     leaveQueue,
     refreshQueue,
   } = useQueue();
-
-  if (loading) {
-    return (
-      <div className={styles["queue-status"]}>
-        <h1 className={styles["queue-status__title"]}>Queue status</h1>
-        <div className={styles["queue-status__card"]}>
-          <p className={styles["queue-status__muted"]}>Loading your queue information...</p>
-        </div>
-      </div>
-    );
-  }
 
   if (!queueEntry) {
     return (
@@ -47,7 +35,6 @@ export default function QueueStatusPage() {
           <button
             className={styles["queue-status__refresh"]}
             onClick={refreshQueue}
-            disabled={loading}
           >
             Refresh queue status
           </button>
@@ -135,9 +122,8 @@ export default function QueueStatusPage() {
           <button
             className={styles["queue-status__refresh"]}
             onClick={refreshQueue}
-            disabled={loading}
           >
-            {loading ? "Refreshing..." : "Refresh queue status"}
+            Refresh queue status
           </button>
 
           {queueEntry.status !== "served" && (

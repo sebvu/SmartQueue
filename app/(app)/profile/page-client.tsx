@@ -20,13 +20,22 @@ export default function Page() {
   const router = useRouter();
   const { session } = useSession();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
 
   const { fullName, email, phone, preferences } = session.profile;
   const preferenceRows = Object.entries(preferences ?? {});
 
   async function handleLogout() {
     setLoggingOut(true);
-    await apiSend("/api/auth/logout", "POST");
+    setLogoutFailed(false);
+
+    const ok = await apiSend("/api/auth/logout", "POST");
+    if (!ok) {
+      setLoggingOut(false);
+      setLogoutFailed(true);
+      return;
+    }
+
     router.push("/home");
   }
 
@@ -89,14 +98,22 @@ export default function Page() {
           </p>
         </div>
 
-        <button
-          type="button"
-          className={styles["profile__logout"]}
-          onClick={handleLogout}
-          disabled={loggingOut}
-        >
-          {loggingOut ? "Signing out..." : "Log out"}
-        </button>
+        <div className={styles["profile__logout-area"]}>
+          <button
+            type="button"
+            className={styles["profile__logout"]}
+            onClick={handleLogout}
+            disabled={loggingOut}
+          >
+            {loggingOut ? "Signing out..." : "Log out"}
+          </button>
+
+          {logoutFailed && (
+            <p className={styles["profile__logout-error"]} role="alert">
+              Could not sign out. Try again.
+            </p>
+          )}
+        </div>
       </section>
     </div>
   );

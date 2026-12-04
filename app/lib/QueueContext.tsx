@@ -17,7 +17,6 @@ type QueueContextType = {
   queueEntry: QueueEntry | null;
   serviceName: string | null;
   error: string | null;
-  loading: boolean;
   joinQueue: (service: Service) => Promise<boolean>;
   leaveQueue: () => Promise<void>;
   refreshQueue: () => Promise<boolean>;
@@ -50,12 +49,13 @@ export function QueueProvider({ children }: { children: ReactNode }) {
       return true;
     }
 
-    setError(
-      result.message ??
-        (result.status === 401
-          ? "Please log in before joining a queue."
-          : "Could not join the queue.")
-    );
+    // refresh() replaces the page with /home when the session is gone.
+    if (result.status === 401) {
+      await refresh();
+      return false;
+    }
+
+    setError(result.message ?? "Could not join the queue.");
 
     return false;
   }
@@ -77,12 +77,13 @@ export function QueueProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setError(
-      result.message ??
-        (result.status === 401
-          ? "Please log in to leave your queue."
-          : "Could not leave the queue.")
-    );
+    // refresh() replaces the page with /home when the session is gone.
+    if (result.status === 401) {
+      await refresh();
+      return;
+    }
+
+    setError(result.message ?? "Could not leave the queue.");
   }
 
   return (
@@ -91,7 +92,6 @@ export function QueueProvider({ children }: { children: ReactNode }) {
         queueEntry: current?.entry ?? null,
         serviceName: current?.serviceName ?? null,
         error,
-        loading: false,
         joinQueue,
         leaveQueue,
         refreshQueue: refresh,

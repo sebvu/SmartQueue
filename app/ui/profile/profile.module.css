@@ -123,6 +123,19 @@
   font-size: var(--size-xxs);
 }
 
+.profile__logout-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.profile__logout-error {
+  max-width: 14rem;
+  color: var(--red-color);
+  font-size: var(--size-xxs);
+}
+
 .profile__logout {
   min-height: 44px;
   padding: 0.55rem 1.1rem;

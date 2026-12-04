@@ -42,13 +42,6 @@ export function SessionProvider({
   const mounted = useRef(true);
   const seq = useRef(0);
 
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
   // A server re-render rebuilt the snapshot, so adopt it instead of drifting.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- adopt a rebuilt server snapshot
@@ -83,12 +76,36 @@ export function SessionProvider({
     return false;
   }, [router]);
 
+  // The server validated the cookie for this render, but it may have been invalidated
+  // between that render and hydration, so confirm once on mount.
+  useEffect(() => {
+    mounted.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- validate the cookie once on mount
+    void refresh();
+    return () => {
+      mounted.current = false;
+    };
+  }, [refresh]);
+
   // Returning to the tab re-reads the snapshot; every consumer (queue state included)
-  // derives from it, so this is the only focus listener needed.
+  // derives from it. History restores (Back/Forward) and bfcache restores can bring back
+  // a cached signed-in page after logout, so those ask the server again too.
   useEffect(() => {
     const onFocus = () => void refresh();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) void refresh();
+    };
+    const onPopState = () => void refresh();
+
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("popstate", onPopState);
+
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("popstate", onPopState);
+    };
   }, [refresh]);
 
   const value = useMemo(

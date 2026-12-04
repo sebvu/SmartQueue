@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUserFromCookies } from "@/app/lib/server/pageAuth";
 import StandaloneHeader from "@/app/ui/StandaloneHeader";
+import SignedInGuard from "@/app/ui/SignedInGuard";
 
 export default async function PublicLayout({
   children,
@@ -13,6 +14,7 @@ export default async function PublicLayout({
   return (
     <>
       <StandaloneHeader />
+      <SignedInGuard />
       {children}
     </>
   );
