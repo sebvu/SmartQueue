@@ -133,7 +133,7 @@ export default function NotificationsPage() {
               </span>
               <div className={styles["notifications__body"]}>
                 <p className={styles["notifications__message"]}>
-                  {!n.read && <span className={"sr-only"}>Unread: </span>}
+                  {!n.read && <span className="sr-only">Unread: </span>}
                   {n.message}
                 </p>
                 <p className={styles["notifications__meta"]}>
