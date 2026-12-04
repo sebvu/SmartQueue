@@ -80,6 +80,25 @@ button {
   white-space: nowrap;
 }
 
+/* Shared shimmer used by the Skeleton primitive. */
+.skeleton {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    rgb(from var(--surface0-color) r g b / 0.5) 25%,
+    rgb(from var(--surface1-color) r g b / 0.75) 37%,
+    rgb(from var(--surface0-color) r g b / 0.5) 63%
+  );
+  background-size: 400% 100%;
+  border-radius: var(--radius-sm);
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  from { background-position: 100% 0; }
+  to   { background-position: 0 0; }
+}
+
 /* Shared BEM primitives used across route modules. */
 .page {
   width: min(100%, 78rem);
