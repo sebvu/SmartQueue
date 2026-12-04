@@ -68,7 +68,7 @@ export default function Sidebar({
       <li key={href}>
         <Link
           href={href}
-          className={styles.link}
+          className={styles["sidebar__link"]}
           aria-current={active ? "page" : undefined}
           onClick={onNavigate}
         >
@@ -84,24 +84,24 @@ export default function Sidebar({
   return (
     <aside
       id="app-sidebar"
-      className={`${styles.sidebar} ${open ? styles["sidebar--open"] : ""} ${
+      className={`${styles["sidebar"]} ${open ? styles["sidebar--open"] : ""} ${
         collapsed ? styles["sidebar--collapsed"] : ""
       }`}
       aria-label="Sections"
     >
-      <div className={styles.brand}>
+      <div className={styles["sidebar__brand"]}>
         <Brand compact />
       </div>
 
-      <nav className={styles.nav}>
-        <ul className={styles.list}>
+      <nav className={styles["sidebar__nav"]}>
+        <ul className={styles["sidebar__list"]}>
           {PRIMARY_LINKS.map(renderLink)}
-          <li className={styles.separator} aria-hidden="true" />
+          <li className={styles["sidebar__separator"]} aria-hidden="true" />
           {SECONDARY_LINKS.map(renderLink)}
         </ul>
       </nav>
 
-      <Link href="/join-queue" className={styles.cta} onClick={onNavigate}>
+      <Link href="/join-queue" className={styles["sidebar__cta"]} onClick={onNavigate}>
         + Join a queue
       </Link>
     </aside>

@@ -1,4 +1,4 @@
-.main {
+.admin-dashboard {
   display: grid;
   grid-template-columns: minmax(16rem, 19rem) minmax(0, 1fr);
   gap: 1rem;
@@ -10,7 +10,7 @@
 
 /* ---- Queue column ---- */
 
-.queueListContainer {
+.admin-dashboard__queue-pane {
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
@@ -23,25 +23,25 @@
   box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
 }
 
-.eyebrow {
+.admin-dashboard__eyebrow {
   color: var(--subtext0-color);
   font-size: var(--size-xxs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.queueListTitle {
+.admin-dashboard__queue-list-title {
   cursor: pointer;
   font-size: var(--size-lg);
 }
 
-.createForm {
+.admin-dashboard__create-form {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
 }
 
-.field {
+.admin-dashboard__field {
   width: 100%;
   min-height: 42px;
   padding: 0.6rem 0.7rem;
@@ -54,18 +54,18 @@
   font-size: var(--size-xxs);
 }
 
-.field:focus-visible {
+.admin-dashboard__field:focus-visible {
   outline: 2px solid var(--mauve-color);
   outline-offset: 2px;
 }
 
-.formActions {
+.admin-dashboard__form-actions {
   display: flex;
   gap: 0.5rem;
 }
 
-.createButton,
-.cancelButton {
+.admin-dashboard__create-button,
+.admin-dashboard__cancel-button {
   min-height: 40px;
   padding: 0.45rem 0.9rem;
 
@@ -74,25 +74,25 @@
   font-weight: 700;
 }
 
-.createButton {
+.admin-dashboard__create-button {
   flex: 1;
   color: var(--cross-dark-text);
   background-color: var(--lavender-color);
   border: 0;
 }
 
-.cancelButton {
+.admin-dashboard__cancel-button {
   color: var(--text-color);
   background: transparent;
   border: 1px solid var(--surface1-color);
 }
 
-.cancelButton:hover {
+.admin-dashboard__cancel-button:hover {
   border-color: var(--red-color);
   color: var(--red-color);
 }
 
-.createQueueButton {
+.admin-dashboard__create-queue-button {
   min-height: 44px;
   padding: 0.55rem 1rem;
 
@@ -106,11 +106,11 @@
   font-weight: 700;
 }
 
-.createQueueButton:hover {
+.admin-dashboard__create-queue-button:hover {
   transform: scale(1.03);
 }
 
-.queueList {
+.admin-dashboard__queue-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -120,7 +120,7 @@
   list-style: none;
 }
 
-.queueItem {
+.admin-dashboard__queue-item {
   padding: 0.45rem 0.8rem;
 
   color: var(--subtext1-color);
@@ -137,12 +137,12 @@
     background-color var(--motion-fast) var(--ease-standard);
 }
 
-.queueItem:hover {
+.admin-dashboard__queue-item:hover {
   color: var(--text-color);
   border-color: var(--surface1-color);
 }
 
-.queueItemActive {
+.admin-dashboard__queue-item--active {
   color: var(--text-color);
   background-color: rgb(from var(--lavender-color) r g b / 0.2);
   border-color: var(--lavender-color);
@@ -150,7 +150,7 @@
 
 /* ---- Content column ---- */
 
-.mainContent {
+.admin-dashboard__content {
   min-width: 0;
   padding: clamp(1.15rem, 3vw, 1.75rem);
 
@@ -159,21 +159,21 @@
   box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
 }
 
-.contentHeader {
+.admin-dashboard__content-header {
   margin-bottom: 1rem;
 }
 
-.contentTitle {
+.admin-dashboard__content-title {
   font-size: var(--size-lg);
 }
 
-.contentHint {
+.admin-dashboard__content-hint {
   margin-top: 0.35rem;
   color: var(--subtext1-color);
   font-size: var(--size-xxs);
 }
 
-.queuePanel {
+.admin-dashboard__panel {
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
@@ -183,7 +183,7 @@
   list-style: none;
 }
 
-.panelItem {
+.admin-dashboard__panel-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -197,27 +197,27 @@
   border-radius: var(--radius-sm);
 }
 
-.panelItemInfo {
+.admin-dashboard__panel-item-info {
   min-width: 12rem;
 }
 
-.panelName {
+.admin-dashboard__panel-name {
   font-family: var(--font-display);
   font-size: var(--size-sm);
 }
 
-.panelMeta {
+.admin-dashboard__panel-meta {
   margin-top: 0.2rem;
   color: var(--subtext1-color);
   font-size: var(--size-xxs);
 }
 
-.panelItemButtons {
+.admin-dashboard__panel-item-buttons {
   display: flex;
   gap: 0.45rem;
 }
 
-.pill {
+.admin-dashboard__pill {
   display: inline-flex;
   align-items: center;
 
@@ -231,17 +231,17 @@
   font-weight: 700;
 }
 
-.pillOpen {
+.admin-dashboard__pill--open {
   color: var(--green-color);
 }
 
-.pillClosed {
+.admin-dashboard__pill--closed {
   color: var(--red-color);
 }
 
-.quietButton,
-.manageButton,
-.removeButton {
+.admin-dashboard__quiet-button,
+.admin-dashboard__manage-button,
+.admin-dashboard__remove-button {
   min-height: 38px;
   padding: 0.4rem 0.85rem;
 
@@ -255,29 +255,29 @@
     background-color var(--motion-fast) var(--ease-standard);
 }
 
-.quietButton {
+.admin-dashboard__quiet-button {
   color: var(--text-color);
   background: transparent;
   border: 1px solid var(--surface1-color);
 }
 
-.quietButton:hover {
+.admin-dashboard__quiet-button:hover {
   border-color: var(--lavender-color);
   background-color: rgb(from var(--lavender-color) r g b / 0.12);
 }
 
-.manageButton {
+.admin-dashboard__manage-button {
   color: var(--cross-dark-text);
   background-color: var(--lavender-color);
   border: 0;
   box-shadow: 0 0 15px rgb(from var(--text-color) r g b / 0.25);
 }
 
-.manageButton:hover {
+.admin-dashboard__manage-button:hover {
   transform: translateY(-1px);
 }
 
-.removeButton {
+.admin-dashboard__remove-button {
   color: var(--red-color);
   background: transparent;
   border: 1px solid var(--red-color);
@@ -285,7 +285,7 @@
 
 /* ---- Manage view ---- */
 
-.backButton {
+.admin-dashboard__back-button {
   margin-bottom: 0.9rem;
   padding: 0.35rem 0;
 
@@ -297,22 +297,22 @@
   font-weight: 700;
 }
 
-.backButton:hover {
+.admin-dashboard__back-button:hover {
   color: var(--text-color);
 }
 
-.manageTitle {
+.admin-dashboard__manage-title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 1rem;
 }
 
-.manageName {
+.admin-dashboard__manage-name {
   font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
-.description {
+.admin-dashboard__description {
   max-width: 60ch;
   margin-top: 0.5rem;
   color: var(--subtext1-color);
@@ -320,24 +320,24 @@
   line-height: 1.6;
 }
 
-.divider {
+.admin-dashboard__divider {
   height: 1px;
   margin-block: 1.1rem;
   background-color: var(--surface0-color);
 }
 
-.queueStatusInfo {
+.admin-dashboard__queue-status-info {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 
-.queueStatusInfo .pill {
+.admin-dashboard__queue-status-info .admin-dashboard__pill {
   margin-top: 0;
 }
 
-.statPill {
+.admin-dashboard__stat-pill {
   display: inline-flex;
   align-items: center;
 
@@ -350,14 +350,14 @@
   font-size: var(--size-xxxs);
 }
 
-.queueActions {
+.admin-dashboard__queue-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 1.1rem;
 }
 
-.manageUsersList {
+.admin-dashboard__manage-users-list {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -367,7 +367,7 @@
   list-style: none;
 }
 
-.manageUser {
+.admin-dashboard__manage-user {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -382,11 +382,11 @@
 }
 
 @media (max-width: 56rem) {
-  .main {
+  .admin-dashboard {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .queueList {
+  .admin-dashboard__queue-list {
     max-height: 12rem;
     overflow-y: auto;
   }

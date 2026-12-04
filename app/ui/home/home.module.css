@@ -1,4 +1,4 @@
-.hero {
+.home {
   display: flex;
   flex-wrap: wrap-reverse;
   align-items: center;
@@ -11,19 +11,19 @@
   padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem);
 }
 
-.copy {
+.home__copy {
   flex: 1 1 26rem;
   max-width: 38rem;
 }
 
-.eyebrow {
+.home__eyebrow {
   color: var(--subtext0-color);
   font-size: var(--size-xxs);
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
-.headline {
+.home__headline {
   max-width: 14ch;
   margin-top: 0.6rem;
 
@@ -32,15 +32,14 @@
 
   background-image: linear-gradient(
     to left,
-    var(--peach-color),
-    var(--mauve-color) 45%,
-    var(--lavender-color)
+    var(--red-color),
+    var(--mauve-color)
   );
   background-clip: text;
   color: transparent;
 }
 
-.subtext {
+.home__subtext {
   max-width: 44ch;
   margin-top: 1.1rem;
   color: var(--subtext1-color);
@@ -48,7 +47,7 @@
   line-height: 1.7;
 }
 
-.actions {
+.home__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -56,7 +55,7 @@
   margin-top: 1.75rem;
 }
 
-.cta {
+.home__cta {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -80,27 +79,27 @@
   transition: transform var(--motion-fast) var(--ease-standard);
 }
 
-.cta:hover {
+.home__cta:hover {
   transform: scale(1.05);
 }
 
-.ctaIcon {
+.home__cta-icon {
   width: 20px;
   height: 20px;
   fill: currentColor;
 }
 
-.signIn {
+.home__sign-in {
   color: var(--subtext1-color);
   font-size: var(--size-xxs);
   text-underline-offset: 3px;
 }
 
-.signIn:hover {
+.home__sign-in:hover {
   color: var(--text-color);
 }
 
-.frame {
+.home__frame {
   flex: 0 1 24rem;
   display: grid;
   place-items: center;
@@ -115,26 +114,26 @@
     0 0 60px rgb(from var(--lavender-color) r g b / 0.18);
 }
 
-.frame img {
+.home__frame img {
   width: 100%;
   max-width: 18rem;
   height: auto;
 }
 
 @media (max-width: 40rem) {
-  .hero {
+  .home {
     min-height: auto;
   }
 
-  .headline {
+  .home__headline {
     max-width: none;
   }
 
-  .frame {
+  .home__frame {
     border-radius: var(--radius-md);
   }
 
-  .frame img {
+  .home__frame img {
     max-width: 10rem;
   }
 }

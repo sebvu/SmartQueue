@@ -36,10 +36,10 @@ export default function Login({ onToggleMode }: LoginProps) {
     serverFieldErrors[field] || (touched[field] ? errors[field] : "");
 
   const inputClass = (field: Field) => {
-    if (fieldError(field)) return `${styles.input} ${styles.inputError}`;
+    if (fieldError(field)) return `${styles["registration__input"]} ${styles["registration__input--invalid"]}`;
     return touched[field]
-      ? `${styles.input} ${styles.inputValid}`
-      : styles.input;
+      ? `${styles["registration__input"]} ${styles["registration__input--valid"]}`
+      : styles["registration__input"];
   };
 
   const markEdited = (field: Field) => {
@@ -74,16 +74,16 @@ export default function Login({ onToggleMode }: LoginProps) {
   };
 
   return (
-    <div className={styles.authContainer}>
-      <h1 className={styles.title}>Welcome Back</h1>
-      <p className={styles.subtitle}>
+    <div className={styles["registration__card"]}>
+      <h1 className={styles["registration__title"]}>Welcome Back</h1>
+      <p className={styles["registration__subtitle"]}>
         Sign in to keep your place in line.
       </p>
 
       <form onSubmit={handleSubmit} noValidate>
-        <div className={styles.formGroup}>
+        <div className={styles["registration__form-group"]}>
           <label
-            className={`${styles.label} ${styles.required}`}
+            className={`${styles["registration__label"]} ${styles["registration__label--required"]}`}
             htmlFor="email"
           >
             Email
@@ -101,15 +101,15 @@ export default function Login({ onToggleMode }: LoginProps) {
             required
           />
           {fieldError("email") && (
-            <span className={styles.errorText} aria-live="polite">
+            <span className={styles["registration__error"]} aria-live="polite">
               {fieldError("email")}
             </span>
           )}
         </div>
 
-        <div className={styles.formGroup}>
+        <div className={styles["registration__form-group"]}>
           <label
-            className={`${styles.label} ${styles.required}`}
+            className={`${styles["registration__label"]} ${styles["registration__label--required"]}`}
             htmlFor="password"
           >
             Password
@@ -128,33 +128,33 @@ export default function Login({ onToggleMode }: LoginProps) {
             required
           />
           {fieldError("password") && (
-            <span className={styles.errorText} aria-live="polite">
+            <span className={styles["registration__error"]} aria-live="polite">
               {fieldError("password")}
             </span>
           )}
         </div>
 
         {serverError && (
-          <span className={styles.errorText} aria-live="polite">
+          <span className={styles["registration__error"]} aria-live="polite">
             {serverError}
           </span>
         )}
 
         <button
           type="submit"
-          className={styles.submitBtn}
+          className={styles["registration__submit"]}
           disabled={submitting}
         >
           {submitting ? "Signing in..." : "Sign In"}
         </button>
       </form>
 
-      <p className={styles.toggleText}>
+      <p className={styles["registration__toggle-text"]}>
         Don't have an account?
         <button
           type="button"
           onClick={onToggleMode}
-          className={styles.toggleLink}
+          className={styles["registration__toggle-link"]}
         >
           Sign up
         </button>

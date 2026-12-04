@@ -8,21 +8,21 @@ export default function Page() {
     <>
       <StandaloneHeader />
 
-      <main className={styles.hero}>
-        <div className={styles.copy}>
-          <p className={styles.eyebrow}>SmartQueue</p>
+      <main className={styles["home"]}>
+        <div className={styles["home__copy"]}>
+          <p className={styles["home__eyebrow"]}>SmartQueue</p>
 
-          <h1 className={styles.headline}>Skip the line. Keep your day.</h1>
+          <h1 className={styles["home__headline"]}>Skip the line. Keep your day.</h1>
 
-          <p className={styles.subtext}>
+          <p className={styles["home__subtext"]}>
             Join a queue from anywhere, watch your spot move up, and arrive
             right when it is your turn.
           </p>
 
-          <div className={styles.actions}>
-            <Link href="/registration" className={styles.cta}>
+          <div className={styles["home__actions"]}>
+            <Link href="/registration" className={styles["home__cta"]}>
               <svg
-                className={styles.ctaIcon}
+                className={styles["home__cta-icon"]}
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
                 aria-hidden="true"
@@ -32,13 +32,13 @@ export default function Page() {
               Create an account
             </Link>
 
-            <Link href="/registration" className={styles.signIn}>
+            <Link href="/registration" className={styles["home__sign-in"]}>
               Already have an account? Sign in
             </Link>
           </div>
         </div>
 
-        <div className={styles.frame}>
+        <div className={styles["home__frame"]}>
           <Image
             src="/logo.png"
             loading="eager"

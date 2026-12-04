@@ -51,50 +51,50 @@ export default function Page() {
 
   return (
     <AppShell>
-      <main className={styles.page}>
-        <h1 className={styles.title}>Profile</h1>
-        <p className={styles.subtitle}>Your account details.</p>
+      <main className={styles["profile"]}>
+        <h1 className={styles["profile__title"]}>Profile</h1>
+        <p className={styles["profile__subtitle"]}>Your account details.</p>
 
-        <section className={styles.identity} aria-label="Account">
-          <span className={styles.avatar} aria-hidden="true">
+        <section className={styles["profile__identity"]} aria-label="Account">
+          <span className={styles["profile__avatar"]} aria-hidden="true">
             {username === "N/A" ? "?" : initials(username)}
           </span>
           <div>
-            <p className={styles.name}>{username}</p>
-            <p className={styles.email}>{email}</p>
+            <p className={styles["profile__name"]}>{username}</p>
+            <p className={styles["profile__email"]}>{email}</p>
           </div>
         </section>
 
-        <section className={styles.card} aria-labelledby="details-heading">
-          <h2 id="details-heading" className={styles.sectionTitle}>
+        <section className={styles["profile__card"]} aria-labelledby="details-heading">
+          <h2 id="details-heading" className={styles["profile__section-title"]}>
             Account details
           </h2>
 
-          <dl className={styles.details}>
-            <div className={styles.row}>
-              <dt className={styles.label}>Username</dt>
-              <dd className={styles.value}>{username}</dd>
+          <dl className={styles["profile__details"]}>
+            <div className={styles["profile__row"]}>
+              <dt className={styles["profile__label"]}>Username</dt>
+              <dd className={styles["profile__value"]}>{username}</dd>
             </div>
-            <div className={styles.row}>
-              <dt className={styles.label}>Email</dt>
-              <dd className={styles.value}>{email}</dd>
+            <div className={styles["profile__row"]}>
+              <dt className={styles["profile__label"]}>Email</dt>
+              <dd className={styles["profile__value"]}>{email}</dd>
             </div>
           </dl>
         </section>
 
-        <section className={styles.danger} aria-labelledby="danger-heading">
+        <section className={styles["profile__danger"]} aria-labelledby="danger-heading">
           <div>
-            <h2 id="danger-heading" className={styles.sectionTitle}>
+            <h2 id="danger-heading" className={styles["profile__section-title"]}>
               Session
             </h2>
-            <p className={styles.dangerText}>
+            <p className={styles["profile__danger-text"]}>
               Sign out of SmartQueue on this device.
             </p>
           </div>
 
           <button
             type="button"
-            className={styles.logout}
+            className={styles["profile__logout"]}
             onClick={handleLogout}
             disabled={loggingOut}
           >

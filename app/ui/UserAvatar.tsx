@@ -35,7 +35,7 @@ export default function UserAvatar() {
   const label = initials(name);
 
   return (
-    <Link href="/profile" className={styles.avatar} aria-label="Your profile">
+    <Link href="/profile" className={styles["user-avatar"]} aria-label="Your profile">
       {label ? (
         <span aria-hidden="true">{label}</span>
       ) : (

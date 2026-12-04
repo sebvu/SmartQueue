@@ -1,13 +1,14 @@
-.region {
+.toast {
   position: fixed;
-  right: 1.25rem;
+  left: 50%;
   bottom: 1.25rem;
   z-index: 1000;
   width: min(22rem, calc(100vw - 2.5rem));
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
-.toast {
+.toast__item {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: start;
@@ -27,7 +28,7 @@
   pointer-events: auto;
 }
 
-.icon {
+.toast__icon {
   display: grid;
   place-items: center;
 
@@ -39,21 +40,25 @@
   border-radius: 50%;
 }
 
-.type {
+.toast__body {
+  min-width: 0;
+}
+
+.toast__type {
   color: var(--subtext1-color);
   font-size: var(--size-xxs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.message {
+.toast__message {
   margin-top: 0.15rem;
   font-size: var(--size-sm);
   font-weight: 700;
   line-height: 1.45;
 }
 
-.link {
+.toast__link {
   display: inline-block;
   margin-top: 0.4rem;
   color: var(--lavender-color);
@@ -62,12 +67,12 @@
   text-decoration: none;
 }
 
-.link:hover {
+.toast__link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.close {
+.toast__close {
   display: grid;
   place-items: center;
 
@@ -80,20 +85,20 @@
   border-radius: 50%;
 }
 
-.close:hover {
+.toast__close:hover {
   color: var(--text-color);
   background-color: rgb(from var(--text-color) r g b / 0.08);
 }
 
-.link:focus-visible,
-.close:focus-visible {
+.toast__link:focus-visible,
+.toast__close:focus-visible {
   outline: 2px solid var(--mauve-color);
   outline-offset: 2px;
 }
 
 /* Short entrance, skipped for people who prefer reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .toast {
+  .toast__item {
     animation: toast-in var(--motion-fast) ease-out;
   }
 }
@@ -110,8 +115,7 @@
 }
 
 @media (max-width: 34rem) {
-  .region {
-    right: 0.75rem;
+  .toast {
     bottom: 0.75rem;
     width: calc(100vw - 1.5rem);
   }

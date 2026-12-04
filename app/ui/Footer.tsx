@@ -2,7 +2,7 @@ import styles from "./footer/footer.module.css";
 
 export default function Footer() {
   return (
-    <footer className={styles.footer}>
+    <footer className={styles["footer"]}>
       <span>
         Background photos by{" "}
         <a

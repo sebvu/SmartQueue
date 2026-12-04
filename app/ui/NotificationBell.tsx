@@ -10,7 +10,7 @@ export default function NotificationBell() {
   return (
     <Link
       href="/notifications"
-      className={styles.bell}
+      className={styles["notification-bell"]}
       aria-label={
         unreadCount > 0
           ? `Notifications, ${unreadCount} unread`
@@ -18,7 +18,7 @@ export default function NotificationBell() {
       }
     >
       <svg
-        className={styles.icon}
+        className={styles["notification-bell__icon"]}
         viewBox="0 0 24 24"
         width="24"
         height="24"
@@ -33,7 +33,7 @@ export default function NotificationBell() {
         <path d="M13.7 21a2 2 0 0 1-3.4 0" />
       </svg>
       {unreadCount > 0 && (
-        <span className={styles.badge}>{unreadCount > 9 ? "9+" : unreadCount}</span>
+        <span className={styles["notification-bell__badge"]}>{unreadCount > 9 ? "9+" : unreadCount}</span>
       )}
     </Link>
   );

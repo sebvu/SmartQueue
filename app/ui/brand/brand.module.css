@@ -12,7 +12,7 @@
   white-space: nowrap;
 }
 
-.logo {
+.brand__logo {
   flex: none;
   width: 40px;
   height: 40px;
@@ -25,7 +25,7 @@
   transition: transform var(--motion-fast) var(--ease-standard);
 }
 
-.brand:hover .logo {
+.brand:hover .brand__logo {
   transform: rotate(-8deg) scale(1.05);
 }
 
@@ -33,13 +33,13 @@
   font-size: var(--size-sm);
 }
 
-.brand--compact .logo {
+.brand--compact .brand__logo {
   width: 34px;
   height: 34px;
 }
 
 @media (max-width: 30rem) {
-  .brand--compact .wordmark {
+  .brand--compact .brand__wordmark {
     display: none;
   }
 }

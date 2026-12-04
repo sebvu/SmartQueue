@@ -1,4 +1,4 @@
-.shell {
+.app-shell {
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);
   grid-template-rows: auto 1fr;
@@ -11,22 +11,22 @@
   transition: grid-template-columns var(--motion-slow) var(--ease-standard);
 }
 
-.shell--collapsed {
+.app-shell--collapsed {
   grid-template-columns: 0 minmax(0, 1fr);
 }
 
-.sidebar {
+.app-shell__sidebar {
   grid-row: 1 / span 2;
   min-width: 0;
 }
 
-.sidebar > aside {
+.app-shell__sidebar > aside {
   max-height: calc(100svh - 2.5rem);
   position: sticky;
   top: 1.25rem;
 }
 
-.body {
+.app-shell__body {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -35,38 +35,38 @@
   min-width: 0;
 }
 
-.main {
+.app-shell__main {
   flex: 1;
   min-width: 0;
 }
 
-.scrim {
+.app-shell__scrim {
   display: none;
 }
 
 @media (min-width: 40.01rem) {
-  .shell--collapsed .sidebar {
+  .app-shell--collapsed .app-shell__sidebar {
     overflow: hidden;
   }
 }
 
 @media (max-width: 40rem) {
-  .shell {
+  .app-shell {
     grid-template-columns: minmax(0, 1fr);
     padding: 0.75rem;
   }
 
-  .sidebar {
+  .app-shell__sidebar {
     grid-row: auto;
     grid-column: 1;
   }
 
-  .body {
+  .app-shell__body {
     grid-column: 1;
     gap: 0.75rem;
   }
 
-  .scrim {
+  .app-shell__scrim {
     display: block;
     position: fixed;
     inset: 0;

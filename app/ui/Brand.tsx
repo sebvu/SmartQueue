@@ -13,25 +13,25 @@ export default function Brand({ compact = false, static: isStatic = false }: Bra
   const content = (
     <>
       <Image
-        className={styles.logo}
+        className={styles["brand__logo"]}
         src="/logo.png"
         alt=""
         width={compact ? 34 : 40}
         height={compact ? 34 : 40}
         priority
       />
-      <span className={styles.wordmark}>SmartQueue</span>
+      <span className={styles["brand__wordmark"]}>SmartQueue</span>
     </>
   );
 
   if (isStatic) {
-    return <span className={styles.brand}>{content}</span>;
+    return <span className={styles["brand"]}>{content}</span>;
   }
 
   return (
     <Link
       href="/home"
-      className={`${styles.brand} ${compact ? styles["brand--compact"] : ""}`}
+      className={`${styles["brand"]} ${compact ? styles["brand--compact"] : ""}`}
     >
       {content}
       <span className="sr-only">SmartQueue home</span>

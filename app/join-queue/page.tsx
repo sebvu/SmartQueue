@@ -72,31 +72,31 @@ export default function JoinQueuePage() {
 
   return (
     <AppShell>
-      <main className={styles.container}>
-        <h1 className={styles.title}>Join queue</h1>
+      <main className={styles["join-queue"]}>
+        <h1 className={styles["join-queue__title"]}>Join queue</h1>
 
-        <p className={styles.subtitle}>Select a service to join.</p>
+        <p className={styles["join-queue__subtitle"]}>Select a service to join.</p>
 
-        <div className={styles.card}>
+        <div className={styles["join-queue__card"]}>
           {loadingServices ? (
-            <p className={styles.loading}>Loading available services...</p>
+            <p className={styles["join-queue__loading"]}>Loading available services...</p>
           ) : (
             <>
               {loadError && (
-                <p className={styles.alert} role="alert">
+                <p className={styles["join-queue__alert"]} role="alert">
                   {loadError}
                 </p>
               )}
 
               {!loadError && services.length === 0 && (
-                <p className={styles.empty}>No services are currently available.</p>
+                <p className={styles["join-queue__empty"]}>No services are currently available.</p>
               )}
 
               {!loadError && services.length > 0 && (
-                <label className={styles.picker}>
-                  <span className={styles.pickerLabel}>Service</span>
+                <label className={styles["join-queue__picker"]}>
+                  <span className={styles["join-queue__picker-label"]}>Service</span>
                   <select
-                    className={styles.select}
+                    className={styles["join-queue__select"]}
                     value={selectedServiceId}
                     onChange={(event) =>
                       setSelectedServiceId(event.target.value)
@@ -122,28 +122,28 @@ export default function JoinQueuePage() {
           )}
 
           {selectedService && (
-            <div className={styles.detail}>
-              <h2 className={styles.detailTitle}>{selectedService.name}</h2>
+            <div className={styles["join-queue__detail"]}>
+              <h2 className={styles["join-queue__detail-title"]}>{selectedService.name}</h2>
 
-              <p className={styles.detailText}>{selectedService.description}</p>
+              <p className={styles["join-queue__detail-text"]}>{selectedService.description}</p>
 
-              <dl className={styles.facts}>
+              <dl className={styles["join-queue__facts"]}>
                 <div>
-                  <dt className={styles.factLabel}>Estimated wait</dt>
-                  <dd className={styles.factValue}>
+                  <dt className={styles["join-queue__fact-label"]}>Estimated wait</dt>
+                  <dd className={styles["join-queue__fact-value"]}>
                     {selectedService.estimatedWaitMinutes} min
                   </dd>
                 </div>
                 <div>
-                  <dt className={styles.factLabel}>People in queue</dt>
-                  <dd className={styles.factValue}>
+                  <dt className={styles["join-queue__fact-label"]}>People in queue</dt>
+                  <dd className={styles["join-queue__fact-value"]}>
                     {selectedService.queueLength}
                   </dd>
                 </div>
               </dl>
 
               <button
-                className={styles.joinButton}
+                className={styles["join-queue__join-button"]}
                 onClick={handleJoin}
                 disabled={
                   !selectedService.isOpen ||
@@ -158,21 +158,21 @@ export default function JoinQueuePage() {
           )}
 
           {error && (
-            <p className={styles.alert} role="alert">
+            <p className={styles["join-queue__alert"]} role="alert">
               {error}
             </p>
           )}
 
           {queueEntry && (
-            <div className={styles.current}>
-              <p className={styles.currentTitle}>
+            <div className={styles["join-queue__current"]}>
+              <p className={styles["join-queue__current-title"]}>
                 You are currently in a queue.
               </p>
-              <p className={styles.currentText}>
+              <p className={styles["join-queue__current-text"]}>
                 Please leave your current queue before joining another.
               </p>
 
-              <button className={styles.leaveButton} onClick={leaveQueue}>
+              <button className={styles["join-queue__leave-button"]} onClick={leaveQueue}>
                 Leave queue
               </button>
             </div>

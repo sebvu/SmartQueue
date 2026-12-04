@@ -179,13 +179,13 @@ export default function Page() {
 
   function QueueList() {
     return (
-      <div className={styles.queueListContainer}>
-          <p className={styles.eyebrow}>Admin</p>
-          <h1 className={styles.queueListTitle} onClick={() => setSelectedQueueId(null)}>Queue list</h1>
+      <div className={styles["admin-dashboard__queue-pane"]}>
+          <p className={styles["admin-dashboard__eyebrow"]}>Admin</p>
+          <h1 className={styles["admin-dashboard__queue-list-title"]} onClick={() => setSelectedQueueId(null)}>Queue list</h1>
           {creatingQueue ? (
-          <form className={styles.createForm} onSubmit={createQueue}>
+          <form className={styles["admin-dashboard__create-form"]} onSubmit={createQueue}>
             <input
-              className={styles.field}
+              className={styles["admin-dashboard__field"]}
               type="text"
               placeholder="Queue name"
               value={queueName}
@@ -194,7 +194,7 @@ export default function Page() {
             />
 
             <textarea
-              className={styles.field}
+              className={styles["admin-dashboard__field"]}
               placeholder="Description"
               value={queueDescription}
               onChange={(e) => setQueueDescription(e.target.value)}
@@ -202,7 +202,7 @@ export default function Page() {
             />
 
             <input
-              className={styles.field}
+              className={styles["admin-dashboard__field"]}
               type="number"
               placeholder="Expected duration (minutes)"
               value={expectedDuration}
@@ -211,13 +211,13 @@ export default function Page() {
               required
             />
 
-            <div className={styles.formActions}>
-              <button className={styles.createButton} type="submit">
+            <div className={styles["admin-dashboard__form-actions"]}>
+              <button className={styles["admin-dashboard__create-button"]} type="submit">
                 Create
               </button>
 
               <button
-                className={styles.cancelButton}
+                className={styles["admin-dashboard__cancel-button"]}
                 type="button"
                 onClick={() => setCreatingQueue(false)}
               >
@@ -227,18 +227,18 @@ export default function Page() {
           </form>
         ) : (
           <button
-            className={styles.createQueueButton}
+            className={styles["admin-dashboard__create-queue-button"]}
             onClick={() => setCreatingQueue(true)}
           >
             + Create queue
           </button>
         )}
-          <ul className={styles.queueList}>
+          <ul className={styles["admin-dashboard__queue-list"]}>
             {queues.map((queue) => (
               <li
                 key={queue.id}
-                className={`${styles.queueItem} ${
-                  queue.id === selectedQueueId ? styles.queueItemActive : ""
+                className={`${styles["admin-dashboard__queue-item"]} ${
+                  queue.id === selectedQueueId ? styles["admin-dashboard__queue-item--active"] : ""
                 }`}
                 onClick={() => setSelectedQueueId(queue.id)}>
                 {queue.name}
@@ -251,37 +251,37 @@ export default function Page() {
 
   function Panel() {
     return (
-      <div className={styles.mainContent}>
-          <div className={styles.contentHeader}>
-            <h2 className={styles.contentTitle}>Overview</h2>
-            <p className={styles.contentHint}>
+      <div className={styles["admin-dashboard__content"]}>
+          <div className={styles["admin-dashboard__content-header"]}>
+            <h2 className={styles["admin-dashboard__content-title"]}>Overview</h2>
+            <p className={styles["admin-dashboard__content-hint"]}>
               Select a queue to manage it, or create a new one.
             </p>
           </div>
 
-          <ul className={styles.queuePanel}>
+          <ul className={styles["admin-dashboard__panel"]}>
             {queues.map((queue) => (
-              <li key={queue.id} className={styles.panelItem}>
-                <div className={styles.panelItemInfo}>
-                  <p className={styles.panelName}>{queue.name}</p>
-                  <p className={styles.panelMeta}>{"ID: " + queue.id}</p>
-                  <p className={styles.panelMeta}>
+              <li key={queue.id} className={styles["admin-dashboard__panel-item"]}>
+                <div className={styles["admin-dashboard__panel-item-info"]}>
+                  <p className={styles["admin-dashboard__panel-name"]}>{queue.name}</p>
+                  <p className={styles["admin-dashboard__panel-meta"]}>{"ID: " + queue.id}</p>
+                  <p className={styles["admin-dashboard__panel-meta"]}>
                     {queue.expectedDuration + " minute wait"}
                   </p>
                   <span
-                    className={`${styles.pill} ${
-                      queue.open ? styles.pillOpen : styles.pillClosed
+                    className={`${styles["admin-dashboard__pill"]} ${
+                      queue.open ? styles["admin-dashboard__pill--open"] : styles["admin-dashboard__pill--closed"]
                     }`}
                   >
                     {queue.open ? "Open" : "Closed"}
                   </span>
                 </div>
 
-                <div className={styles.panelItemButtons}>
-                  <button className={styles.quietButton} onClick={() => updateQueueStatus(queue)}>
+                <div className={styles["admin-dashboard__panel-item-buttons"]}>
+                  <button className={styles["admin-dashboard__quiet-button"]} onClick={() => updateQueueStatus(queue)}>
                     {queue.open ? "Close" : "Open"}
                   </button>
-                  <button className={styles.manageButton} onClick={() => setSelectedQueueId(queue.id)}>
+                  <button className={styles["admin-dashboard__manage-button"]} onClick={() => setSelectedQueueId(queue.id)}>
                     Manage queue
                   </button>
                 </div>
@@ -294,48 +294,48 @@ export default function Page() {
 
   function ManageQueue() {
     return (
-      <div className={styles.mainContent}>
+      <div className={styles["admin-dashboard__content"]}>
         <button
-          className={styles.backButton}
+          className={styles["admin-dashboard__back-button"]}
           onClick={() => setSelectedQueueId(null)}
         >
           ← All queues
         </button>
 
-        <div className={styles.manageTitle}>
-          <h2 className={styles.manageName}>{selectedQueue?.name}</h2>
-          <span className={styles.panelMeta}>{"ID: " + selectedQueue?.id}</span>
+        <div className={styles["admin-dashboard__manage-title"]}>
+          <h2 className={styles["admin-dashboard__manage-name"]}>{selectedQueue?.name}</h2>
+          <span className={styles["admin-dashboard__panel-meta"]}>{"ID: " + selectedQueue?.id}</span>
         </div>
-        <p className={styles.description}>{selectedQueue?.description}</p>
-        <div className={styles.divider}></div>
-        <div className={styles.queueStatusInfo}>
+        <p className={styles["admin-dashboard__description"]}>{selectedQueue?.description}</p>
+        <div className={styles["admin-dashboard__divider"]}></div>
+        <div className={styles["admin-dashboard__queue-status-info"]}>
           <span
-            className={`${styles.pill} ${
-              selectedQueue?.open ? styles.pillOpen : styles.pillClosed
+            className={`${styles["admin-dashboard__pill"]} ${
+              selectedQueue?.open ? styles["admin-dashboard__pill--open"] : styles["admin-dashboard__pill--closed"]
             }`}
           >
             {selectedQueue?.open ? "Open" : "Closed"}
           </span>
-          <span className={styles.statPill}>
+          <span className={styles["admin-dashboard__stat-pill"]}>
             {selectedQueue?.currQueueLength + " in line"}
           </span>
-          <span className={styles.statPill}>
+          <span className={styles["admin-dashboard__stat-pill"]}>
             {selectedQueue?.expectedDuration + " minute wait"}
           </span>
-          <span className={styles.statPill}>
+          <span className={styles["admin-dashboard__stat-pill"]}>
             Current user:{" "}
             {selectedQueue?.currentUser ? selectedQueue.currentUser.name : "None"}
           </span>
         </div>
-        <div className={styles.queueActions}>
-          <button className={styles.manageButton} onClick={selectedQueue?.serviceNextUser}>Service next user</button>
-          <button className={styles.quietButton} onClick={() => selectedQueue?.addUser(new User(Date.now(), "TestUser"))}>Add test user</button>
+        <div className={styles["admin-dashboard__queue-actions"]}>
+          <button className={styles["admin-dashboard__manage-button"]} onClick={selectedQueue?.serviceNextUser}>Service next user</button>
+          <button className={styles["admin-dashboard__quiet-button"]} onClick={() => selectedQueue?.addUser(new User(Date.now(), "TestUser"))}>Add test user</button>
         </div>
-        <ul className={styles.manageUsersList}>
+        <ul className={styles["admin-dashboard__manage-users-list"]}>
           {selectedQueue?.users.map((user) => (
-            <li className={styles.manageUser} key={user.id}>
+            <li className={styles["admin-dashboard__manage-user"]} key={user.id}>
               {user.name}
-              <button className={styles.removeButton} onClick={() => selectedQueue.removeUser(user)}>Remove</button>
+              <button className={styles["admin-dashboard__remove-button"]} onClick={() => selectedQueue.removeUser(user)}>Remove</button>
             </li>
           ))}
         </ul>
@@ -346,7 +346,7 @@ export default function Page() {
   return (
     // must always return a root!
     <AppShell>
-      <div className={styles.main}>
+      <div className={styles["admin-dashboard"]}>
         <QueueList/>
         {selectedQueue ? (
           <ManageQueue/>

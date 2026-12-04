@@ -1,14 +1,14 @@
-.container {
+.queue-status {
   width: min(100%, 44rem);
   margin-inline: auto;
   padding: 0.5rem 0.25rem 2rem;
 }
 
-.title {
+.queue-status__title {
   font-size: clamp(2rem, 4vw, 2.6rem);
 }
 
-.card {
+.queue-status__card {
   position: relative;
   overflow: hidden;
 
@@ -20,7 +20,7 @@
   box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
 }
 
-.card::before {
+.queue-status__card::before {
   content: "";
   position: absolute;
   inset-block: 0;
@@ -34,21 +34,21 @@
   );
 }
 
-.cardAlmost {
+.queue-status__card--almost {
   box-shadow:
     rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset,
     0 0 40px rgb(from var(--yellow-color) r g b / 0.25);
 }
 
-.cardAlmost::before {
+.queue-status__card--almost::before {
   background: linear-gradient(to bottom, var(--yellow-color), var(--peach-color));
 }
 
-.cardServed::before {
+.queue-status__card--served::before {
   background: linear-gradient(to bottom, var(--green-color), var(--teal-color));
 }
 
-.top {
+.queue-status__top {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -56,19 +56,19 @@
   gap: 0.9rem;
 }
 
-.eyebrow {
+.queue-status__eyebrow {
   color: var(--subtext0-color);
   font-size: var(--size-xxs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.serviceName {
+.queue-status__service-name {
   margin-top: 0.35rem;
   font-size: clamp(1.5rem, 3vw, 2rem);
 }
 
-.status {
+.queue-status__status {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -84,23 +84,23 @@
   white-space: nowrap;
 }
 
-.cardAlmost .status {
+.queue-status__card--almost .queue-status__status {
   color: var(--yellow-color);
   background-color: rgb(from var(--yellow-color) r g b / 0.12);
 }
 
-.cardServed .status {
+.queue-status__card--served .queue-status__status {
   color: var(--green-color);
 }
 
-.statusDot {
+.queue-status__status-dot {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
   background: currentColor;
 }
 
-.facts {
+.queue-status__facts {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -108,14 +108,14 @@
   margin-top: 1.75rem;
 }
 
-.factLabel {
+.queue-status__fact-label {
   color: var(--subtext1-color);
   font-size: var(--size-xxs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.factValue {
+.queue-status__fact-value {
   margin-top: 0.2rem;
   font-family: var(--font-display);
   font-size: clamp(4rem, 12vw, 7rem);
@@ -123,42 +123,42 @@
   line-height: 0.95;
 }
 
-.factWait {
+.queue-status__fact-wait {
   margin-top: 0.2rem;
   font-family: var(--font-display);
   font-size: clamp(2rem, 6vw, 3.2rem);
   line-height: 1;
 }
 
-.progress {
+.queue-status__progress {
   display: flex;
   gap: 0.55rem;
   margin-top: 1.6rem;
 }
 
-.progress span {
+.queue-status__progress span {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background-color: var(--surface1-color);
 }
 
-.progress span.progressDone {
+.queue-status__progress span.queue-status__progress-done {
   background-color: var(--lavender-color);
   box-shadow: 0 0 10px rgb(from var(--lavender-color) r g b / 0.7);
 }
 
-.cardAlmost .progressDone {
+.queue-status__card--almost .queue-status__progress-done {
   background-color: var(--yellow-color);
   box-shadow: 0 0 10px rgb(from var(--yellow-color) r g b / 0.8);
 }
 
-.cardServed .progressDone {
+.queue-status__card--served .queue-status__progress-done {
   background-color: var(--green-color);
   box-shadow: 0 0 10px rgb(from var(--green-color) r g b / 0.7);
 }
 
-.hint {
+.queue-status__hint {
   max-width: 46ch;
   margin-top: 1.25rem;
   color: var(--subtext1-color);
@@ -166,7 +166,7 @@
   line-height: 1.6;
 }
 
-.alert {
+.queue-status__alert {
   margin-top: 1rem;
   padding: 0.75rem 0.9rem;
 
@@ -178,15 +178,15 @@
   font-size: var(--size-sm);
 }
 
-.actions {
+.queue-status__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 1.4rem;
 }
 
-.refresh,
-.leave {
+.queue-status__refresh,
+.queue-status__leave {
   min-height: 44px;
   padding: 0.6rem 1.1rem;
 
@@ -199,44 +199,44 @@
     background-color var(--motion-fast) var(--ease-standard);
 }
 
-.refresh {
+.queue-status__refresh {
   color: var(--cross-dark-text);
   background-color: var(--lavender-color);
   border: 0;
   box-shadow: 0 0 15px rgb(from var(--text-color) r g b / 0.35);
 }
 
-.refresh:hover:not(:disabled) {
+.queue-status__refresh:hover:not(:disabled) {
   transform: scale(1.05);
 }
 
-.refresh:disabled {
+.queue-status__refresh:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-.leave {
+.queue-status__leave {
   color: var(--text-color);
   background: transparent;
   border: 1px solid var(--surface1-color);
 }
 
-.leave:hover {
+.queue-status__leave:hover {
   color: var(--red-color);
   border-color: var(--red-color);
   background-color: rgb(from var(--red-color) r g b / 0.08);
 }
 
-.emptyTitle {
+.queue-status__empty-title {
   font-size: var(--size-md);
 }
 
-.emptyText {
+.queue-status__empty-text {
   margin-top: 0.4rem;
   color: var(--subtext1-color);
   font-size: var(--size-sm);
 }
 
-.muted {
+.queue-status__muted {
   color: var(--subtext1-color);
 }

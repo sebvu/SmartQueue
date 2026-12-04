@@ -19,13 +19,13 @@ export default function ThemeToggle() {
   return (
     <button
       type="button"
-      className={styles.toggle}
+      className={styles["theme-toggle"]}
       onClick={toggle}
       aria-label="Toggle light and dark theme"
       title="Toggle light and dark theme"
     >
       {/* The theme attribute on <html> decides which icon is visible. */}
-      <svg className={styles.sun} viewBox="0 0 24 24" aria-hidden="true">
+      <svg className={styles["theme-toggle__sun"]} viewBox="0 0 24 24" aria-hidden="true">
         <path
           d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12Zm0-16v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1m0-14.2-2.1 2.1m-10 10-2.1 2.1"
           fill="none"
@@ -34,7 +34,7 @@ export default function ThemeToggle() {
           strokeLinecap="round"
         />
       </svg>
-      <svg className={styles.moon} viewBox="0 0 24 24" aria-hidden="true">
+      <svg className={styles["theme-toggle__moon"]} viewBox="0 0 24 24" aria-hidden="true">
         <path
           d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"
           fill="none"

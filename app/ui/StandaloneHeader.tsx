@@ -4,7 +4,7 @@ import styles from "./standalone-header/standalone-header.module.css";
 
 export default function StandaloneHeader() {
   return (
-    <header className={styles.header}>
+    <header className={styles["standalone-header"]}>
       <Brand compact />
       <ThemeToggle />
     </header>

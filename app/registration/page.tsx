@@ -18,7 +18,7 @@ export default function RegistrationPage() {
     <>
       <StandaloneHeader />
 
-      <main className={styles.screen}>
+      <main className={styles["registration"]}>
         {mode === "login" ? (
           <Login onToggleMode={toggleMode} />
         ) : (

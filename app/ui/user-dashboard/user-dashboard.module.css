@@ -1,17 +1,17 @@
 /* Dashboard: queue hero, service lanes, and a notifications rail. */
 
-.page {
+.user-dashboard {
   width: min(100%, 62rem);
   margin-inline: auto;
   padding: 0.5rem 0.25rem 2rem;
 }
 
-.title {
+.user-dashboard__title {
   margin-bottom: 1.1rem;
   font-size: clamp(2rem, 4vw, 2.6rem);
 }
 
-.sectionTitle {
+.user-dashboard__section-title {
   color: var(--subtext0-color);
   font-family: var(--font-ui);
   font-size: var(--size-xxs);
@@ -22,7 +22,7 @@
 
 /* ---- Queue status hero ---- */
 
-.statusCard {
+.user-dashboard__hero {
   position: relative;
   overflow: hidden;
 
@@ -34,7 +34,7 @@
   box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
 }
 
-.statusCard::before {
+.user-dashboard__hero::before {
   content: "";
   position: absolute;
   inset-block: 0;
@@ -48,7 +48,7 @@
   );
 }
 
-.statusTop {
+.user-dashboard__hero-top {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -57,13 +57,13 @@
   margin-top: 0.5rem;
 }
 
-.serviceName {
+.user-dashboard__service-name {
   font-family: var(--font-display);
   font-size: clamp(1.5rem, 3vw, 2.1rem);
   line-height: 1.1;
 }
 
-.badge {
+.user-dashboard__badge {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -79,19 +79,19 @@
   white-space: nowrap;
 }
 
-.dot {
+.user-dashboard__dot {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
   background: currentColor;
 }
 
-.waiting {
+.user-dashboard__badge--waiting {
   color: var(--blue-color);
   border-color: var(--blue-color);
 }
 
-.almostReady {
+.user-dashboard__badge--almost-ready {
   color: var(--yellow-color);
   border-color: var(--yellow-color);
   background-color: rgb(from var(--yellow-color) r g b / 0.12);
@@ -105,26 +105,26 @@
   }
 }
 
-.served {
+.user-dashboard__badge--served {
   color: var(--green-color);
   border-color: var(--green-color);
 }
 
-.stats {
+.user-dashboard__stats {
   display: flex;
   flex-wrap: wrap;
   gap: clamp(1.75rem, 6vw, 4rem);
   margin-top: 1.5rem;
 }
 
-.statLabel {
+.user-dashboard__stat-label {
   color: var(--subtext1-color);
   font-size: var(--size-xxs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.statValue {
+.user-dashboard__stat-value {
   margin-top: 0.25rem;
   font-family: var(--font-display);
   font-size: clamp(2.75rem, 7vw, 4rem);
@@ -132,7 +132,7 @@
   line-height: 1;
 }
 
-.hint {
+.user-dashboard__hint {
   max-width: 46ch;
   margin-top: 1.25rem;
   color: var(--subtext1-color);
@@ -140,7 +140,7 @@
   line-height: 1.6;
 }
 
-.primaryLink {
+.user-dashboard__primary-link {
   display: inline-flex;
   align-items: center;
 
@@ -160,26 +160,26 @@
   transition: transform var(--motion-fast) var(--ease-standard);
 }
 
-.primaryLink:hover {
+.user-dashboard__primary-link:hover {
   transform: scale(1.05);
 }
 
 /* ---- Two-column area ---- */
 
-.columns {
+.user-dashboard__columns {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.15rem;
 }
 
 @media (min-width: 52rem) {
-  .columns {
+  .user-dashboard__columns {
     grid-template-columns: 1.3fr 1fr;
     align-items: start;
   }
 }
 
-.panel {
+.user-dashboard__panel {
   padding: 1.25rem;
 
   background-color: rgb(from var(--background-pane) r g b / 0.85);
@@ -187,38 +187,38 @@
   box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
 }
 
-.panelHeader {
+.user-dashboard__panel-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-.unreadCount {
+.user-dashboard__unread-count {
   color: var(--subtext1-color);
   font-size: var(--size-xxs);
 }
 
-.list {
+.user-dashboard__list {
   padding: 0;
   margin-top: 0.6rem;
   list-style: none;
 }
 
-.meta {
+.user-dashboard__meta {
   margin-top: 0.15rem;
   color: var(--subtext1-color);
   font-size: var(--size-xxs);
 }
 
-.sep {
+.user-dashboard__sep {
   margin-inline: 0.45rem;
   color: var(--overlay1-color);
 }
 
 /* ---- Service lanes ---- */
 
-.serviceRow {
+.user-dashboard__service-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -227,21 +227,21 @@
   padding: 0.85rem 0.4rem;
 }
 
-.serviceRow + .serviceRow {
+.user-dashboard__service-row + .user-dashboard__service-row {
   border-top: 1px solid var(--surface0-color);
 }
 
-.serviceTitle {
+.user-dashboard__service-title {
   font-size: var(--size-sm);
   font-weight: 700;
 }
 
-.serviceRow:has(.joinLink) .serviceInfo {
+.user-dashboard__service-row:has(.user-dashboard__join-link) .user-dashboard__service-info {
   border-inline-start: 3px solid var(--blue-color);
   padding-inline-start: 0.7rem;
 }
 
-.joinLink {
+.user-dashboard__join-link {
   flex-shrink: 0;
   min-height: 38px;
 
@@ -260,19 +260,19 @@
     background-color var(--motion-fast) var(--ease-standard);
 }
 
-.joinLink:hover {
+.user-dashboard__join-link:hover {
   background-color: rgb(from var(--lavender-color) r g b / 0.16);
   border-color: var(--lavender-color);
 }
 
-.joined {
+.user-dashboard__badge--joined {
   flex-shrink: 0;
   color: var(--mauve-color);
   font-size: var(--size-xxs);
   font-weight: 700;
 }
 
-.note {
+.user-dashboard__note {
   margin-top: 0.85rem;
   color: var(--subtext1-color);
   font-size: var(--size-xxs);
@@ -280,34 +280,34 @@
 
 /* ---- Notifications summary ---- */
 
-.noteRow {
+.user-dashboard__note-row {
   padding: 0.75rem;
   margin-inline: -0.25rem;
   border-radius: var(--radius-sm);
 }
 
-.noteRow + .noteRow {
+.user-dashboard__note-row + .user-dashboard__note-row {
   margin-top: 0.35rem;
 }
 
-.noteMessage {
+.user-dashboard__note-message {
   font-size: var(--size-sm);
   line-height: 1.5;
 }
 
-.unread {
+.user-dashboard__note-row--unread {
   background-color: rgb(from var(--lavender-color) r g b / 0.12);
 }
 
-.unread .noteMessage {
+.user-dashboard__note-row--unread .user-dashboard__note-message {
   font-weight: 700;
 }
 
-.read .noteMessage {
+.user-dashboard__note-row--read .user-dashboard__note-message {
   color: var(--subtext1-color);
 }
 
-.viewAll {
+.user-dashboard__view-all {
   display: inline-block;
   margin-top: 0.85rem;
   color: var(--lavender-color);
@@ -316,23 +316,23 @@
   text-decoration: none;
 }
 
-.viewAll:hover {
+.user-dashboard__view-all:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 /* ---- Empty states ---- */
 
-.emptyInline {
+.user-dashboard__empty {
   margin-top: 0.75rem;
 }
 
-.emptyTitle {
+.user-dashboard__empty-title {
   font-family: var(--font-display);
   font-size: var(--size-md);
 }
 
-.emptyText {
+.user-dashboard__empty-text {
   margin-top: 0.4rem;
   color: var(--subtext1-color);
   font-size: var(--size-sm);
@@ -341,28 +341,20 @@
 
 /* ---- Focus + utilities ---- */
 
-.primaryLink:focus-visible,
-.joinLink:focus-visible,
-.viewAll:focus-visible {
+.user-dashboard__primary-link:focus-visible,
+.user-dashboard__join-link:focus-visible,
+.user-dashboard__view-all:focus-visible {
   outline: 2px solid var(--mauve-color);
   outline-offset: 2px;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 @media (max-width: 34rem) {
-  .stats {
+  .user-dashboard__stats {
     gap: 1.5rem;
   }
 
-  .serviceRow {
+  .user-dashboard__service-row {
     align-items: flex-start;
   }
 }

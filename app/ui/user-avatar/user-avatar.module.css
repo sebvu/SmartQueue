@@ -1,4 +1,4 @@
-.avatar {
+.user-avatar {
   display: grid;
   flex: none;
   place-items: center;
@@ -18,11 +18,11 @@
   transition: transform var(--motion-fast) var(--ease-standard);
 }
 
-.avatar:hover {
+.user-avatar:hover {
   transform: scale(1.08);
 }
 
-.avatar svg {
+.user-avatar svg {
   width: 22px;
   height: 22px;
 }

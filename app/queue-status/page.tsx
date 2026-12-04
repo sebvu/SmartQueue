@@ -20,10 +20,10 @@ export default function QueueStatusPage() {
   if (loading) {
     return (
       <AppShell>
-        <main className={styles.container}>
-          <h1 className={styles.title}>Queue status</h1>
-          <div className={styles.card}>
-            <p className={styles.muted}>Loading your queue information...</p>
+        <main className={styles["queue-status"]}>
+          <h1 className={styles["queue-status__title"]}>Queue status</h1>
+          <div className={styles["queue-status__card"]}>
+            <p className={styles["queue-status__muted"]}>Loading your queue information...</p>
           </div>
         </main>
       </AppShell>
@@ -33,23 +33,23 @@ export default function QueueStatusPage() {
   if (!queueEntry) {
     return (
       <AppShell>
-        <main className={styles.container}>
-          <h1 className={styles.title}>Queue status</h1>
+        <main className={styles["queue-status"]}>
+          <h1 className={styles["queue-status__title"]}>Queue status</h1>
 
-          <div className={styles.card}>
-            <h2 className={styles.emptyTitle}>You are not in a queue.</h2>
-            <p className={styles.emptyText}>
+          <div className={styles["queue-status__card"]}>
+            <h2 className={styles["queue-status__empty-title"]}>You are not in a queue.</h2>
+            <p className={styles["queue-status__empty-text"]}>
               Join a service to see your spot and wait time here.
             </p>
 
             {error && (
-              <p className={styles.alert} role="alert">
+              <p className={styles["queue-status__alert"]} role="alert">
                 {error}
               </p>
             )}
 
             <button
-              className={styles.refresh}
+              className={styles["queue-status__refresh"]}
               onClick={refreshQueue}
               disabled={loading}
             >
@@ -79,67 +79,67 @@ export default function QueueStatusPage() {
 
   return (
     <AppShell>
-      <main className={styles.container}>
-        <h1 className={styles.title}>Queue status</h1>
+      <main className={styles["queue-status"]}>
+        <h1 className={styles["queue-status__title"]}>Queue status</h1>
 
         <div
-          className={`${styles.card} ${
-            queueEntry.status === "almost_ready" ? styles.cardAlmost : ""
-          } ${queueEntry.status === "served" ? styles.cardServed : ""}`}
+          className={`${styles["queue-status__card"]} ${
+            queueEntry.status === "almost_ready" ? styles["queue-status__card--almost"] : ""
+          } ${queueEntry.status === "served" ? styles["queue-status__card--served"] : ""}`}
         >
-          <div className={styles.top}>
+          <div className={styles["queue-status__top"]}>
             <div>
-              <p className={styles.eyebrow}>Your queue</p>
-              <h2 className={styles.serviceName}>
+              <p className={styles["queue-status__eyebrow"]}>Your queue</p>
+              <h2 className={styles["queue-status__service-name"]}>
                 {serviceName ?? "Your Service Queue"}
               </h2>
             </div>
 
-            <span className={styles.status}>
-              <span className={styles.statusDot} aria-hidden="true" />
+            <span className={styles["queue-status__status"]}>
+              <span className={styles["queue-status__status-dot"]} aria-hidden="true" />
               {statusLabel}
             </span>
           </div>
 
-          <dl className={styles.facts}>
+          <dl className={styles["queue-status__facts"]}>
             <div>
-              <dt className={styles.factLabel}>Position</dt>
-              <dd className={styles.factValue} aria-live="polite">
+              <dt className={styles["queue-status__fact-label"]}>Position</dt>
+              <dd className={styles["queue-status__fact-value"]} aria-live="polite">
                 {queueEntry.position}
               </dd>
             </div>
             <div>
-              <dt className={styles.factLabel}>Estimated wait</dt>
-              <dd className={styles.factWait}>
+              <dt className={styles["queue-status__fact-label"]}>Estimated wait</dt>
+              <dd className={styles["queue-status__fact-wait"]}>
                 {queueEntry.estimatedWaitMinutes} min
               </dd>
             </div>
           </dl>
 
           <div
-            className={styles.progress}
+            className={styles["queue-status__progress"]}
             role="img"
             aria-label={`${done} of ${TOTAL_STEPS} steps to service`}
           >
             {Array.from({ length: TOTAL_STEPS }, (_, index) => (
               <span
                 key={index}
-                className={index < done ? styles.progressDone : undefined}
+                className={index < done ? styles["queue-status__progress-done"] : undefined}
               />
             ))}
           </div>
 
-          <p className={styles.hint}>{hint}</p>
+          <p className={styles["queue-status__hint"]}>{hint}</p>
 
           {error && (
-            <p className={styles.alert} role="alert">
+            <p className={styles["queue-status__alert"]} role="alert">
               {error}
             </p>
           )}
 
-          <div className={styles.actions}>
+          <div className={styles["queue-status__actions"]}>
             <button
-              className={styles.refresh}
+              className={styles["queue-status__refresh"]}
               onClick={refreshQueue}
               disabled={loading}
             >
@@ -147,7 +147,7 @@ export default function QueueStatusPage() {
             </button>
 
             {queueEntry.status !== "served" && (
-              <button className={styles.leave} onClick={leaveQueue}>
+              <button className={styles["queue-status__leave"]} onClick={leaveQueue}>
                 Leave queue
               </button>
             )}

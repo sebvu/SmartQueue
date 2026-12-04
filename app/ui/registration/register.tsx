@@ -65,12 +65,12 @@ export default function Register({ onToggleMode }: RegisterProps) {
   };
 
   const inputClass = (field: Field) => {
-    if (fieldError(field)) return `${styles.input} ${styles.inputError}`;
+    if (fieldError(field)) return `${styles["registration__input"]} ${styles["registration__input--invalid"]}`;
     const showValid =
       field === "confirm"
         ? touched.confirm && !confirmDisabled
         : touched[field];
-    return showValid ? `${styles.input} ${styles.inputValid}` : styles.input;
+    return showValid ? `${styles["registration__input"]} ${styles["registration__input--valid"]}` : styles["registration__input"];
   };
 
   const handleChange =
@@ -124,14 +124,14 @@ export default function Register({ onToggleMode }: RegisterProps) {
   };
 
   return (
-    <div className={styles.authContainer}>
-      <h1 className={styles.title}>Create Account</h1>
-      <p className={styles.subtitle}>It only takes a minute.</p>
+    <div className={styles["registration__card"]}>
+      <h1 className={styles["registration__title"]}>Create Account</h1>
+      <p className={styles["registration__subtitle"]}>It only takes a minute.</p>
 
       <form onSubmit={handleSubmit} noValidate>
-        <div className={styles.formGroup}>
+        <div className={styles["registration__form-group"]}>
           <label
-            className={`${styles.label} ${styles.required}`}
+            className={`${styles["registration__label"]} ${styles["registration__label--required"]}`}
             htmlFor="username"
           >
             Username
@@ -147,15 +147,15 @@ export default function Register({ onToggleMode }: RegisterProps) {
             required
           />
           {fieldError("username") && (
-            <span className={styles.errorText} aria-live="polite">
+            <span className={styles["registration__error"]} aria-live="polite">
               {fieldError("username")}
             </span>
           )}
         </div>
 
-        <div className={styles.formGroup}>
+        <div className={styles["registration__form-group"]}>
           <label
-            className={`${styles.label} ${styles.required}`}
+            className={`${styles["registration__label"]} ${styles["registration__label--required"]}`}
             htmlFor="email"
           >
             Email
@@ -170,15 +170,15 @@ export default function Register({ onToggleMode }: RegisterProps) {
             required
           />
           {fieldError("email") && (
-            <span className={styles.errorText} aria-live="polite">
+            <span className={styles["registration__error"]} aria-live="polite">
               {fieldError("email")}
             </span>
           )}
         </div>
 
-        <div className={styles.formGroup}>
+        <div className={styles["registration__form-group"]}>
           <label
-            className={`${styles.label} ${styles.required}`}
+            className={`${styles["registration__label"]} ${styles["registration__label--required"]}`}
             htmlFor="password"
           >
             Password
@@ -195,15 +195,15 @@ export default function Register({ onToggleMode }: RegisterProps) {
             required
           />
           {fieldError("password") && (
-            <span className={styles.errorText} aria-live="polite">
+            <span className={styles["registration__error"]} aria-live="polite">
               {fieldError("password")}
             </span>
           )}
         </div>
 
-        <div className={styles.formGroup}>
+        <div className={styles["registration__form-group"]}>
           <label
-            className={`${styles.label} ${styles.required}`}
+            className={`${styles["registration__label"]} ${styles["registration__label--required"]}`}
             htmlFor="password-conf"
           >
             Confirm Password
@@ -219,33 +219,33 @@ export default function Register({ onToggleMode }: RegisterProps) {
             required
           />
           {fieldError("confirm") && (
-            <span className={styles.errorText} aria-live="polite">
+            <span className={styles["registration__error"]} aria-live="polite">
               {fieldError("confirm")}
             </span>
           )}
         </div>
 
         {serverError && (
-          <span className={styles.errorText} aria-live="polite">
+          <span className={styles["registration__error"]} aria-live="polite">
             {serverError}
           </span>
         )}
 
         <button
           type="submit"
-          className={styles.submitBtn}
+          className={styles["registration__submit"]}
           disabled={submitting}
         >
           {submitting ? "Creating account..." : "Sign Up"}
         </button>
       </form>
 
-      <p className={styles.toggleText}>
+      <p className={styles["registration__toggle-text"]}>
         Already have an account?
         <button
           type="button"
           onClick={onToggleMode}
-          className={styles.toggleLink}
+          className={styles["registration__toggle-link"]}
         >
           Sign in
         </button>

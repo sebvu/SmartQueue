@@ -44,11 +44,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className={`${styles.shell} ${
-        collapsed ? styles["shell--collapsed"] : ""
+      className={`${styles["app-shell"]} ${
+        collapsed ? styles["app-shell--collapsed"] : ""
       }`}
     >
-      <div className={styles.sidebar} ref={sidebarRef}>
+      <div className={styles["app-shell__sidebar"]} ref={sidebarRef}>
         <Sidebar
           onNavigate={() => setMobileOpen(false)}
           open={mobileOpen}
@@ -59,19 +59,19 @@ export default function AppShell({ children }: { children: ReactNode }) {
       {mobileOpen && (
         <button
           type="button"
-          className={styles.scrim}
+          className={styles["app-shell__scrim"]}
           aria-label="Close navigation"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
-      <div className={styles.body}>
+      <div className={styles["app-shell__body"]}>
         <AppHeader
           navOpen={mobileOpen || !collapsed}
           onToggleNav={toggleNav}
           toggleRef={toggleRef}
         />
-        <main className={styles.main}>{children}</main>
+        <main className={styles["app-shell__main"]}>{children}</main>
       </div>
     </div>
   );
