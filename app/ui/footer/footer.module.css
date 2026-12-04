@@ -13,6 +13,9 @@
 }
 
 .footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--blue-color);
   text-underline-offset: 2px;
 }

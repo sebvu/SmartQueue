@@ -6,7 +6,10 @@ import Footer from "./ui/Footer";
 import { displayFont, uiFont } from "./ui/fonts";
 
 export const metadata: Metadata = {
-  title: "SmartQueue",
+  title: {
+    default: "SmartQueue",
+    template: "%s · SmartQueue",
+  },
   description: "COSC 4353 Group 1 Project",
 };
 

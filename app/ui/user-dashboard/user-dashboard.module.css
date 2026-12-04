@@ -332,7 +332,9 @@
 }
 
 .user-dashboard__view-all {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-top: 0.85rem;
   color: var(--lavender-color);
   font-size: var(--size-xxs);

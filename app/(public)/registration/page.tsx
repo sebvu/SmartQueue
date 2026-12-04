@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import RegistrationForm from "@/app/ui/registration/registration-form";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 export default async function RegistrationPage({
   searchParams,

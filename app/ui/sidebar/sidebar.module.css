@@ -161,4 +161,9 @@
     transform: translateX(0);
     visibility: visible;
   }
+
+  /* The header toggle sits above the sheet; keep the brand clear of it. */
+  .sidebar__brand {
+    padding-inline-start: 2.5rem;
+  }
 }
