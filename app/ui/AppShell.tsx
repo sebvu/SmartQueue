@@ -46,7 +46,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   // Move focus into the sheet when it opens and back to the toggle when it closes.
   useEffect(() => {
     if (mobileOpen) {
-      sidebarRef.current?.querySelector<HTMLElement>("a")?.focus();
+      sidebarRef.current?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
       wasOpen.current = true;
     } else if (wasOpen.current) {
       toggleRef.current?.focus();
@@ -57,6 +57,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && mobileOpen) setMobileOpen(false);
+      // The sheet precedes the header in DOM order, so wrap Shift+Tab back to the toggle.
+      if (event.key === "Tab" && event.shiftKey && mobileOpen) {
+        const first = sidebarRef.current?.querySelector<HTMLElement>("a");
+        if (first && document.activeElement === first) {
+          event.preventDefault();
+          toggleRef.current?.focus();
+        }
+      }
     }
 
     window.addEventListener("keydown", onKeyDown);
@@ -91,6 +99,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           navOpen={navOpen}
           onToggleNav={toggleNav}
           toggleRef={toggleRef}
+          hideBrand={mobile && mobileOpen}
         />
         <main className={styles["app-shell__main"]}>{children}</main>
       </div>

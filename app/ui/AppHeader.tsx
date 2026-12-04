@@ -12,12 +12,14 @@ type AppHeaderProps = {
   navOpen: boolean;
   onToggleNav: () => void;
   toggleRef?: Ref<HTMLButtonElement>;
+  hideBrand?: boolean;
 };
 
 export default function AppHeader({
   navOpen,
   onToggleNav,
   toggleRef,
+  hideBrand = false,
 }: AppHeaderProps) {
   const { lastFailed, isRefreshing, refresh } = useSession();
 
@@ -43,7 +45,11 @@ export default function AppHeader({
         </svg>
       </button>
 
-      <div className={styles["app-header__brand"]}>
+      <div
+        className={`${styles["app-header__brand"]} ${
+          hideBrand ? styles["app-header__brand--hidden"] : ""
+        }`}
+      >
         <Brand compact />
       </div>
 

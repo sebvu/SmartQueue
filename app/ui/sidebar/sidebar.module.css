@@ -160,10 +160,13 @@
   .sidebar.sidebar--open {
     transform: translateX(0);
     visibility: visible;
+    transition:
+      transform var(--motion-slow) var(--ease-standard),
+      visibility 0s;
   }
 
   /* The header toggle sits above the sheet; keep the brand clear of it. */
   .sidebar__brand {
-    padding-inline-start: 2.5rem;
+    padding-inline-start: 2.75rem;
   }
 }
