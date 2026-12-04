@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/app/lib/api";
+import AppShell from "@/app/ui/AppShell";
 import styles from "@/app/ui/reports/reports.module.css";
 
 // Admin reports (Final Project). Pick a report and filters, see it on screen, download it as CSV.
@@ -95,21 +96,22 @@ export default function ReportsPage() {
   const dateOrderWrong = from !== "" && to !== "" && from > to;
 
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <Link href="/admin-dashboard" className={styles.back}>
+    <AppShell>
+    <main className={styles["reports"]}>
+      <header className={styles["reports__header"]}>
+        <Link href="/admin-dashboard" className={styles["reports__back"]}>
           ← Back to dashboard
         </Link>
-        <h1 className={styles.title}>Reports</h1>
-        <p className={styles.subtitle}>
+        <h1 className={styles["reports__title"]}>Reports</h1>
+        <p className={styles["reports__subtitle"]}>
           See how your queues are being used and download the data as a CSV file.
         </p>
       </header>
 
-      <section className={styles.controls} aria-label="Report options">
-        <label className={styles.field}>
-          <span className={styles.label}>Report</span>
-          <select className={styles.input} value={type} onChange={(e) => setType(e.target.value)}>
+      <section className={styles["reports__controls"]} aria-label="Report options">
+        <label className={styles["reports__field"]}>
+          <span className={styles["reports__label"]}>Report</span>
+          <select className={styles["reports__input"]} value={type} onChange={(e) => setType(e.target.value)}>
             {REPORT_TYPES.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
@@ -117,9 +119,9 @@ export default function ReportsPage() {
             ))}
           </select>
         </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Queue</span>
-          <select className={styles.input} value={queueId} onChange={(e) => setQueueId(e.target.value)}>
+        <label className={styles["reports__field"]}>
+          <span className={styles["reports__label"]}>Queue</span>
+          <select className={styles["reports__input"]} value={queueId} onChange={(e) => setQueueId(e.target.value)}>
             <option value="">All my queues</option>
             {queueOptions.map((q) => (
               <option key={q.queueId} value={q.queueId}>
@@ -128,18 +130,18 @@ export default function ReportsPage() {
             ))}
           </select>
         </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Joined from</span>
-          <input className={styles.input} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <label className={styles["reports__field"]}>
+          <span className={styles["reports__label"]}>Joined from</span>
+          <input className={styles["reports__input"]} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
         </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Joined to</span>
-          <input className={styles.input} type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <label className={styles["reports__field"]}>
+          <span className={styles["reports__label"]}>Joined to</span>
+          <input className={styles["reports__input"]} type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
-        <div className={styles.actions}>
+        <div className={styles["reports__actions"]}>
           <button
             type="button"
-            className={styles.secondary}
+            className={`${styles["reports__button"]} ${styles["reports__button--secondary"]}`}
             onClick={() => {
               setFrom("");
               setTo("");
@@ -149,11 +151,11 @@ export default function ReportsPage() {
             Clear filters
           </button>
           {status === "ready" && !dateOrderWrong ? (
-            <a className={styles.primary} href={`/api/admin/reports?${query}&format=csv`} download>
+            <a className={`${styles["reports__button"]} ${styles["reports__button--primary"]}`} href={`/api/admin/reports?${query}&format=csv`} download>
               Download CSV
             </a>
           ) : (
-            <span className={`${styles.primary} ${styles.disabled}`} aria-disabled="true">
+            <span className={`${styles["reports__button"]} ${styles["reports__button--primary"]} ${styles["reports__button--disabled"]}`} aria-disabled="true">
               Download CSV
             </span>
           )}
@@ -161,34 +163,34 @@ export default function ReportsPage() {
       </section>
 
       <div aria-live="polite">
-        {dateOrderWrong && <p className={styles.notice}>“Joined to” must be on or after “Joined from”.</p>}
-        {status === "loading" && <p className={styles.notice}>Loading report…</p>}
+        {dateOrderWrong && <p className={styles["reports__notice"]}>“Joined to” must be on or after “Joined from”.</p>}
+        {status === "loading" && <p className={styles["reports__notice"]}>Loading report…</p>}
         {status === "login" && (
-          <p className={styles.notice}>
+          <p className={styles["reports__notice"]}>
             Please <Link href="/registration">log in</Link> with an administrator account to view reports.
           </p>
         )}
-        {status === "forbidden" && <p className={styles.notice}>Only administrators can view reports.</p>}
-        {status === "error" && !dateOrderWrong && <p className={styles.notice}>{message}</p>}
+        {status === "forbidden" && <p className={styles["reports__notice"]}>Only administrators can view reports.</p>}
+        {status === "error" && !dateOrderWrong && <p className={styles["reports__notice"]}>{message}</p>}
       </div>
 
       {status === "ready" && report && (
-        <section className={styles.result}>
-          <h2 className={styles.resultTitle}>{report.title}</h2>
-          <p className={styles.resultText}>{report.description}</p>
-          <p className={styles.meta}>
+        <section className={styles["reports__result"]}>
+          <h2 className={styles["reports__result-title"]}>{report.title}</h2>
+          <p className={styles["reports__result-text"]}>{report.description}</p>
+          <p className={styles["reports__meta"]}>
             {report.rows.length} {report.rows.length === 1 ? "row" : "rows"} · generated{" "}
             {formatCell(report.generatedAt)}
           </p>
           {report.rows.length === 0 ? (
-            <p className={styles.notice}>No data matches these filters.</p>
+            <p className={styles["reports__notice"]}>No data matches these filters.</p>
           ) : (
-            <div className={styles.card}>
-              <table className={styles.table}>
+            <div className={styles["reports__card"]}>
+              <table className={styles["reports__table"]}>
                 <thead>
                   <tr>
                     {report.columns.map((c) => (
-                      <th key={c.key} className={styles.th} scope="col">
+                      <th key={c.key} className={styles["reports__th"]} scope="col">
                         {c.label}
                       </th>
                     ))}
@@ -196,9 +198,9 @@ export default function ReportsPage() {
                 </thead>
                 <tbody>
                   {report.rows.map((row, i) => (
-                    <tr key={i} className={styles.row}>
+                    <tr key={i} className={styles["reports__row"]}>
                       {report.columns.map((c) => (
-                        <td key={c.key} className={styles.td}>
+                        <td key={c.key} className={styles["reports__td"]}>
                           {formatCell(row[c.key])}
                         </td>
                       ))}
@@ -211,5 +213,6 @@ export default function ReportsPage() {
         </section>
       )}
     </main>
+    </AppShell>
   );
 }
