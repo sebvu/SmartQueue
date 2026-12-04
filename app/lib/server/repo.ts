@@ -205,6 +205,30 @@ export function findQueue(queueId: string): Queue | null {
   return r ? toQueue(r) : null;
 }
 
+export function listManagedQueues(userId: string): Queue[] {
+  const db = getDb();
+
+  const rows = db.prepare(`
+    SELECT DISTINCT q.queue_id
+    FROM queue q
+    JOIN service s ON s.service_id = q.service_id
+    WHERE s.org_id IN (
+      SELECT org_id
+      FROM organization
+      WHERE owner_id = ?
+    )
+    OR q.queue_id IN (
+      SELECT queue_id
+      FROM admin_permission
+      WHERE user_id = ?
+    )
+  `).all(userId, userId) as { queue_id: string }[];
+
+  return rows
+    .map(({ queue_id }) => findQueue(queue_id))
+    .filter((queue): queue is Queue => queue !== null);
+}
+
 export function listQueues(options: { activeOnly?: boolean } = {}): Queue[] {
   const where = options.activeOnly ? "WHERE q.status <> 'INACTIVE'" : "";
   const rows = getDb().prepare(`${QUEUE_SELECT} ${where} ORDER BY q.created_at, q.queue_id`).all() as QueueRow[];
