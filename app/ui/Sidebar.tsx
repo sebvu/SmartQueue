@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "@/app/lib/SessionContext";
 import Brand from "./Brand";
 import styles from "./sidebar/sidebar.module.css";
 
@@ -39,12 +40,13 @@ const SECONDARY_LINKS = [
     label: "Profile",
     path: "M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z",
   },
-  {
-    href: "/admin-dashboard",
-    label: "Admin",
-    path: "M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z",
-  },
 ];
+
+const ADMIN_LINK = {
+  href: "/admin-dashboard",
+  label: "Admin",
+  path: "M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z",
+};
 
 type NavLink = (typeof PRIMARY_LINKS)[number];
 
@@ -60,6 +62,7 @@ export default function Sidebar({
   collapsed,
 }: SidebarProps) {
   const pathname = usePathname();
+  const { session } = useSession();
 
   function renderLink({ href, label, path }: NavLink) {
     const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -98,6 +101,7 @@ export default function Sidebar({
           {PRIMARY_LINKS.map(renderLink)}
           <li className={styles["sidebar__separator"]} aria-hidden="true" />
           {SECONDARY_LINKS.map(renderLink)}
+          {session.canManage && renderLink(ADMIN_LINK)}
         </ul>
       </nav>
 

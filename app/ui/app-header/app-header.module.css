@@ -49,6 +49,39 @@
   height: 22px;
 }
 
+.app-header__retry {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  color: var(--text-color);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.app-header__retry:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgb(from var(--text-color) r g b / 0.35);
+}
+
+.app-header__retry svg {
+  width: 22px;
+  height: 22px;
+}
+
+.app-header__retry[hidden] {
+  display: none;
+}
+
 @media (max-width: 40rem) {
   .app-header {
     gap: 0.4rem;

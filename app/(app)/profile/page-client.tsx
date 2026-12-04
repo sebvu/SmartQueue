@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiSend } from "@/app/lib/api";
+import { useSession } from "@/app/lib/SessionContext";
 import styles from "@/app/ui/profile/profile.module.css";
 
 function initials(name: string): string {
@@ -17,30 +18,10 @@ function initials(name: string): string {
 
 export default function Page() {
   const router = useRouter();
-  const [username, setUsername] = useState("N/A");
-  const [email, setEmail] = useState("N/A");
+  const { session } = useSession();
   const [loggingOut, setLoggingOut] = useState(false);
 
-  // set username and email to display
-  (async () => {
-    try {
-      const response = await fetch("api/me/profile", {
-        method: "GET",
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        throw new Error("API call for get profile failed");
-      }
-
-      const data = (await response.json()).data;
-
-      setUsername(data.fullName);
-      setEmail(data.email);
-    } catch (err) {
-      console.error(err);
-    }
-  })();
+  const { fullName, email } = session.profile;
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -55,10 +36,10 @@ export default function Page() {
 
       <section className={styles["profile__identity"]} aria-label="Account">
         <span className={styles["profile__avatar"]} aria-hidden="true">
-          {username === "N/A" ? "?" : initials(username)}
+          {fullName ? initials(fullName) : "?"}
         </span>
         <div>
-          <p className={styles["profile__name"]}>{username}</p>
+          <p className={styles["profile__name"]}>{fullName}</p>
           <p className={styles["profile__email"]}>{email}</p>
         </div>
       </section>
@@ -71,7 +52,7 @@ export default function Page() {
         <dl className={styles["profile__details"]}>
           <div className={styles["profile__row"]}>
             <dt className={styles["profile__label"]}>Username</dt>
-            <dd className={styles["profile__value"]}>{username}</dd>
+            <dd className={styles["profile__value"]}>{fullName}</dd>
           </div>
           <div className={styles["profile__row"]}>
             <dt className={styles["profile__label"]}>Email</dt>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Ref } from "react";
+import { useSession } from "@/app/lib/SessionContext";
 import Brand from "./Brand";
 import NotificationBell from "./NotificationBell";
 import ThemeToggle from "./ThemeToggle";
@@ -18,6 +19,8 @@ export default function AppHeader({
   onToggleNav,
   toggleRef,
 }: AppHeaderProps) {
+  const { lastFailed, isRefreshing, refresh } = useSession();
+
   return (
     <header className={styles["app-header"]}>
       <button
@@ -45,6 +48,27 @@ export default function AppHeader({
       </div>
 
       <div className={styles["app-header__actions"]}>
+        {lastFailed && (
+          <button
+            type="button"
+            className={styles["app-header__retry"]}
+            aria-label="Retry loading your data"
+            onClick={() => void refresh()}
+            disabled={isRefreshing}
+            hidden={isRefreshing}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        )}
         <NotificationBell />
         <ThemeToggle />
         <UserAvatar />

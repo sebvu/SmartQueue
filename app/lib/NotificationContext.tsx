@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -13,6 +14,7 @@ import type { AppNotification } from "./types";
 import { mockNotifications } from "./mockData";
 import { apiGet, apiSend } from "./api";
 import { toNotification, type ApiNotification } from "./apiMappers";
+import { useSession } from "./SessionContext";
 
 type NotificationType = AppNotification["type"];
 
@@ -34,9 +36,19 @@ const NotificationContext = createContext<NotificationContextValue | null>(null)
 const TOAST_DURATION_MS = 4000;
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
+  const { session, refresh } = useSession();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [status, setStatus] = useState<NotificationStatus>("loading");
+  const [unreadCount, setUnreadCount] = useState(session.unreadCount);
   const [toast, setToast] = useState<AppNotification | null>(null);
+  const seededCount = useRef(session.unreadCount);
+
+  // The snapshot rebuilt on the server carries a newer count, so adopt it.
+  useEffect(() => {
+    if (seededCount.current === session.unreadCount) return;
+    seededCount.current = session.unreadCount;
+    setUnreadCount(session.unreadCount);
+  }, [session.unreadCount]);
 
   // Load the signed-in user's notifications from the API. If that fails (for example,
   // not logged in yet), fall back to the sample data so the screen still works.
@@ -45,7 +57,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     apiGet<ApiNotification[]>("/api/me/notifications").then((data) => {
       if (cancelled) return;
       if (data) {
-        setNotifications(data.map(toNotification));
+        const rows = data.map(toNotification);
+        setNotifications(rows);
+        setUnreadCount(rows.filter((n) => !n.read).length);
         setStatus("ready");
       } else {
         setNotifications(mockNotifications);
@@ -75,29 +89,33 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       };
       // Newest first, so lists can render in the stored order.
       setNotifications((prev) => [created, ...prev]);
+      setUnreadCount((prev) => prev + 1);
       setToast(created);
     },
     []
   );
 
-  const markAsRead = useCallback((id: string) => {
-    void apiSend(`/api/me/notifications/${id}`, "PATCH", { isRead: true });
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
-  }, []);
+  const markAsRead = useCallback(
+    (id: string) => {
+      void apiSend(`/api/me/notifications/${id}`, "PATCH", { isRead: true });
+      const target = notifications.find((n) => n.id === id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+      );
+      if (target && !target.read) setUnreadCount((count) => Math.max(0, count - 1));
+      void refresh();
+    },
+    [notifications, refresh]
+  );
 
   const markAllAsRead = useCallback(() => {
     void apiSend("/api/me/notifications/read-all", "POST");
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  }, []);
+    setUnreadCount(0);
+    void refresh();
+  }, [refresh]);
 
   const dismissToast = useCallback(() => setToast(null), []);
-
-  const unreadCount = useMemo(
-    () => notifications.filter((n) => !n.read).length,
-    [notifications]
-  );
 
   const value = useMemo(
     () => ({

@@ -77,6 +77,14 @@ export function SessionProvider({
     }
   }, [router]);
 
+  // Returning to the tab re-reads the snapshot; every consumer (queue state included)
+  // derives from it, so this is the only focus listener needed.
+  useEffect(() => {
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refresh]);
+
   const value = useMemo(
     () => ({ session, refresh, lastFailed, isRefreshing }),
     [session, refresh, lastFailed, isRefreshing]

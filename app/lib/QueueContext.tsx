@@ -1,18 +1,17 @@
-
 "use client";
 
 import {
   createContext,
   useContext,
-  useEffect,
+  useMemo,
   useState,
-  useCallback,
   type ReactNode,
 } from "react";
 
 import type { QueueEntry, Service } from "./types";
 import { apiRequest } from "./api";
-import { toCurrentEntry, type ApiMyEntry } from "./apiMappers";
+import { toCurrentEntry } from "./apiMappers";
+import { useSession } from "./SessionContext";
 
 type QueueContextType = {
   queueEntry: QueueEntry | null;
@@ -27,67 +26,26 @@ type QueueContextType = {
 const QueueContext = createContext<QueueContextType | undefined>(undefined);
 
 export function QueueProvider({ children }: { children: ReactNode }) {
-  const [queueEntry, setQueueEntry] = useState<QueueEntry | null>(null);
-  const [serviceName, setServiceName] = useState<string | null>(null);
+  const { session, refresh } = useSession();
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  // Retrieve the user's actual queue entry from the backend.
-  const refreshQueue = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  // The snapshot already carries the current entries, most urgent first.
+  const current = useMemo(() => {
+    const entry = session.activeEntries[0];
+    return entry ? toCurrentEntry(entry) : null;
+  }, [session.activeEntries]);
 
-    const result = await apiRequest<ApiMyEntry[]>(
-      "/api/me/entries",
-      "GET"
-    );
-
-    if (!result.ok) {
-      setError(
-        result.message ??
-          (result.status === 401
-            ? "Please log in to view your queue."
-            : "Could not load your queue.")
-      );
-
-      setLoading(false);
-      return;
-    }
-
-    const entries = result.data ?? [];
-
-    if (entries.length === 0) {
-      setQueueEntry(null);
-      setServiceName(null);
-    } else {
-      const current = toCurrentEntry(entries[0]);
-      setQueueEntry(current.entry);
-      setServiceName(current.serviceName);
-    }
-
-    setLoading(false);
-  }, []);
-
-  // Load queue information when the application starts.
-  useEffect(() => {
-    void refreshQueue();
-  }, [refreshQueue]);
-
-  // Join a real queue through the backend.
+  // Join a real queue through the backend, then adopt the rebuilt snapshot.
   async function joinQueue(service: Service): Promise<boolean> {
     setError(null);
 
-    const result = await apiRequest<ApiMyEntry>(
+    const result = await apiRequest(
       `/api/queues/${service.id}/join`,
       "POST"
     );
 
-    if (result.ok && result.data) {
-      const current = toCurrentEntry(result.data);
-
-      setQueueEntry(current.entry);
-      setServiceName(current.serviceName);
-
+    if (result.ok) {
+      await refresh();
       return true;
     }
 
@@ -101,20 +59,19 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     return false;
   }
 
-  // Leave the current queue through the backend.
+  // Leave the current queue through the backend, then adopt the rebuilt snapshot.
   async function leaveQueue(): Promise<void> {
-    if (!queueEntry) return;
+    if (!current) return;
 
     setError(null);
 
     const result = await apiRequest(
-      `/api/queues/${queueEntry.serviceId}/leave`,
+      `/api/queues/${current.entry.serviceId}/leave`,
       "POST"
     );
 
     if (result.ok || result.status === 404) {
-      setQueueEntry(null);
-      setServiceName(null);
+      await refresh();
       return;
     }
 
@@ -129,13 +86,13 @@ export function QueueProvider({ children }: { children: ReactNode }) {
   return (
     <QueueContext.Provider
       value={{
-        queueEntry,
-        serviceName,
+        queueEntry: current?.entry ?? null,
+        serviceName: current?.serviceName ?? null,
         error,
-        loading,
+        loading: false,
         joinQueue,
         leaveQueue,
-        refreshQueue,
+        refreshQueue: refresh,
       }}
     >
       {children}
