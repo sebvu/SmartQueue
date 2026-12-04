@@ -12,10 +12,13 @@
 
 .app-header__brand {
   margin-inline: 0.25rem auto;
+  /* On close, wait for the sheet to leave before the mark returns. */
+  transition: visibility 0s linear var(--motion-slow);
 }
 
 .app-header__brand--hidden {
   visibility: hidden;
+  transition: visibility 0s;
 }
 
 .app-header__actions {
