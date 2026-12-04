@@ -1,0 +1,22 @@
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.5rem;
+
+  padding: 0.75rem 1.5rem 1rem;
+
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
+  text-align: center;
+  text-shadow: 0 1px 8px rgb(from var(--background-pane) r g b / 0.9);
+}
+
+.footer a {
+  color: var(--blue-color);
+  text-underline-offset: 2px;
+}
+
+.footer a:hover {
+  color: var(--link-tags-pills-color);
+}

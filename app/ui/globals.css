@@ -53,8 +53,19 @@
   --size-xxl-static: calc(var(--size-xl-static) * var(--size-scale-up-ratio));
   --size-xxxl-static: calc(var(--size-xxl-static) * var(--size-scale-up-ratio));
 
+  /* === SHAPE, MOTION, TYPE === */
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-pill: 500px;
+  --blur-glass: 8px;
+  --motion-fast: 200ms;
+  --motion-slow: 500ms;
+  --ease-standard: ease-in-out;
+  --font-display: "Arvo", serif;
+  --font-ui: "Martian Mono", monospace;
+
   /* === COLOR SCHEMES === */
-  /* Catppuccin Color Schemes, Macchiato & Latte */
+  /* Catppuccin Color Schemes, Macchiato (default) & Latte */
   /* referred to style guides https://github.com/catppuccin/catppuccin/blob/main/docs/style-guide.md*/
 
   /*
@@ -64,49 +75,8 @@
   /* cross colors */
   --cross-dark-text: #181926;
 
-  /* light theme (default) */
-
-  /* background colors */
-  --background-pane: #eff1f5;
-  --secondary-pane1: #e6e9ef;
-  --secondary-pane2: #dce0e8;
-  --overlay2-color: #7c7f93;
-  --overlay1-color: #8c8fa1;
-  --overlay0-color: #9ca0b0;
-  --surface2-color: #acb0be;
-  --surface1-color: #bcc0cc;
-  --surface0-color: #ccd0da;
-
-  /* typography */
-  --text-color: #4c4f69;
-  --subtext1-color: #5c5f77;
-  --subtext0-color: #6c6f85;
-  --link-tags-pills-color: #1e66f5;
-  --success-color: #40a02b;
-  --warning-color: #df8e1d;
-  --error-color: #d20f39;
-  --selection-bacground: rgb(from #7c7f93 r g b / 30%);
-  --cursor-background: #dc8a78;
-
-  /* general colors */
-  --rosewater-color: #dc8a78;
-  --flamingo-color: #dd7878;
-  --pink-color: #ea76cb;
-  --mauve-color: #8839ef;
-  --red-color: #d20f39;
-  --maroon-color: #e64553;
-  --peach-color: #fe640b;
-  --yellow-color: #df8e1d;
-  --green-color: #40a02b;
-  --teal-color: #179299;
-  --sky-color: #04a5e5;
-  --sapphire-color: #209fb5;
-  --blue-color: #1e66f5;
-  --lavender-color: #7287fd;
-}
-
-:root[data-theme="dark"] {
-  /* dark theme */
+  /* dark theme (default) */
+  color-scheme: dark;
 
   /* background colors */
   --background-pane: #24273a;
@@ -145,6 +115,49 @@
   --sapphire-color: #7dc4e4;
   --blue-color: #8aadf4;
   --lavender-color: #b7bdf8;
+}
+
+:root[data-theme="light"] {
+  /* light theme */
+  color-scheme: light;
+
+  /* background colors */
+  --background-pane: #eff1f5;
+  --secondary-pane1: #e6e9ef;
+  --secondary-pane2: #dce0e8;
+  --overlay2-color: #7c7f93;
+  --overlay1-color: #8c8fa1;
+  --overlay0-color: #9ca0b0;
+  --surface2-color: #acb0be;
+  --surface1-color: #bcc0cc;
+  --surface0-color: #ccd0da;
+
+  /* typography */
+  --text-color: #4c4f69;
+  --subtext1-color: #5c5f77;
+  --subtext0-color: #6c6f85;
+  --link-tags-pills-color: #1e66f5;
+  --success-color: #40a02b;
+  --warning-color: #df8e1d;
+  --error-color: #d20f39;
+  --selection-bacground: rgb(from #7c7f93 r g b / 30%);
+  --cursor-background: #dc8a78;
+
+  /* general colors */
+  --rosewater-color: #dc8a78;
+  --flamingo-color: #dd7878;
+  --pink-color: #ea76cb;
+  --mauve-color: #8839ef;
+  --red-color: #d20f39;
+  --maroon-color: #e64553;
+  --peach-color: #fe640b;
+  --yellow-color: #df8e1d;
+  --green-color: #40a02b;
+  --teal-color: #179299;
+  --sky-color: #04a5e5;
+  --sapphire-color: #209fb5;
+  --blue-color: #1e66f5;
+  --lavender-color: #7287fd;
 }
 
 /* === STREAMLINED ATTRIBUTE ACCESSORS === */

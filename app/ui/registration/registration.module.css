@@ -1,147 +1,160 @@
-.authContainer {
+.registration {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  min-height: calc(100svh - 5rem);
+  padding: 1.25rem;
+}
+
+.registration__card {
   width: 100%;
-  max-width: 400px;
-  margin: 4rem auto;
-  background-color: var(--secondary-pane1);
-  padding: 2.5rem;
-  border-radius: 12px;
-  border: 1px solid var(--surface0-color);
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  max-width: 27rem;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+
+  background-color: rgb(from var(--background-pane) r g b / 0.88);
+  border: 1px solid rgb(from var(--text-color) r g b / 0.14);
+  border-radius: var(--radius-md);
+  box-shadow:
+    rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset,
+    0 24px 60px rgb(from var(--secondary-pane2) r g b / 0.45);
+  backdrop-filter: blur(var(--blur-glass));
 }
 
-.title {
-  color: var(--text-color);
+.registration__title {
+  font-size: clamp(1.75rem, 4vw, 2.2rem);
+}
+
+.registration__subtitle {
+  margin-top: 0.35rem;
   margin-bottom: 1.5rem;
-  text-align: center;
-  font-size: var(--size-xl);
-  font-weight: bold;
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
+  line-height: 1.6;
 }
 
-.formGroup {
+.registration__form-group {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.2rem;
-  margin-bottom: 1.25rem;
+  gap: 0.35rem;
+
+  margin-bottom: 1.1rem;
 }
 
-.label {
+.registration__label {
   color: var(--subtext1-color);
-  margin-bottom: 0.5rem;
-  font-size: var(--size-sm);
-  font-weight: 500;
+  font-size: var(--size-xxs);
+  letter-spacing: 0.04em;
 }
 
 /* red "*" before labels of required fields */
-.required::before {
-  content: "* ";
-  color: red;
-
-  position: relative;
-  top: 2px;
+.registration__label--required::before {
+  content: "✱ ";
+  color: var(--red-color);
 }
 
-.input {
+.registration__input {
   width: 100%;
-  background-color: var(--background-pane);
+  min-height: 44px;
+  padding: 0.65rem 0.8rem;
+
   color: var(--text-color);
+  background-color: var(--secondary-pane2);
   border: 1px solid var(--surface1-color);
-  padding: 0.75rem;
-  border-radius: 6px;
-  font-size: var(--size-rg);
-  transition:
-    border-color 0.2s ease,
-    outline 0.2s ease;
+  border-radius: var(--radius-sm);
+
+  font-size: var(--size-sm);
 }
 
-.input::placeholder {
-  color: var(--surface2-color);
+.registration__input::placeholder {
+  color: var(--overlay1-color);
 }
 
-.input:focus {
-  outline: 2px solid var(--blue-color);
-  border-color: transparent;
+.registration__input:focus-visible {
+  outline: 2px solid var(--mauve-color);
+  outline-offset: 2px;
 }
 
-.input:disabled {
-  opacity: 0.5;
+.registration__input--valid {
+  border-color: rgb(from var(--green-color) r g b / 0.6);
+}
+
+.registration__input--invalid {
+  border-color: rgb(from var(--red-color) r g b / 0.7);
+  background-color: rgb(from var(--red-color) r g b / 0.07);
+}
+
+.registration__input:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-/* invalid: red border (was input:user-invalid) */
-.inputError {
-  border-color: red;
+.registration__error {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+
+  color: var(--red-color);
+  font-size: var(--size-xxs);
+  line-height: 1.45;
 }
 
-.inputError:focus {
-  outline: 2px solid red;
+.registration__error::before {
+  content: "✖";
+  flex: none;
 }
 
-/* valid: green border (was input:user-valid) */
-.inputValid {
-  border-color: green;
-}
-
-.inputValid:focus {
-  outline: 2px solid green;
-}
-
-/* error badge (was input + span) */
-.errorText {
-  font-size: 0.9rem;
-  white-space: pre-line; /* lets "\n" in messages break lines */
-
-  border: 1px solid #333;
-  border-radius: 5px;
-  background-color: crimson;
-  color: white;
-  padding: 0.2rem;
-}
-
-.submitBtn {
-  background-color: var(--blue-color);
-  color: var(--background-pane);
-  padding: 0.85rem;
-  border-radius: 6px;
-  border: none;
-  font-size: var(--size-rg);
-  font-weight: bold;
-  cursor: pointer;
-  margin-top: 1rem;
+.registration__submit {
   width: 100%;
-  transition: background-color 0.2s ease;
-}
+  min-height: 48px;
+  margin-top: 0.35rem;
+  padding: 0.75rem 1.1rem;
 
-.submitBtn:hover {
+  color: var(--cross-dark-text);
   background-color: var(--lavender-color);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 20px rgb(from var(--text-color) r g b / 0.3);
+
+  font-size: var(--size-xs);
+  font-weight: 700;
+
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-fast) var(--ease-standard);
 }
 
-.submitBtn:disabled {
+.registration__submit:hover:not(:disabled) {
+  transform: scale(1.02);
+}
+
+.registration__submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.toggleText {
+.registration__toggle-text {
+  margin-top: 1.25rem;
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
   text-align: center;
-  margin-top: 1.5rem;
-  font-size: var(--size-sm);
-  color: var(--subtext0-color);
 }
 
-.toggleLink {
-  color: var(--blue-color);
-  background: none;
-  border: none;
+.registration__toggle-link {
+  margin-inline-start: 0.3rem;
   padding: 0;
-  margin-left: 0.25rem;
-  font: inherit;
-  font-weight: bold;
-  cursor: pointer;
+
+  color: var(--lavender-color);
+  background: transparent;
+  border: 0;
+
+  font-size: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.toggleLink:hover {
-  text-decoration: underline;
-  color: var(--lavender-color);
+.registration__toggle-link:hover {
+  color: var(--mauve-color);
 }

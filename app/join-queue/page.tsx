@@ -7,6 +7,7 @@ import { useQueue } from "../lib/QueueContext";
 import { apiGet } from "../lib/api";
 import { toService, type ApiQueueListItem } from "../lib/apiMappers";
 import type { Service } from "../lib/types";
+import AppShell from "../ui/AppShell";
 import styles from "../ui/join-queue/join-queue.module.css";
 
 export default function JoinQueuePage() {
@@ -70,86 +71,114 @@ export default function JoinQueuePage() {
   }
 
   return (
-    <main className={styles.container}>
-      <h1>Join Queue</h1>
+    <AppShell>
+      <main className={styles["join-queue"]}>
+        <h1 className={styles["join-queue__title"]}>Join queue</h1>
 
-      <p>Select a service to join.</p>
+        <p className={styles["join-queue__subtitle"]}>Select a service to join.</p>
 
-      <div className={styles.card}>
-        {loadingServices ? (
-          <p>Loading available services...</p>
-        ) : (
-          <>
-            {loadError && <p role="alert">{loadError}</p>}
+        <div className={styles["join-queue__card"]}>
+          {loadingServices ? (
+            <p className={styles["join-queue__loading"]}>Loading available services...</p>
+          ) : (
+            <>
+              {loadError && (
+                <p className={styles["join-queue__alert"]} role="alert">
+                  {loadError}
+                </p>
+              )}
 
-            {!loadError && services.length === 0 && (
-              <p>No services are currently available.</p>
-            )}
+              {!loadError && services.length === 0 && (
+                <p className={styles["join-queue__empty"]}>No services are currently available.</p>
+              )}
 
-            {!loadError && services.length > 0 && (
-              <select
-                value={selectedServiceId}
-                onChange={(event) =>
-                  setSelectedServiceId(event.target.value)
-                }
-                disabled={!!queueEntry}
-              >
-                <option value="">Select a service</option>
-
-                {services.map((service) => (
-                  <option
-                    key={service.id}
-                    value={service.id}
-                    disabled={!service.isOpen}
+              {!loadError && services.length > 0 && (
+                <label className={styles["join-queue__picker"]}>
+                  <span className={styles["join-queue__picker-label"]}>Service</span>
+                  <select
+                    className={styles["join-queue__select"]}
+                    value={selectedServiceId}
+                    onChange={(event) =>
+                      setSelectedServiceId(event.target.value)
+                    }
+                    disabled={!!queueEntry}
                   >
-                    {service.name}
-                    {!service.isOpen ? " (Closed)" : ""}
-                  </option>
-                ))}
-              </select>
-            )}
-          </>
-        )}
+                    <option value="">Select a service</option>
 
-        {selectedService && (
-          <div>
-            <h2>{selectedService.name}</h2>
+                    {services.map((service) => (
+                      <option
+                        key={service.id}
+                        value={service.id}
+                        disabled={!service.isOpen}
+                      >
+                        {service.name}
+                        {!service.isOpen ? " (Closed)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </>
+          )}
 
-            <p>{selectedService.description}</p>
+          {selectedService && (
+            <div className={styles["join-queue__detail"]}>
+              <h2 className={styles["join-queue__detail-title"]}>{selectedService.name}</h2>
 
-            <p>
-              Estimated wait: {selectedService.estimatedWaitMinutes} minutes
+              <p className={styles["join-queue__detail-text"]}>{selectedService.description}</p>
+
+              <dl className={styles["join-queue__facts"]}>
+                <div>
+                  <dt className={styles["join-queue__fact-label"]}>Estimated wait</dt>
+                  <dd className={styles["join-queue__fact-value"]}>
+                    {selectedService.estimatedWaitMinutes} min
+                  </dd>
+                </div>
+                <div>
+                  <dt className={styles["join-queue__fact-label"]}>People in queue</dt>
+                  <dd className={styles["join-queue__fact-value"]}>
+                    {selectedService.queueLength}
+                  </dd>
+                </div>
+              </dl>
+
+              <button
+                className={styles["join-queue__join-button"]}
+                onClick={handleJoin}
+                disabled={
+                  !selectedService.isOpen ||
+                  !!queueEntry ||
+                  joining ||
+                  loadingServices
+                }
+              >
+                {joining ? "Joining..." : "Join queue"}
+              </button>
+            </div>
+          )}
+
+          {error && (
+            <p className={styles["join-queue__alert"]} role="alert">
+              {error}
             </p>
+          )}
 
-            <p>People in queue: {selectedService.queueLength}</p>
+          {queueEntry && (
+            <div className={styles["join-queue__current"]}>
+              <p className={styles["join-queue__current-title"]}>
+                You are currently in a queue.
+              </p>
+              <p className={styles["join-queue__current-text"]}>
+                Please leave your current queue before joining another.
+              </p>
 
-            <button
-              onClick={handleJoin}
-              disabled={
-                !selectedService.isOpen ||
-                !!queueEntry ||
-                joining ||
-                loadingServices
-              }
-            >
-              {joining ? "Joining..." : "Join Queue"}
-            </button>
-          </div>
-        )}
-
-        {error && <p role="alert">{error}</p>}
-
-        {queueEntry && (
-          <div>
-            <p>You are currently in a queue.</p>
-            <p>Please leave your current queue before joining another.</p>
-
-            <button onClick={leaveQueue}>
-              Leave Queue
-            </button>
-          </div>
-        )}
-      </div>
-    </main>
+              <button className={styles["join-queue__leave-button"]} onClick={leaveQueue}>
+                Leave queue
+              </button>
+            </div>
+          )}
+        </div>
+      </main>
+    </AppShell>
   );
 }
