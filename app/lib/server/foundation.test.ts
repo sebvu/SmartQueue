@@ -132,6 +132,12 @@ describe("auth", () => {
     repo.insertSession("stale-token", "u3", new Date(Date.now() - 60_000).toISOString());
     expect(getCurrentUser(req({ cookie: `${SESSION_COOKIE}=stale-token` }))).toBeNull();
     expect(repo.sessionExists("stale-token")).toBe(false);
+    // the row is physically gone, so the same token can be inserted again
+    repo.insertSession("stale-token", "u3", new Date(Date.now() + 60_000).toISOString());
+    expect(repo.sessionExists("stale-token")).toBe(true);
+    expect(getCurrentUser(req())).toBeNull();
+    // a session for a user that does not exist is refused by the database (foreign key)
+    expect(() => repo.insertSession("ghost", "nobody", new Date().toISOString())).toThrow();
   });
 
   it("keeps a live session", () => {
