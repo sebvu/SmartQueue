@@ -4,21 +4,30 @@
 import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
 import AppShell from "@/app/ui/AppShell";
 import { useEffect, useState } from "react";
-import type { Queue } from "../lib/server/types";
+import type { Queue, QueueEntry } from "../lib/server/types";
+
+type QueueEntriesResponse = {
+  serving: QueueEntry[];
+  waiting: QueueEntry[];
+};
 
 export default function Page() {
   const [queues, setQueues] = useState<Queue[]>([]);
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null);
 
-  // Create form state
+  const [entries, setEntries] = useState<QueueEntriesResponse>({
+    serving: [],
+    waiting: [],
+  });
+
   const [expectedDuration, setExpectedDuration] = useState("");
   const [queueName, setQueueName] = useState("");
   const [queueDescription, setQueueDescription] = useState("");
   const [orgId, setOrgId] = useState("");
-  const [creatingQueue, setCreatingQueue] = useState(false);
 
-  // Page state
+  const [creatingQueue, setCreatingQueue] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingEntries, setLoadingEntries] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,15 +36,12 @@ export default function Page() {
   );
 
   // ------------------------------------------------------------
-  // Fetch queues from SQLite through the API
+  // Fetch queues
   // ------------------------------------------------------------
 
   async function fetchQueues() {
     try {
-      setError(null);
-
       const response = await fetch("/api/getQueues", {
-        method: "GET",
         cache: "no-store",
       });
 
@@ -44,12 +50,12 @@ export default function Page() {
       }
 
       const data: Queue[] = await response.json();
-
       setQueues(data);
     } catch (err) {
       console.error("Error fetching queues:", err);
+
       setError(
-        err instanceof Error ? err.message : "An unexpected error occurred."
+        err instanceof Error ? err.message : "Failed to retrieve queues."
       );
     } finally {
       setLoading(false);
@@ -61,14 +67,65 @@ export default function Page() {
   }, []);
 
   // ------------------------------------------------------------
-  // Create a queue
+  // Fetch entries for the selected queue
+  // ------------------------------------------------------------
+
+  async function fetchQueueEntries(queueId: string) {
+    try {
+      setLoadingEntries(true);
+
+      const response = await fetch(
+        `/api/queueEntries?queueId=${encodeURIComponent(queueId)}`,
+        {
+          cache: "no-store",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to retrieve queue entries.");
+      }
+
+      const data: QueueEntriesResponse = await response.json();
+
+      setEntries(data);
+    } catch (err) {
+      console.error("Error fetching queue entries:", err);
+
+      setEntries({
+        serving: [],
+        waiting: [],
+      });
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to retrieve queue entries."
+      );
+    } finally {
+      setLoadingEntries(false);
+    }
+  }
+
+  useEffect(() => {
+    if (selectedQueueId) {
+      fetchQueueEntries(selectedQueueId);
+    } else {
+      setEntries({
+        serving: [],
+        waiting: [],
+      });
+    }
+  }, [selectedQueueId]);
+
+  // ------------------------------------------------------------
+  // Create queue
   // ------------------------------------------------------------
 
   async function createQueue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!orgId.trim()) {
-      setError("An organization ID is required.");
+      setError("Organization ID is required.");
       return;
     }
 
@@ -93,11 +150,15 @@ export default function Page() {
 
       if (!response.ok) {
         const result = await response.json().catch(() => null);
+
         throw new Error(result?.error || "Failed to create queue.");
       }
 
-      // Reload the queues from SQLite instead of adding a local object.
+      const newQueue: Queue = await response.json();
+
       await fetchQueues();
+
+      setSelectedQueueId(newQueue.queueId);
 
       setQueueName("");
       setQueueDescription("");
@@ -105,6 +166,7 @@ export default function Page() {
       setCreatingQueue(false);
     } catch (err) {
       console.error("Error creating queue:", err);
+
       setError(
         err instanceof Error ? err.message : "Failed to create queue."
       );
@@ -114,7 +176,7 @@ export default function Page() {
   }
 
   // ------------------------------------------------------------
-  // Update a queue
+  // Update queue
   // ------------------------------------------------------------
 
   async function updateQueue(
@@ -149,12 +211,14 @@ export default function Page() {
 
       if (!response.ok) {
         const result = await response.json().catch(() => null);
+
         throw new Error(result?.error || "Failed to update queue.");
       }
 
       await fetchQueues();
     } catch (err) {
       console.error("Error updating queue:", err);
+
       setError(
         err instanceof Error ? err.message : "Failed to update queue."
       );
@@ -164,7 +228,7 @@ export default function Page() {
   }
 
   // ------------------------------------------------------------
-  // Open / close a queue
+  // Open / close queue
   // ------------------------------------------------------------
 
   async function updateQueueStatus(queue: Queue) {
@@ -174,21 +238,98 @@ export default function Page() {
   }
 
   // ------------------------------------------------------------
-  // Activate / deactivate a queue
+  // Activate / deactivate queue
   // ------------------------------------------------------------
 
   async function toggleQueueActive(queue: Queue) {
-    const nextActiveState = !queue.isActive;
-
     await updateQueue(queue.queueId, {
-      isActive: nextActiveState,
-      // An inactive queue should also be closed.
-      isOpen: nextActiveState ? queue.isOpen : false,
+      isActive: !queue.isActive,
+      isOpen: queue.isActive ? false : queue.isOpen,
     });
   }
 
   // ------------------------------------------------------------
-  // Queue list / sidebar
+  // Serve next person
+  // ------------------------------------------------------------
+
+  async function serviceNextUser() {
+    if (!selectedQueue) return;
+
+    try {
+      setSaving(true);
+      setError(null);
+
+      const response = await fetch("/api/serveUser", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          queueId: selectedQueue.queueId,
+        }),
+      });
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+
+        throw new Error(result?.error || "Failed to serve next person.");
+      }
+
+      // Reload the database entries after advancing the queue.
+      await fetchQueueEntries(selectedQueue.queueId);
+    } catch (err) {
+      console.error("Error serving next person:", err);
+
+      setError(
+        err instanceof Error ? err.message : "Failed to serve next person."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // ------------------------------------------------------------
+  // Remove person from queue
+  // ------------------------------------------------------------
+
+  async function removeUser(entry: QueueEntry) {
+    if (!selectedQueue) return;
+
+    try {
+      setSaving(true);
+      setError(null);
+
+      const response = await fetch("/api/userQueue", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userId: entry.userId,
+          queueId: selectedQueue.queueId,
+        }),
+      });
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+
+        throw new Error(result?.error || "Failed to remove user.");
+      }
+
+      await fetchQueueEntries(selectedQueue.queueId);
+    } catch (err) {
+      console.error("Error removing user:", err);
+
+      setError(
+        err instanceof Error ? err.message : "Failed to remove user."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // ------------------------------------------------------------
+  // Queue list
   // ------------------------------------------------------------
 
   function QueueList() {
@@ -257,10 +398,7 @@ export default function Page() {
               <button
                 className={styles["admin-dashboard__cancel-button"]}
                 type="button"
-                onClick={() => {
-                  setCreatingQueue(false);
-                  setError(null);
-                }}
+                onClick={() => setCreatingQueue(false)}
                 disabled={saving}
               >
                 Cancel
@@ -276,27 +414,31 @@ export default function Page() {
           </button>
         )}
 
-        <ul className={styles["admin-dashboard__queue-list"]}>
-          {queues.map((queue) => (
-            <li
-              key={queue.queueId}
-              className={`${styles["admin-dashboard__queue-item"]} ${
-                queue.queueId === selectedQueueId
-                  ? styles["admin-dashboard__queue-item--active"]
-                  : ""
-              }`}
-              onClick={() => setSelectedQueueId(queue.queueId)}
-            >
-              {queue.name}
-            </li>
-          ))}
-        </ul>
+        {loading ? (
+          <p>Loading queues...</p>
+        ) : (
+          <ul className={styles["admin-dashboard__queue-list"]}>
+            {queues.map((queue) => (
+              <li
+                key={queue.queueId}
+                className={`${styles["admin-dashboard__queue-item"]} ${
+                  queue.queueId === selectedQueueId
+                    ? styles["admin-dashboard__queue-item--active"]
+                    : ""
+                }`}
+                onClick={() => setSelectedQueueId(queue.queueId)}
+              >
+                {queue.name}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     );
   }
 
   // ------------------------------------------------------------
-  // Dashboard overview
+  // Overview
   // ------------------------------------------------------------
 
   function Panel() {
@@ -312,9 +454,7 @@ export default function Page() {
           </p>
         </div>
 
-        {loading ? (
-          <p>Loading queues...</p>
-        ) : queues.length === 0 ? (
+        {queues.length === 0 ? (
           <p>No queues have been created yet.</p>
         ) : (
           <ul className={styles["admin-dashboard__panel"]}>
@@ -329,15 +469,11 @@ export default function Page() {
                   </p>
 
                   <p className={styles["admin-dashboard__panel-meta"]}>
-                    {"ID: " + queue.queueId}
+                    {queue.expectedDurationMinutes} minute wait
                   </p>
 
                   <p className={styles["admin-dashboard__panel-meta"]}>
-                    {queue.expectedDurationMinutes + " minute wait"}
-                  </p>
-
-                  <p className={styles["admin-dashboard__panel-meta"]}>
-                    {"Capacity: " + queue.maxCapacity}
+                    Capacity: {queue.maxCapacity}
                   </p>
 
                   <span
@@ -382,7 +518,7 @@ export default function Page() {
   }
 
   // ------------------------------------------------------------
-  // Manage an individual queue
+  // Manage queue
   // ------------------------------------------------------------
 
   function ManageQueue() {
@@ -401,6 +537,9 @@ export default function Page() {
       );
     }
 
+    const currentUser = entries.serving[0] ?? null;
+    const totalWaiting = entries.waiting.length;
+
     return (
       <div className={styles["admin-dashboard__content"]}>
         <button
@@ -414,10 +553,6 @@ export default function Page() {
           <h2 className={styles["admin-dashboard__manage-name"]}>
             {selectedQueue.name}
           </h2>
-
-          <span className={styles["admin-dashboard__panel-meta"]}>
-            {"ID: " + selectedQueue.queueId}
-          </span>
         </div>
 
         <p className={styles["admin-dashboard__description"]}>
@@ -442,21 +577,33 @@ export default function Page() {
           </span>
 
           <span className={styles["admin-dashboard__stat-pill"]}>
-            {selectedQueue.expectedDurationMinutes + " minute wait"}
+            {totalWaiting} in line
           </span>
 
           <span className={styles["admin-dashboard__stat-pill"]}>
-            {"Capacity: " + selectedQueue.maxCapacity}
+            {selectedQueue.expectedDurationMinutes} minute wait
           </span>
 
           <span className={styles["admin-dashboard__stat-pill"]}>
-            {"Priority: " + selectedQueue.priorityLevel}
+            Current user: {currentUser ? currentUser.userId : "None"}
           </span>
         </div>
 
         <div className={styles["admin-dashboard__queue-actions"]}>
           <button
             className={styles["admin-dashboard__manage-button"]}
+            onClick={serviceNextUser}
+            disabled={
+              saving ||
+              !selectedQueue.isActive ||
+              (!currentUser && totalWaiting === 0)
+            }
+          >
+            {saving ? "Processing..." : "Service next user"}
+          </button>
+
+          <button
+            className={styles["admin-dashboard__quiet-button"]}
             onClick={() => updateQueueStatus(selectedQueue)}
             disabled={saving || !selectedQueue.isActive}
           >
@@ -468,11 +615,67 @@ export default function Page() {
             onClick={() => toggleQueueActive(selectedQueue)}
             disabled={saving}
           >
-            {selectedQueue.isActive
-              ? "Deactivate queue"
-              : "Reactivate queue"}
+            {selectedQueue.isActive ? "Deactivate" : "Reactivate"}
           </button>
         </div>
+
+        <div className={styles["admin-dashboard__divider"]}></div>
+
+        <h3>Currently being served</h3>
+
+        {loadingEntries ? (
+          <p>Loading entries...</p>
+        ) : currentUser ? (
+          <div className={styles["admin-dashboard__manage-user"]}>
+            <div>
+              <strong>{currentUser.userId}</strong>
+              <p>Status: {currentUser.status}</p>
+            </div>
+
+            <span>Serving</span>
+          </div>
+        ) : (
+          <p>No one is currently being served.</p>
+        )}
+
+        <div className={styles["admin-dashboard__divider"]}></div>
+
+        <h3>Waiting list ({totalWaiting})</h3>
+
+        {loadingEntries ? (
+          <p>Loading entries...</p>
+        ) : entries.waiting.length === 0 ? (
+          <p>No users are waiting in this queue.</p>
+        ) : (
+          <ul className={styles["admin-dashboard__manage-users-list"]}>
+            {entries.waiting.map((entry, index) => (
+              <li
+                className={styles["admin-dashboard__manage-user"]}
+                key={entry.entryId}
+              >
+                <div>
+                  <strong>
+                    {index + 1}. {entry.userId}
+                  </strong>
+
+                  <p>Status: {entry.status}</p>
+
+                  <p>
+                    Joined: {new Date(entry.joinedAt).toLocaleString()}
+                  </p>
+                </div>
+
+                <button
+                  className={styles["admin-dashboard__remove-button"]}
+                  onClick={() => removeUser(entry)}
+                  disabled={saving}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className={styles["admin-dashboard__divider"]}></div>
 
