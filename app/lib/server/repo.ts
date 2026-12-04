@@ -167,6 +167,35 @@ export function listAdminQueueIds(userId: string): string[] {
   return rows.map((r) => r.queue_id);
 }
 
+export type OrganizationSummary = { orgId: string; name: string };
+
+// Names for the given organizations, in org_id order. No ids means no rows.
+export function listOrganizationsByIds(orgIds: readonly string[]): OrganizationSummary[] {
+  if (orgIds.length === 0) return [];
+  const rows = getDb()
+    .prepare(`SELECT org_id, name FROM organization WHERE org_id IN (${placeholders(orgIds)}) ORDER BY org_id`)
+    .all(...orgIds) as { org_id: string; name: string }[];
+  return rows.map((r) => ({ orgId: r.org_id, name: r.name }));
+}
+
+export type AdminQueueOrg = { orgId: string; name: string; queueId: string };
+
+// The organizations behind the queues the user administers, one row per queue.
+export function listAdminQueueOrgs(userId: string): AdminQueueOrg[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT s.org_id, o.name, ap.queue_id
+       FROM admin_permission ap
+       JOIN queue q ON q.queue_id = ap.queue_id
+       JOIN service s ON s.service_id = q.service_id
+       JOIN organization o ON o.org_id = s.org_id
+       WHERE ap.user_id = ?
+       ORDER BY s.org_id, ap.queue_id`
+    )
+    .all(userId) as { org_id: string; name: string; queue_id: string }[];
+  return rows.map((r) => ({ orgId: r.org_id, name: r.name, queueId: r.queue_id }));
+}
+
 // ---------------------------------------------------------------- services and queues
 // The API shows a service and its queue as one object (Queue in types.ts).
 
@@ -447,4 +476,11 @@ export function setNotificationStatus(userId: string, notificationId: string, is
 
 export function markAllNotificationsViewed(userId: string): number {
   return getDb().prepare("UPDATE notification SET status = 'VIEWED' WHERE user_id = ? AND status = 'SENT'").run(userId).changes;
+}
+
+export function countUnreadNotifications(userId: string): number {
+  const r = getDb()
+    .prepare("SELECT COUNT(*) AS n FROM notification WHERE user_id = ? AND status = 'SENT'")
+    .get(userId) as { n: number };
+  return r.n;
 }
