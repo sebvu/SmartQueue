@@ -1,5 +1,6 @@
 import { getDb, refreshPositions, WAITING_ORDER_SQL } from "./db";
 import type {
+  AdminPermission,
   AppNotification,
   EntryStatus,
   Organization,
@@ -154,6 +155,19 @@ export function findOrganization(orgId: string): Organization | null {
 export function listOwnedOrgIds(userId: string): string[] {
   const rows = getDb().prepare("SELECT org_id FROM organization WHERE owner_id = ?").all(userId) as { org_id: string }[];
   return rows.map((r) => r.org_id);
+}
+
+export function insertAdminPermission(permission: AdminPermission): void {
+  getDb()
+    .prepare(
+      `INSERT INTO admin_permission (permission_id, user_id, queue_id, can_approve_entries, can_assign_roles,
+         can_create_roles, can_create_links, can_override_messages) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      permission.permissionId, permission.userId, permission.queueId,
+      +permission.canApproveEntries, +permission.canAssignRoles, +permission.canCreateRoles,
+      +permission.canCreateLinks, +permission.canOverrideMessages
+    );
 }
 
 export function hasAdminPermission(userId: string, queueId: string): boolean {

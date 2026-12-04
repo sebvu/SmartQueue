@@ -29,7 +29,8 @@ const STATUS_RANK: Partial<Record<EntryStatus, number>> = { SERVING: 0, FIRST_IN
 const rankOf = (status: EntryStatus) => STATUS_RANK[status] ?? 2;
 
 // Serving first, then next in line, then everyone else. Within a rank the closest position
-// comes first and entries without a position (someone being served) come last.
+// comes first; rank-2 statuses without a position (PENDING_APPROVAL, WAITLISTED, VERIFIED)
+// sort after people actually in line because null positions go last. Ties go to whoever joined earliest.
 function byUrgency(a: MyEntry, b: MyEntry): number {
   const rank = rankOf(a.entry.status) - rankOf(b.entry.status);
   if (rank !== 0) return rank;
@@ -41,12 +42,9 @@ function byUrgency(a: MyEntry, b: MyEntry): number {
   return a.entry.joinedAt.localeCompare(b.entry.joinedAt);
 }
 
-// Owned organizations first, then one entry per organization whose queues the person administers.
+// One entry per organization: owned orgs first (carrying any queues administered there),
+// then organizations known only through administered queues.
 function affiliations(userId: string): SessionOrganization[] {
-  const owned = repo.listOrganizationsByIds(repo.listOwnedOrgIds(userId)).map(
-    (o): SessionOrganization => ({ orgId: o.orgId, name: o.name, role: "OWNER", adminQueueIds: [] })
-  );
-
   const administered = new Map<string, { name: string; queueIds: string[] }>();
   for (const row of repo.listAdminQueueOrgs(userId)) {
     const group = administered.get(row.orgId) ?? { name: row.name, queueIds: [] };
@@ -54,16 +52,28 @@ function affiliations(userId: string): SessionOrganization[] {
     administered.set(row.orgId, group);
   }
 
+  const ownedIds = new Set(repo.listOwnedOrgIds(userId));
+  const owned = repo.listOrganizationsByIds([...ownedIds]).map(
+    (o): SessionOrganization => ({
+      orgId: o.orgId,
+      name: o.name,
+      role: "OWNER",
+      adminQueueIds: administered.get(o.orgId)?.queueIds ?? [],
+    })
+  );
+
   return [
     ...owned,
-    ...[...administered].map(
-      ([orgId, group]): SessionOrganization => ({
-        orgId,
-        name: group.name,
-        role: "ADMIN",
-        adminQueueIds: group.queueIds,
-      })
-    ),
+    ...[...administered]
+      .filter(([orgId]) => !ownedIds.has(orgId))
+      .map(
+        ([orgId, group]): SessionOrganization => ({
+          orgId,
+          name: group.name,
+          role: "ADMIN",
+          adminQueueIds: group.queueIds,
+        })
+      ),
   ];
 }
 
