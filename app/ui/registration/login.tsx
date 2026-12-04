@@ -76,6 +76,9 @@ export default function Login({ onToggleMode }: LoginProps) {
   return (
     <div className={styles.authContainer}>
       <h1 className={styles.title}>Welcome Back</h1>
+      <p className={styles.subtitle}>
+        Sign in to keep your place in line.
+      </p>
 
       <form onSubmit={handleSubmit} noValidate>
         <div className={styles.formGroup}>

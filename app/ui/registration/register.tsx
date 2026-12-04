@@ -126,6 +126,7 @@ export default function Register({ onToggleMode }: RegisterProps) {
   return (
     <div className={styles.authContainer}>
       <h1 className={styles.title}>Create Account</h1>
+      <p className={styles.subtitle}>It only takes a minute.</p>
 
       <form onSubmit={handleSubmit} noValidate>
         <div className={styles.formGroup}>
