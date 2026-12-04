@@ -1,49 +1,77 @@
 import { NextResponse } from "next/server";
-import { insertQueue } from "@/app/lib/server/repo";
+import { requireUser } from "@/app/lib/server/auth";
+import {
+  findOrganization,
+  insertQueue,
+} from "@/app/lib/server/repo";
 import { generateId } from "@/app/lib/server/store";
+import { ApiError } from "@/app/lib/server/http";
+import type { Queue } from "@/app/lib/server/types";
 
-export async function POST(req: Request) {
+export async function POST(request: Request) {
   try {
-    const body = await req.json();
+    const user = requireUser(request);
+    const body = await request.json();
+
+    const {
+      orgId,
+      name,
+      description,
+      expectedDurationMinutes,
+      priorityLevel,
+      maxCapacity,
+    } = body;
 
     if (
-      typeof body.orgId !== "string" ||
-      typeof body.name !== "string" ||
-      typeof body.description !== "string" ||
-      !Number.isInteger(body.expectedDurationMinutes) ||
-      typeof body.priorityLevel !== "string" ||
-      !Number.isInteger(body.maxCapacity)
+      !orgId ||
+      !name ||
+      typeof expectedDurationMinutes !== "number" ||
+      expectedDurationMinutes <= 0
     ) {
       return NextResponse.json(
-        { error: "Invalid queue details" },
+        { error: "Missing or invalid queue information" },
         { status: 400 }
       );
     }
 
-    const newQueue = {
+    const organization = findOrganization(orgId);
+
+    if (!organization || organization.ownerId !== user.userId) {
+      return NextResponse.json(
+        { error: "You do not have permission to create a queue for this organization" },
+        { status: 403 }
+      );
+    }
+
+    const newQueue: Queue = {
       queueId: generateId(),
       serviceId: generateId(),
-      orgId: body.orgId,
-      name: body.name,
-      description: body.description,
-      expectedDurationMinutes: body.expectedDurationMinutes,
-      priorityLevel: body.priorityLevel,
+      orgId,
+      name,
+      description: description ?? "",
+      expectedDurationMinutes,
+      priorityLevel: priorityLevel ?? "LOW",
       isActive: true,
       isOpen: true,
-      maxCapacity: body.maxCapacity,
-      createdAt: new Date().toISOString()
+      maxCapacity: maxCapacity ?? 50,
+      createdAt: new Date().toISOString(),
     };
 
     insertQueue(newQueue);
 
     return NextResponse.json(newQueue, { status: 201 });
-
   } catch (error) {
-    console.error("Queue creation error:", error);
+    if (error instanceof ApiError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
 
+    console.error("Failed to create queue:", error);
     return NextResponse.json(
       { error: "Failed to create queue" },
-      { status: 400 }
+      { status: 500 }
     );
   }
 }

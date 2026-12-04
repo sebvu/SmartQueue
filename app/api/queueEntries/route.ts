@@ -1,14 +1,18 @@
-
 import { NextResponse } from "next/server";
+import { requireUser } from "@/app/lib/server/auth";
 import {
   findQueue,
+  findOrganization,
+  hasAdminPermission,
   listEntriesByQueue,
-  listWaitingOrdered,
 } from "@/app/lib/server/repo";
+import { ApiError } from "@/app/lib/server/http";
 
-export async function GET(req: Request) {
+export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(req.url);
+    const user = requireUser(request);
+
+    const { searchParams } = new URL(request.url);
     const queueId = searchParams.get("queueId");
 
     if (!queueId) {
@@ -27,16 +31,33 @@ export async function GET(req: Request) {
       );
     }
 
-    const serving = listEntriesByQueue(queueId, ["SERVING"]);
-    const waiting = listWaitingOrdered(queueId);
+    const organization = findOrganization(queue.orgId);
+    const isOwner = organization?.ownerId === user.userId;
+    const isAssignedAdmin = hasAdminPermission(user.userId, queueId);
 
-    return NextResponse.json(
-      { serving, waiting },
-      { status: 200 }
-    );
+    if (!isOwner && !isAssignedAdmin) {
+      return NextResponse.json(
+        { error: "You do not have permission to view this queue" },
+        { status: 403 }
+      );
+    }
+
+    const entries = listEntriesByQueue(queueId, [
+      "WAITING",
+      "FIRST_IN_LINE",
+      "SERVING",
+    ]);
+
+    return NextResponse.json(entries, { status: 200 });
   } catch (error) {
-    console.error("Failed to retrieve queue entries:", error);
+    if (error instanceof ApiError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
 
+    console.error("Failed to retrieve queue entries:", error);
     return NextResponse.json(
       { error: "Failed to retrieve queue entries" },
       { status: 500 }

@@ -1,66 +1,63 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/app/lib/server/auth";
 import {
   findQueue,
+  findOrganization,
   updateQueue,
-  type QueueChanges
 } from "@/app/lib/server/repo";
+import { ApiError } from "@/app/lib/server/http";
+import type { QueueChanges } from "@/app/lib/server/repo";
 
-export async function PATCH(req: Request) {
+export async function PATCH(request: Request) {
   try {
-    const body = await req.json();
+    const user = requireUser(request);
+    const body = await request.json();
 
-    const queueId = body.queueId;
+    const { queueId, ...changes } = body;
 
-    if (typeof queueId !== "string" || !queueId) {
+    if (!queueId) {
       return NextResponse.json(
-        { error: "Queue ID is required" },
+        { error: "queueId is required" },
         { status: 400 }
       );
     }
 
-    if (!findQueue(queueId)) {
+    const queue = findQueue(queueId);
+
+    if (!queue) {
       return NextResponse.json(
-        { error: "Invalid queue ID" },
+        { error: "Queue not found" },
         { status: 404 }
       );
     }
 
-    const changes: QueueChanges = {};
+    const organization = findOrganization(queue.orgId);
 
-    if (body.name !== undefined) {
-      changes.name = body.name;
+    if (!organization || organization.ownerId !== user.userId) {
+      return NextResponse.json(
+        { error: "You do not have permission to edit this queue" },
+        { status: 403 }
+      );
     }
 
-    if (body.description !== undefined) {
-      changes.description = body.description;
-    }
+    const updatedQueue = updateQueue(
+      queueId,
+      changes as QueueChanges
+    );
 
-    if (body.expectedDurationMinutes !== undefined) {
-      changes.expectedDurationMinutes = body.expectedDurationMinutes;
-    }
-
-    if (body.priorityLevel !== undefined) {
-      changes.priorityLevel = body.priorityLevel;
-    }
-
-    if (body.isOpen !== undefined) {
-      changes.isOpen = body.isOpen;
-    }
-
-    if (body.maxCapacity !== undefined) {
-      changes.maxCapacity = body.maxCapacity;
-    }
-
-    const updated = updateQueue(queueId, changes);
-
-    return NextResponse.json(updated, { status: 200 });
-
+    return NextResponse.json(updatedQueue, { status: 200 });
   } catch (error) {
-    console.error("Queue update error:", error);
+    if (error instanceof ApiError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
 
+    console.error("Failed to update queue:", error);
     return NextResponse.json(
-      { error: "Invalid queue details" },
-      { status: 400 }
+      { error: "Failed to update queue" },
+      { status: 500 }
     );
   }
 }
