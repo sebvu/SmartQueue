@@ -47,7 +47,7 @@
 **Interfaces:**
 - Produces: `Organization` gains `perUserQueueLimit: number` and `archivedAt: string | null`.
 - Produces repo functions: `insertOrganization(org)`, `updateOrganization(orgId, changes)`, `archiveOrganization(orgId, at)`, `listOrganizationsByOwner(userId)`, `listQueuesByOrg(orgId)`, `deleteQueue(queueId)`, `countActiveEntriesInOrg(orgId)`, `countActiveEntriesForUserInOrg(userId, orgId)`. (`listOrganizationsByIds` and `listAdminQueueOrgs` already exist from phase 1.)
-- Produces repo invitation functions: `insertInvitation(inv)`, `findInvitationByToken(token)`, `findInvitation(invitationId)`, `listInvitationsByQueue(queueId)`, `revokeInvitation(invitationId, at)`, `insertAdminPermission(permission)`.
+- Produces repo invitation functions: `insertInvitation(inv)`, `findInvitationByToken(token)`, `findInvitation(invitationId)`, `listInvitationsByQueue(queueId)`, `revokeInvitation(invitationId, at)`, `insertAdminPermission(permission)`. Phase 1 already added `insertAdminPermission`; do not add it twice.
 - `LIMITS` gains `perUserQueueLimitMin: 1`, `perUserQueueLimitMax: 50`, `inviteDays: 7`.
 
 - [ ] **Step 1: Write the failing tests**
@@ -234,6 +234,8 @@ git commit -m "feat(orgs): add organization and queue routes"
 - [ ] **Step 1: Sidebar link**
 
 Add to `SECONDARY_LINKS` a `/organizations` entry labelled "Organizations" with the grid icon. Render it always; add `sidebar__link--manage` (badge dot) only when `session.canManage`.
+
+Also point `app/(app)/admin-dashboard/page.tsx` at `/organizations` now that the page exists. Phase 1 points it at `/user-dashboard` so phase 1 can merge alone; without this step the legacy sidebar link lands on the chooser's 404 in phase 2.
 
 - [ ] **Step 2: Chooser page**
 
