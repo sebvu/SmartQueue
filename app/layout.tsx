@@ -30,10 +30,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <div id="app-root">
-          <NotificationProvider>
-            <QueueProvider>{children}</QueueProvider>
-            <Toast />
-          </NotificationProvider>
+          <div className="app-root__content">
+            <NotificationProvider>
+              <QueueProvider>{children}</QueueProvider>
+              <Toast />
+            </NotificationProvider>
+          </div>
           <Footer />
         </div>
       </body>
