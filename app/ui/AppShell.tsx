@@ -1,21 +1,42 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import AppHeader from "./AppHeader";
 import Sidebar from "./Sidebar";
 import styles from "./app-shell/app-shell.module.css";
 
 const MOBILE = "(max-width: 40rem)";
 
+const mobileQuery = () => window.matchMedia(MOBILE);
+
+function subscribeMobile(onChange: () => void) {
+  const query = mobileQuery();
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function isMobile() {
+  return mobileQuery().matches;
+}
+
 export default function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Keep the header's label and aria-expanded truthful at the breakpoint.
+  const mobile = useSyncExternalStore(subscribeMobile, isMobile, () => false);
+  const navOpen = mobile ? mobileOpen : !collapsed;
   const toggleRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(false);
 
   function toggleNav() {
-    if (window.matchMedia(MOBILE).matches) {
+    if (mobile) {
       setMobileOpen((open) => !open);
     } else {
       setCollapsed((value) => !value);
@@ -67,7 +88,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <div className={styles["app-shell__body"]}>
         <AppHeader
-          navOpen={mobileOpen || !collapsed}
+          navOpen={navOpen}
           onToggleNav={toggleNav}
           toggleRef={toggleRef}
         />
