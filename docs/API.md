@@ -241,3 +241,27 @@ join screen at `/join-link/:token`. QR codes are drawn in the browser with the `
   the reports). The dashboard asks for confirmation and suggests Deactivate instead.
 - The dashboard's "Edit details" form uses the existing PATCH `/api/editQueue` for name, description, expected duration,
   capacity and priority level. The create form now also asks for the priority level and the organization.
+
+## 18. Approval and priority roles (staff of a queue)
+
+**Approval.** A queue can require approval (`requiresApproval`, set in the dashboard's Edit details, or through PATCH `/api/editQueue`).
+People who join such a queue get the status PENDING_APPROVAL and no place in line until staff decide.
+
+- POST `/api/queues/:queueId/entries/:entryId/approval` with `{ approve: true | false }`. Approving gives them a place in line
+  (they keep their original join time); declining marks the visit REMOVED. Both notify the person. 409 if already handled.
+- `/api/queueEntries` now also returns `pending`, and its `waiting` list is in serving order.
+
+**Priority roles.** A role is a kind of person (for example "Has Appointment", weight 8). Higher weight is served sooner;
+people with the same weight keep their place by join time.
+
+| Method and path | Body | What it does |
+|---|---|---|
+| GET `/api/queues/:queueId/roles` | | The queue's roles, highest weight first (any staff of the queue) |
+| POST `/api/queues/:queueId/roles` | `{ name, priorityWeight }` | Adds a role (weight 0 to 100) |
+| PATCH `/api/queues/:queueId/roles/:roleId` | `{ name?, priorityWeight? }` | Changes a role; the line re-orders |
+| DELETE `/api/queues/:queueId/roles/:roleId` | | Removes a role from the queue and from everyone who had it |
+| PUT `/api/queues/:queueId/entries/:entryId/roles` | `{ roleIds: [] }` | Sets a waiting person's roles (empty for none); notifies them if their position changes |
+
+**Who may do what.** The owner can always do all of this. An admin of the queue needs the matching permission, which the
+owner sets in the Admins panel: approve people (`canApproveEntries`), set priorities (`canAssignRoles`) and manage roles
+(`canCreateRoles`, which always comes with `canAssignRoles`).

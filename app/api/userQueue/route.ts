@@ -165,7 +165,7 @@ export async function POST(request: Request) {
       queueId,
       joinedAt: new Date().toISOString(),
       endedAt: null,
-      status: "WAITING",
+      status: queue.requiresApproval ? "PENDING_APPROVAL" : "WAITING",
       roleIds,
     };
 

@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS queue (
   service_id    TEXT NOT NULL UNIQUE REFERENCES service(service_id) ON DELETE CASCADE,
   status        TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'CLOSED', 'INACTIVE')),
   max_capacity  INTEGER NOT NULL CHECK (max_capacity BETWEEN 1 AND 10000),
-  created_at    TEXT NOT NULL
+  created_at    TEXT NOT NULL,
+  requires_approval INTEGER NOT NULL DEFAULT 0 CHECK (requires_approval IN (0, 1))  -- joins wait for staff approval
 );
 
 CREATE TABLE IF NOT EXISTS custom_role (

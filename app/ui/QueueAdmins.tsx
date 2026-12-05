@@ -13,19 +13,33 @@ type QueueAdmin = {
   email: string;
   canServeEntries: boolean;
   canRemoveEntries: boolean;
+  canApproveEntries: boolean;
+  canAssignRoles: boolean;
+  canCreateRoles: boolean;
 };
 
-type Permission = "canServeEntries" | "canRemoveEntries";
+type Permission = "canServeEntries" | "canRemoveEntries" | "canApproveEntries" | "canAssignRoles" | "canCreateRoles";
 
 const PERMISSIONS: { key: Permission; label: string }[] = [
   { key: "canServeEntries", label: "Can serve people" },
   { key: "canRemoveEntries", label: "Can remove people" },
+  { key: "canApproveEntries", label: "Can approve people" },
+  { key: "canAssignRoles", label: "Can set priorities" },
+  { key: "canCreateRoles", label: "Can manage priority roles" },
 ];
+
+const NEW_ADMIN_DEFAULTS: Record<Permission, boolean> = {
+  canServeEntries: true,
+  canRemoveEntries: true,
+  canApproveEntries: true,
+  canAssignRoles: true,
+  canCreateRoles: false,
+};
 
 export default function QueueAdmins({ queueId }: { queueId: string }) {
   const [admins, setAdmins] = useState<QueueAdmin[] | null>(null);
   const [email, setEmail] = useState("");
-  const [newPermissions, setNewPermissions] = useState({ canServeEntries: true, canRemoveEntries: true });
+  const [newPermissions, setNewPermissions] = useState(NEW_ADMIN_DEFAULTS);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -62,7 +76,7 @@ export default function QueueAdmins({ queueId }: { queueId: string }) {
     event.preventDefault();
     run(apiRequest(base, "POST", { email, ...newPermissions }), () => {
       setEmail("");
-      setNewPermissions({ canServeEntries: true, canRemoveEntries: true });
+      setNewPermissions(NEW_ADMIN_DEFAULTS);
     });
   }
 
@@ -93,7 +107,13 @@ export default function QueueAdmins({ queueId }: { queueId: string }) {
                       onChange={(e) => {
                         const value = e.target.checked;
                         // Show the change at once; the reload after the request puts it back if the server refuses.
-                        setAdmins((list) => list && list.map((a) => (a.userId === admin.userId ? { ...a, [key]: value } : a)));
+                        const linked =
+                          key === "canCreateRoles" && value
+                            ? { canAssignRoles: true }
+                            : key === "canAssignRoles" && !value
+                              ? { canCreateRoles: false }
+                              : {};
+                        setAdmins((list) => list && list.map((a) => (a.userId === admin.userId ? { ...a, [key]: value, ...linked } : a)));
                         run(apiRequest(`${base}/${admin.userId}`, "PATCH", { [key]: value }));
                       }}
                     />

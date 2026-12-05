@@ -1,7 +1,7 @@
 import { requireUser } from "./auth";
 import { ApiError } from "./http";
 import * as repo from "./repo";
-import type { Organization, Queue, User } from "./types";
+import type { AdminPermission, Organization, Queue, User } from "./types";
 
 // Roles for a specific queue are worked out from the data (the account-level role, USER or ADMIN, is stored in user_credentials):
 //   OWNER = owns the organization the queue belongs to (has every admin ability)
@@ -56,10 +56,18 @@ export function requireOrgOwner(
   return { user, organization };
 }
 
-export type LineAction = "serve" | "remove";
+export type LineAction = "serve" | "remove" | "approve" | "assignRoles" | "createRoles";
 
-// For serving the next person or removing someone. The owner may always do both;
-// an admin of the queue may only if the owner has allowed it for that queue.
+const LINE_ACTIONS: Record<LineAction, { flag: keyof AdminPermission; what: string }> = {
+  serve: { flag: "canServeEntries", what: "serve people in" },
+  remove: { flag: "canRemoveEntries", what: "remove people from" },
+  approve: { flag: "canApproveEntries", what: "approve people for" },
+  assignRoles: { flag: "canAssignRoles", what: "set priorities in" },
+  createRoles: { flag: "canCreateRoles", what: "manage priority roles for" },
+};
+
+// For staff actions on one queue. The owner may always do them; an admin of the queue
+// may only if the owner has allowed that action for that queue.
 export function requireLinePermission(
   request: Request,
   queueId: string,
@@ -68,9 +76,8 @@ export function requireLinePermission(
   const result = requireQueueAdmin(request, queueId);
   if (result.role === "OWNER") return result;
   const permission = repo.findAdminPermission(result.user.userId, queueId);
-  const allowed = action === "serve" ? permission?.canServeEntries : permission?.canRemoveEntries;
-  if (!allowed) {
-    const what = action === "serve" ? "serve people in" : "remove people from";
+  const { flag, what } = LINE_ACTIONS[action];
+  if (!permission || !permission[flag]) {
     throw new ApiError(403, "FORBIDDEN", `You do not have permission to ${what} this queue.`);
   }
   return result;

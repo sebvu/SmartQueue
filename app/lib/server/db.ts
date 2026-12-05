@@ -72,6 +72,9 @@ export function migrate(db: Db): void {
     db.exec("DELETE FROM session");
     db.exec("ALTER TABLE session ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''");
   }
+  if (!hasColumn("queue", "requires_approval")) {
+    db.exec("ALTER TABLE queue ADD COLUMN requires_approval INTEGER NOT NULL DEFAULT 0 CHECK (requires_approval IN (0, 1))");
+  }
   // Owners can now choose whether each admin may serve and remove people. Existing admins keep both.
   for (const column of ["can_serve_entries", "can_remove_entries"]) {
     if (!hasColumn("admin_permission", column)) {

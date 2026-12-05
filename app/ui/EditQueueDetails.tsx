@@ -18,6 +18,7 @@ export default function EditQueueDetails({ queue, onSaved }: Props) {
   const [duration, setDuration] = useState(String(queue.expectedDurationMinutes));
   const [capacity, setCapacity] = useState(String(queue.maxCapacity));
   const [priority, setPriority] = useState(queue.priorityLevel);
+  const [requiresApproval, setRequiresApproval] = useState(!!queue.requiresApproval);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -27,6 +28,7 @@ export default function EditQueueDetails({ queue, onSaved }: Props) {
     setDuration(String(queue.expectedDurationMinutes));
     setCapacity(String(queue.maxCapacity));
     setPriority(queue.priorityLevel);
+    setRequiresApproval(!!queue.requiresApproval);
     setMessage(null);
     setOpen(true);
   }
@@ -45,6 +47,7 @@ export default function EditQueueDetails({ queue, onSaved }: Props) {
         expectedDurationMinutes: Number(duration),
         maxCapacity: Number(capacity),
         priorityLevel: priority,
+        requiresApproval,
       }),
     }).catch(() => null);
     if (response?.ok) {
@@ -95,6 +98,10 @@ export default function EditQueueDetails({ queue, onSaved }: Props) {
           </select>
         </label>
       </div>
+      <label className={styles["queue-tools__check"]}>
+        <input type="checkbox" checked={requiresApproval} onChange={(e) => setRequiresApproval(e.target.checked)} />
+        People must be approved by staff before they get a place in line
+      </label>
       <div className={styles["queue-tools__actions"]}>
         <button type="submit" className={styles["queue-tools__primary"]} disabled={saving}>
           {saving ? "Saving..." : "Save changes"}

@@ -63,3 +63,9 @@ turned on, so current admins keep the abilities they had.
 New table `join_link`: one row per shareable link (`token` is the secret part of the address), with optional `max_uses`
 and `expires_at`, a `use_count`, and `revoked_at` when staff turn it off. It is created automatically on startup
 (`CREATE TABLE IF NOT EXISTS`), so existing databases need nothing. Deleting a queue removes its links.
+
+## Approval and priority roles (Final Project)
+
+`queue.requires_approval` (0 or 1, default 0) is new; `migrate()` adds it to existing databases, turned off.
+The approval, role and permission features use tables that already existed: `custom_role`, `queue_entry_role`, and the
+`can_approve_entries`, `can_assign_roles` and `can_create_roles` columns of `admin_permission`.

@@ -31,7 +31,7 @@ describe("owners manage a queue's admins", () => {
     expect(res.status).toBe(200);
     const admins = (await json(res)).data;
     expect(admins).toEqual([
-      { userId: "u2", name: expect.any(String), email: "admin@example.com", canServeEntries: true, canRemoveEntries: true },
+      { userId: "u2", name: expect.any(String), email: "admin@example.com", canServeEntries: true, canRemoveEntries: true, canApproveEntries: true, canAssignRoles: true, canCreateRoles: false },
     ]);
   });
 

@@ -13,9 +13,13 @@ export type QueueAdminView = {
   email: string;
   canServeEntries: boolean;
   canRemoveEntries: boolean;
+  canApproveEntries: boolean;
+  canAssignRoles: boolean;
+  canCreateRoles: boolean;
 };
 
-type LineChanges = { canServeEntries?: boolean; canRemoveEntries?: boolean };
+const PERMISSION_KEYS = ["canServeEntries", "canRemoveEntries", "canApproveEntries", "canAssignRoles", "canCreateRoles"] as const;
+type LineChanges = Partial<Record<(typeof PERMISSION_KEYS)[number], boolean>>;
 
 function view(admin: repo.QueueAdmin): QueueAdminView {
   return {
@@ -24,6 +28,9 @@ function view(admin: repo.QueueAdmin): QueueAdminView {
     email: admin.email,
     canServeEntries: admin.canServeEntries ?? true,
     canRemoveEntries: admin.canRemoveEntries ?? true,
+    canApproveEntries: admin.canApproveEntries,
+    canAssignRoles: admin.canAssignRoles,
+    canCreateRoles: admin.canCreateRoles,
   };
 }
 
@@ -44,13 +51,13 @@ function readChanges(body: unknown, required: boolean): LineChanges {
   const input = (body ?? {}) as Record<string, unknown>;
   const fields: Record<string, string> = {};
   const changes: LineChanges = {};
-  for (const key of ["canServeEntries", "canRemoveEntries"] as const) {
+  for (const key of PERMISSION_KEYS) {
     if (input[key] === undefined) continue;
     if (typeof input[key] !== "boolean") fields[key] = "Must be true or false.";
     else changes[key] = input[key] as boolean;
   }
   if (required && Object.keys(changes).length === 0 && Object.keys(fields).length === 0) {
-    fields.canServeEntries = "Send canServeEntries or canRemoveEntries.";
+    fields.canServeEntries = "Send at least one permission to change.";
   }
   if (Object.keys(fields).length > 0) throw new ApiError(400, "VALIDATION_ERROR", "Some fields are invalid.", fields);
   return changes;
@@ -80,9 +87,9 @@ export function addAdmin(request: Request, queueId: string, body: unknown): Queu
     permissionId: generateId(),
     userId: user.userId,
     queueId,
-    canApproveEntries: false,
-    canAssignRoles: false,
-    canCreateRoles: false,
+    canApproveEntries: changes.canApproveEntries ?? true,
+    canAssignRoles: (changes.canAssignRoles ?? true) || (changes.canCreateRoles ?? false),
+    canCreateRoles: changes.canCreateRoles ?? false,
     canCreateLinks: false,
     canOverrideMessages: false,
     canServeEntries: changes.canServeEntries ?? true,

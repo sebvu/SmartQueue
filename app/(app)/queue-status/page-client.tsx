@@ -3,7 +3,7 @@
 import styles from "@/app/ui/queue-status/queue-status.module.css";
 import { useQueue } from "@/app/lib/QueueContext";
 
-const PROGRESS = { waiting: 2, almost_ready: 4, served: 5 } as const;
+const PROGRESS = { pending: 1, waiting: 2, almost_ready: 4, served: 5 } as const;
 const TOTAL_STEPS = 5;
 
 export default function QueueStatusPage() {
@@ -44,14 +44,18 @@ export default function QueueStatusPage() {
   }
 
   const statusLabel =
-    queueEntry.status === "waiting"
+    queueEntry.status === "pending"
+      ? "Waiting for approval"
+      : queueEntry.status === "waiting"
       ? "In line"
       : queueEntry.status === "almost_ready"
         ? "Almost ready"
         : "Served";
 
   const hint =
-    queueEntry.status === "waiting"
+    queueEntry.status === "pending"
+      ? "Staff need to approve your request. You will get a place in line once they do."
+      : queueEntry.status === "waiting"
       ? "You are currently waiting in line."
       : queueEntry.status === "almost_ready"
         ? "You are almost next! Please be ready."
@@ -82,6 +86,7 @@ export default function QueueStatusPage() {
           </span>
         </div>
 
+        {queueEntry.status !== "pending" && (
         <dl className={styles["queue-status__facts"]}>
           <div>
             <dt className={styles["queue-status__fact-label"]}>Position</dt>
@@ -96,6 +101,7 @@ export default function QueueStatusPage() {
             </dd>
           </div>
         </dl>
+        )}
 
         <div
           className={styles["queue-status__progress"]}

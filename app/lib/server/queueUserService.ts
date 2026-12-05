@@ -64,11 +64,16 @@ export function joinQueue(userId: string, queueId: string): MyEntry {
     queueId,
     joinedAt: new Date().toISOString(),
     endedAt: null,
-    status: "WAITING",
+    // Queues that need approval hold new people until staff approve them.
+    status: queue.requiresApproval ? "PENDING_APPROVAL" : "WAITING",
     roleIds: [], // only staff can assign roles, so a person cannot pick their own priority
   };
   repo.insertEntry(entry);
   const result = toMyEntry(entry);
+  if (queue.requiresApproval) {
+    addNotification(userId, entry.entryId, "QUEUE_UPDATE", `You asked to join ${queue.name}. Staff will approve your request soon.`);
+    return result;
+  }
   addNotification(userId, entry.entryId, "QUEUE_UPDATE", `You joined the ${queue.name} queue`);
   addNotification(userId, entry.entryId, "QUEUE_UPDATE", `Your position is ${result.position} in ${queue.name}`);
   return result;
