@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { PATCH as serveUserPatch } from "@/app/api/serveUser/route";
+import { createSession } from "./auth";
 import { listNotifications } from "./notificationService";
 import * as repo from "./repo";
 import { resetStore } from "./store";
@@ -7,7 +8,8 @@ import { resetStore } from "./store";
 const req = (body: unknown) =>
   new Request("http://x/api/serveUser", {
     method: "PATCH",
-    headers: { "content-type": "application/json" },
+    // u1 owns the organization, so it may serve the next person.
+    headers: { "content-type": "application/json", authorization: `Bearer ${createSession("u1")}` },
     body: JSON.stringify(body),
   });
 
@@ -19,7 +21,7 @@ describe("served user notifications", () => {
 
     expect(res.status).toBe(200);
 
-    const served = await res.json();
+    const { serving: served } = await res.json();
 
     const notification = listNotifications(served.userId).find(
       (n) => n.entryId === served.entryId && n.message === "It's your turn!"

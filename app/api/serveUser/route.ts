@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/app/lib/server/auth";
-import {
-  findQueue,
-  findOrganization,
-  advanceQueue,
-} from "@/app/lib/server/repo";
+import { requireQueueAdmin } from "@/app/lib/server/access";
+import { advanceQueue, listWaitingOrdered } from "@/app/lib/server/repo";
+import { addNotification } from "@/app/lib/server/notificationService";
 import { ApiError } from "@/app/lib/server/http";
 
 export async function PATCH(request: Request) {
   try {
-    const user = requireUser(request);
     const body = await request.json();
 
     const { queueId } = body;
@@ -21,25 +17,19 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const queue = findQueue(queueId);
-
-    if (!queue) {
-      return NextResponse.json(
-        { error: "Queue not found" },
-        { status: 404 }
-      );
-    }
-
-    const organization = findOrganization(queue.orgId);
-
-    if (!organization || organization.ownerId !== user.userId) {
-      return NextResponse.json(
-        { error: "You do not have permission to manage this queue" },
-        { status: 403 }
-      );
-    }
+    // The organization owner, or an admin assigned to this queue, may serve the next person.
+    requireQueueAdmin(request, queueId);
 
     const result = advanceQueue(queueId);
+
+    // Notify the person now being served, and the person who just moved to position 2.
+    if (result.serving) {
+      addNotification(result.serving.userId, result.serving.entryId, "STATUS_CHANGE", "It's your turn!");
+    }
+    const secondWaiting = listWaitingOrdered(queueId)[1];
+    if (secondWaiting) {
+      addNotification(secondWaiting.userId, secondWaiting.entryId, "QUEUE_UPDATE", "You're almost up!");
+    }
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {

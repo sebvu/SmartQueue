@@ -61,9 +61,16 @@ export function resetDb(): Db {
 // Databases created before a column existed keep their old tables (CREATE TABLE IF NOT EXISTS
 // does not change them), so new columns are added here. Safe to run every time.
 export function migrate(db: Db): void {
-  const columns = db.prepare("PRAGMA table_info(queue_entry)").all() as { name: string }[];
-  if (!columns.some((c) => c.name === "served_at")) {
+  const hasColumn = (table: string, column: string) =>
+    (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === column);
+
+  if (!hasColumn("queue_entry", "served_at")) {
     db.exec("ALTER TABLE queue_entry ADD COLUMN served_at TEXT");
+  }
+  // Sessions now expire. Old sessions have no expiry date, so they are cleared and people log in again.
+  if (!hasColumn("session", "expires_at")) {
+    db.exec("DELETE FROM session");
+    db.exec("ALTER TABLE session ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''");
   }
 }
 

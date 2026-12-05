@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/app/lib/api";
-import AppShell from "@/app/ui/AppShell";
 import styles from "@/app/ui/reports/reports.module.css";
 
 // Admin reports (Final Project). Pick a report and filters, see it on screen, download it as CSV.
@@ -44,7 +43,7 @@ function formatCell(value: Cell): string {
   return String(value);
 }
 
-export default function ReportsPage() {
+export default function PageClient() {
   const [type, setType] = useState("summary");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -96,7 +95,6 @@ export default function ReportsPage() {
   const dateOrderWrong = from !== "" && to !== "" && from > to;
 
   return (
-    <AppShell>
     <main className={styles["reports"]}>
       <header className={styles["reports__header"]}>
         <Link href="/admin-dashboard" className={styles["reports__back"]}>
@@ -224,6 +222,5 @@ export default function ReportsPage() {
         </section>
       )}
     </main>
-    </AppShell>
   );
 }

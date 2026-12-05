@@ -2,9 +2,8 @@
 "use client";
 
 import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
-import AppShell from "@/app/ui/AppShell";
 import { useEffect, useState } from "react";
-import type { Queue, QueueEntry } from "../lib/server/types";
+import type { Queue, QueueEntry } from "@/app/lib/server/types";
 
 type QueueEntriesResponse = {
   serving: QueueEntry[];
@@ -317,7 +316,7 @@ export default function Page() {
       setSaving(true);
       setError(null);
 
-      const response = await fetch("/api/userQueue", {
+      const response = await fetch("/api/removeUser", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -720,7 +719,6 @@ export default function Page() {
   // ------------------------------------------------------------
 
   return (
-    <AppShell>
       <div className={styles["admin-dashboard"]}>
         <QueueList />
 
@@ -732,6 +730,5 @@ export default function Page() {
 
         {selectedQueue ? <ManageQueue /> : <Panel />}
       </div>
-    </AppShell>
   );
 }

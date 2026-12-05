@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { permanentRedirect } from "next/navigation";
+import { ensureSession } from "@/app/lib/server/pageAuth";
+import PageClient from "./page-client";
 
 export const metadata: Metadata = { title: "Admin" };
 
-export default function Page() {
-  permanentRedirect("/user-dashboard");
+export default async function Page() {
+  await ensureSession();
+  return <PageClient />;
 }
