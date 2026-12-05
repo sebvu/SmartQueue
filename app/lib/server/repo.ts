@@ -602,3 +602,92 @@ export function countUnreadNotifications(userId: string): number {
     .get(userId) as { n: number };
   return r.n;
 }
+
+// ---------------------------------------------------------------- deleting a queue
+
+// Removes the queue and its service. Everything tied to the queue (visits, roles, admins,
+// join links) goes with it through the foreign keys; notifications keep their text.
+export function deleteQueue(queueId: string): boolean {
+  const queue = findQueue(queueId);
+  if (!queue) return false;
+  return getDb().prepare("DELETE FROM service WHERE service_id = ?").run(queue.serviceId).changes > 0;
+}
+
+// ---------------------------------------------------------------- join links
+
+export type JoinLink = {
+  linkId: string;
+  token: string;
+  queueId: string;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string | null;
+  maxUses: number | null;
+  useCount: number;
+  revokedAt: string | null;
+};
+
+type JoinLinkRow = {
+  link_id: string;
+  token: string;
+  queue_id: string;
+  created_by: string;
+  created_at: string;
+  expires_at: string | null;
+  max_uses: number | null;
+  use_count: number;
+  revoked_at: string | null;
+};
+
+function toJoinLink(r: JoinLinkRow): JoinLink {
+  return {
+    linkId: r.link_id,
+    token: r.token,
+    queueId: r.queue_id,
+    createdBy: r.created_by,
+    createdAt: r.created_at,
+    expiresAt: r.expires_at,
+    maxUses: r.max_uses,
+    useCount: r.use_count,
+    revokedAt: r.revoked_at,
+  };
+}
+
+export function insertJoinLink(link: JoinLink): void {
+  getDb()
+    .prepare(
+      `INSERT INTO join_link (link_id, token, queue_id, created_by, created_at, expires_at, max_uses, use_count, revoked_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(link.linkId, link.token, link.queueId, link.createdBy, link.createdAt, link.expiresAt, link.maxUses, link.useCount, link.revokedAt);
+}
+
+export function listJoinLinks(queueId: string): JoinLink[] {
+  const rows = getDb()
+    .prepare("SELECT * FROM join_link WHERE queue_id = ? ORDER BY created_at DESC, link_id")
+    .all(queueId) as JoinLinkRow[];
+  return rows.map(toJoinLink);
+}
+
+export function findJoinLinkByToken(token: string): JoinLink | null {
+  const r = getDb().prepare("SELECT * FROM join_link WHERE token = ?").get(token) as JoinLinkRow | undefined;
+  return r ? toJoinLink(r) : null;
+}
+
+export function findJoinLink(linkId: string): JoinLink | null {
+  const r = getDb().prepare("SELECT * FROM join_link WHERE link_id = ?").get(linkId) as JoinLinkRow | undefined;
+  return r ? toJoinLink(r) : null;
+}
+
+export function revokeJoinLink(linkId: string, at: string): void {
+  getDb().prepare("UPDATE join_link SET revoked_at = COALESCE(revoked_at, ?) WHERE link_id = ?").run(at, linkId);
+}
+
+// Counts one use, but only while the link still has uses left. Returns false if it was used up.
+export function countJoinLinkUse(linkId: string): boolean {
+  return (
+    getDb()
+      .prepare("UPDATE join_link SET use_count = use_count + 1 WHERE link_id = ? AND (max_uses IS NULL OR use_count < max_uses)")
+      .run(linkId).changes > 0
+  );
+}

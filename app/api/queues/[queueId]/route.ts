@@ -1,5 +1,7 @@
+import { requireOrgOwner } from "@/app/lib/server/access";
 import { requireUser } from "@/app/lib/server/auth";
-import { handle, ok } from "@/app/lib/server/http";
+import { ApiError, handle, ok } from "@/app/lib/server/http";
+import * as repo from "@/app/lib/server/repo";
 import { getQueueDetail } from "@/app/lib/server/queueUserService";
 
 type Context = { params: Promise<{ queueId: string }> };
@@ -9,4 +11,15 @@ export const GET = handle(async (request: Request, ctx: Context) => {
   const user = requireUser(request);
   const { queueId } = await ctx.params;
   return ok(getQueueDetail(user.userId, queueId));
+});
+
+// DELETE: remove the queue for good. Only the owner of its organization may do this.
+// Its visits, admins and join links are removed with it, so they also leave the reports.
+export const DELETE = handle(async (request: Request, ctx: Context) => {
+  const { queueId } = await ctx.params;
+  const queue = repo.findQueue(queueId);
+  if (!queue) throw new ApiError(404, "NOT_FOUND", "Queue not found.");
+  requireOrgOwner(request, queue.orgId);
+  repo.deleteQueue(queueId);
+  return ok({ deleted: true, queueId });
 });

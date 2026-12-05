@@ -108,6 +108,21 @@ CREATE TABLE IF NOT EXISTS admin_permission (
   CHECK (can_override_messages = 0 OR can_create_links = 1)
 );
 
+-- 5b. JoinLink: a shareable link (and QR code) that joins one queue. It can stop working
+--     after max_uses joins or at expires_at, or be revoked by staff.
+CREATE TABLE IF NOT EXISTS join_link (
+  link_id    TEXT PRIMARY KEY,
+  token      TEXT NOT NULL UNIQUE,
+  queue_id   TEXT NOT NULL REFERENCES queue(queue_id) ON DELETE CASCADE,
+  created_by TEXT NOT NULL REFERENCES user_credentials(user_id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT,
+  max_uses   INTEGER CHECK (max_uses IS NULL OR max_uses > 0),
+  use_count  INTEGER NOT NULL DEFAULT 0 CHECK (use_count >= 0),
+  revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_join_link_queue ON join_link(queue_id);
+
 -- 6. Notification / History: what the system told each user.
 CREATE TABLE IF NOT EXISTS notification (
   notification_id TEXT PRIMARY KEY,

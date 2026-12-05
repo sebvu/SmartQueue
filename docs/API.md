@@ -216,3 +216,28 @@ Errors: 401 not logged in, 403 not the owner of that organization, 404 unknown q
 The checks: `PATCH /api/serveUser` needs `canServeEntries` and `PATCH /api/removeUser` needs `canRemoveEntries`
 (see `requireLinePermission` in access.ts). The owner can always do both. Reports are open to owners and to anyone
 who is an admin of at least one queue, for their own queues only.
+
+## 16. Join links and QR codes (owners and queue admins)
+
+Staff share a link (or its QR code) that joins one queue. The panel is in the admin dashboard: Manage queue, then "Join links and QR codes".
+
+| Method and path | Who | What it does |
+|---|---|---|
+| GET `/api/queues/:queueId/links` | owner or queue admin | Lists the queue's links with `status` (ACTIVE, EXPIRED, USED_UP, REVOKED) |
+| POST `/api/queues/:queueId/links` | owner or queue admin | `{ maxUses?, expiresInHours? }` makes a link; leave a limit out for no limit |
+| DELETE `/api/queues/:queueId/links/:linkId` | owner or queue admin | Turns the link off (it stays listed as REVOKED) |
+| GET `/api/join-links/:token` | any logged-in person | Which queue the link joins and whether it still works |
+| POST `/api/join-links/:token` | any logged-in person | Joins that queue through the link |
+
+A use is counted only when someone actually joins, so a failed join (queue closed or full, already in it) does not use up the link.
+A stopped link answers 410 with code LINK_EXPIRED, LINK_USED_UP or LINK_REVOKED.
+
+The shared address is `/join/:token`. Logged-out people are sent to sign in and brought back; logged-in people see the
+join screen at `/join-link/:token`. QR codes are drawn in the browser with the `qrcode` package.
+
+## 17. Deleting and editing a queue (owner only)
+
+- DELETE `/api/queues/:queueId` removes the queue for good. Its visits, admins and join links go with it (so they also leave
+  the reports). The dashboard asks for confirmation and suggests Deactivate instead.
+- The dashboard's "Edit details" form uses the existing PATCH `/api/editQueue` for name, description, expected duration,
+  capacity and priority level. The create form now also asks for the priority level and the organization.

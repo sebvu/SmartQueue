@@ -57,3 +57,9 @@ so nobody has to delete `data/smartqueue.db`. The report SQL lives in `reportQue
 `admin_permission` has two more columns: `can_serve_entries` and `can_remove_entries` (0 or 1, default 1).
 Owners change them from the admin dashboard. Existing databases get them through `migrate()` in db.ts,
 turned on, so current admins keep the abilities they had.
+
+## Join links (Final Project)
+
+New table `join_link`: one row per shareable link (`token` is the secret part of the address), with optional `max_uses`
+and `expires_at`, a `use_count`, and `revoked_at` when staff turn it off. It is created automatically on startup
+(`CREATE TABLE IF NOT EXISTS`), so existing databases need nothing. Deleting a queue removes its links.
