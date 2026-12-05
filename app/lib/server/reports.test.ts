@@ -211,6 +211,18 @@ describe("database upgrade and demo data", () => {
     migrate(db); // running it again changes nothing
     expect((db.prepare("PRAGMA table_info(queue_entry)").all() as any[]).some((c) => c.name === "served_at")).toBe(true);
   });
+  it("adds expires_at to the session table of an older database and clears old sessions", () => {
+    const db = getDb();
+    db.exec("DROP TABLE session");
+    db.exec("CREATE TABLE session (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL)");
+    db.prepare("INSERT INTO session VALUES ('old-token', 'u2', '2026-11-01T00:00:00Z')").run();
+    migrate(db);
+    migrate(db); // running it again changes nothing
+    const cols = (db.prepare("PRAGMA table_info(session)").all() as any[]).map((c) => c.name);
+    expect(cols).toContain("expires_at");
+    expect((db.prepare("SELECT COUNT(*) AS n FROM session").get() as any).n).toBe(0);
+    expect(repo.findUserBySession("old-token")).toBeNull();
+  });
   it("makes up a start time only for finished and in-service demo visits", () => {
     expect(seedServedAt("2026-09-28T13:00:00", "2026-09-28T13:35:00", "COMPLETED")).toBe("2026-09-28T13:14:00");
     expect(seedServedAt("2026-10-05T08:30:00", null, "SERVING")).toBe("2026-10-05T08:40:00");
