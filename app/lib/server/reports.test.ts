@@ -94,7 +94,7 @@ describe("input checks", () => {
     expect(fields({ from: "2026-10-02", to: "2026-10-01" }).to).toBeTruthy();
   });
   it("rejects an unknown format on the route", async () => {
-    const res = await reportsGet(as(OWNER, "?format=pdf"));
+    const res = await reportsGet(as(OWNER, "?format=xlsx"));
     expect(res.status).toBe(400);
     expect((await json(res)).error.fields.format).toBeTruthy();
   });

@@ -188,10 +188,11 @@ Query parameters (all optional):
 | type | summary (default), queues, users, history | Which report |
 | from, to | YYYY-MM-DD | Only visits that joined on or between these dates |
 | queueId | a queue id | Only this queue (must be one the admin can see) |
-| format | json (default), csv | csv downloads a file |
+| format | json (default), csv, pdf | csv and pdf download a file |
 
 JSON answer: `{ data: { type, title, description, generatedAt, filters, columns, rows, queues } }`.
 CSV answer: a file named `queuesmart-<type>-<date>.csv` (opens in Excel; dangerous cells such as `=1+1` are neutralized).
+PDF answer: a file named `queuesmart-<type>-<date>.pdf` (landscape pages with the same columns and rows, built with pdf-lib in `pdf.ts`).
 
 Errors use the usual shape: 400 VALIDATION_ERROR (bad type, bad date, from after to, bad format), 403 FORBIDDEN, 404 NOT_FOUND.
 
