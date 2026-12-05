@@ -4,6 +4,9 @@
 import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
 import { useEffect, useState } from "react";
 import QueueAdmins from "@/app/ui/QueueAdmins";
+import EditQueueDetails from "@/app/ui/EditQueueDetails";
+import JoinLinks from "@/app/ui/JoinLinks";
+import { useSession } from "@/app/lib/SessionContext";
 import type { Queue, QueueEntry } from "@/app/lib/server/types";
 
 type QueueEntriesResponse = {
@@ -24,6 +27,13 @@ export default function Page() {
   const [queueName, setQueueName] = useState("");
   const [queueDescription, setQueueDescription] = useState("");
   const [orgId, setOrgId] = useState("");
+  const [priorityLevel, setPriorityLevel] = useState<Queue["priorityLevel"]>("MEDIUM");
+
+  // Organizations this person owns. Only owners can create, edit, open, close or delete queues.
+  const { session } = useSession();
+  const ownedOrgs = session.organizations.filter((org) => org.role === "OWNER");
+  const isOwnerOf = (queue: Queue) => ownedOrgs.some((org) => org.orgId === queue.orgId);
+  const createOrgId = orgId || ownedOrgs[0]?.orgId || "";
 
   const [creatingQueue, setCreatingQueue] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -145,8 +155,8 @@ export default function Page() {
   async function createQueue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (!orgId.trim()) {
-      setError("Organization ID is required.");
+    if (!createOrgId) {
+      setError("Choose an organization.");
       return;
     }
 
@@ -160,11 +170,11 @@ export default function Page() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          orgId: orgId.trim(),
+          orgId: createOrgId,
           name: queueName.trim(),
           description: queueDescription.trim(),
           expectedDurationMinutes: Number(expectedDuration),
-          priorityLevel: "LOW",
+          priorityLevel,
           maxCapacity: 50,
         }),
       });
@@ -265,6 +275,37 @@ export default function Page() {
       isActive: !queue.isActive,
       isOpen: queue.isActive ? false : queue.isOpen,
     });
+  }
+
+  // ------------------------------------------------------------
+  // Delete queue (owner only)
+  // ------------------------------------------------------------
+
+  async function deleteQueue(queue: Queue) {
+    const sure = window.confirm(
+      `Delete "${queue.name}" for good? Everyone in it is removed, and its visits leave the reports. Deactivate it instead if you might need it again.`
+    );
+    if (!sure) return;
+
+    try {
+      setSaving(true);
+      setError(null);
+
+      const response = await fetch(`/api/queues/${encodeURIComponent(queue.queueId)}`, { method: "DELETE" });
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error?.message || "Failed to delete queue.");
+      }
+
+      setSelectedQueueId(null);
+      await fetchQueues();
+    } catch (err) {
+      console.error("Error deleting queue:", err);
+      setError(err instanceof Error ? err.message : "Failed to delete queue.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   // ------------------------------------------------------------
@@ -384,14 +425,30 @@ export default function Page() {
               required
             />
 
-            <input
+            <select
               className={styles["admin-dashboard__field"]}
-              type="text"
-              placeholder="Organization ID"
-              value={orgId}
+              aria-label="Organization"
+              value={createOrgId}
               onChange={(e) => setOrgId(e.target.value)}
               required
-            />
+            >
+              {ownedOrgs.map((org) => (
+                <option key={org.orgId} value={org.orgId}>
+                  {org.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className={styles["admin-dashboard__field"]}
+              aria-label="Priority level"
+              value={priorityLevel}
+              onChange={(e) => setPriorityLevel(e.target.value as Queue["priorityLevel"])}
+            >
+              <option value="LOW">Low priority</option>
+              <option value="MEDIUM">Medium priority</option>
+              <option value="HIGH">High priority</option>
+            </select>
 
             <input
               className={styles["admin-dashboard__field"]}
@@ -422,14 +479,14 @@ export default function Page() {
               </button>
             </div>
           </form>
-        ) : (
+        ) : ownedOrgs.length > 0 ? (
           <button
             className={styles["admin-dashboard__create-queue-button"]}
             onClick={() => setCreatingQueue(true)}
           >
             + Create queue
           </button>
-        )}
+        ) : null}
 
         {loading ? (
           <p>Loading queues...</p>
@@ -623,21 +680,39 @@ export default function Page() {
             {saving ? "Processing..." : "Service next user"}
           </button>
 
-          <button
-            className={styles["admin-dashboard__quiet-button"]}
-            onClick={() => updateQueueStatus(selectedQueue)}
-            disabled={saving || !selectedQueue.isActive}
-          >
-            {selectedQueue.isOpen ? "Close queue" : "Open queue"}
-          </button>
+          {isOwnerOf(selectedQueue) && (
+            <>
+              <button
+                className={styles["admin-dashboard__quiet-button"]}
+                onClick={() => updateQueueStatus(selectedQueue)}
+                disabled={saving || !selectedQueue.isActive}
+              >
+                {selectedQueue.isOpen ? "Close queue" : "Open queue"}
+              </button>
 
-          <button
-            className={styles["admin-dashboard__quiet-button"]}
-            onClick={() => toggleQueueActive(selectedQueue)}
-            disabled={saving}
-          >
-            {selectedQueue.isActive ? "Deactivate" : "Reactivate"}
-          </button>
+              <button
+                className={styles["admin-dashboard__quiet-button"]}
+                onClick={() => toggleQueueActive(selectedQueue)}
+                disabled={saving}
+              >
+                {selectedQueue.isActive ? "Deactivate" : "Reactivate"}
+              </button>
+
+              <EditQueueDetails
+                key={selectedQueue.queueId}
+                queue={selectedQueue}
+                onSaved={fetchQueues}
+              />
+
+              <button
+                className={styles["admin-dashboard__remove-button"]}
+                onClick={() => deleteQueue(selectedQueue)}
+                disabled={saving}
+              >
+                Delete queue
+              </button>
+            </>
+          )}
         </div>
 
         <div className={styles["admin-dashboard__divider"]}></div>
@@ -698,6 +773,8 @@ export default function Page() {
           </ul>
         )}
 
+        <JoinLinks key={`links-${selectedQueue.queueId}`} queueId={selectedQueue.queueId} />
+
         <QueueAdmins queueId={selectedQueue.queueId} />
 
         <div className={styles["admin-dashboard__divider"]}></div>
@@ -723,7 +800,7 @@ export default function Page() {
 
   return (
       <div className={styles["admin-dashboard"]}>
-        <QueueList />
+        {QueueList()}
 
         {error && (
           <p role="alert" style={{ color: "red", padding: "8px" }}>
@@ -731,7 +808,7 @@ export default function Page() {
           </p>
         )}
 
-        {selectedQueue ? <ManageQueue /> : <Panel />}
+        {selectedQueue ? ManageQueue() : Panel()}
       </div>
   );
 }
