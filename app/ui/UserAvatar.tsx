@@ -1,11 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { apiGet } from "@/app/lib/api";
+import { useSession } from "@/app/lib/SessionContext";
 import styles from "./user-avatar/user-avatar.module.css";
-
-type Me = { name?: string };
 
 function initials(name: string | undefined): string {
   const parts = (name ?? "")
@@ -18,21 +15,8 @@ function initials(name: string | undefined): string {
 }
 
 export default function UserAvatar() {
-  const [name, setName] = useState<string | undefined>();
-
-  useEffect(() => {
-    let cancelled = false;
-
-    apiGet<Me>("/api/auth/me").then((me) => {
-      if (!cancelled && me?.name) setName(me.name);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const label = initials(name);
+  const { session } = useSession();
+  const label = initials(session.user.name);
 
   return (
     <Link href="/profile" className={styles["user-avatar"]} aria-label="Your profile">

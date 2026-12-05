@@ -18,6 +18,8 @@
 .app-shell__sidebar {
   grid-row: 1 / span 2;
   min-width: 0;
+  overflow: hidden;
+  overflow: clip;
 }
 
 .app-shell__sidebar > aside {
@@ -42,12 +44,6 @@
 
 .app-shell__scrim {
   display: none;
-}
-
-@media (min-width: 40.01rem) {
-  .app-shell--collapsed .app-shell__sidebar {
-    overflow: hidden;
-  }
 }
 
 @media (max-width: 40rem) {

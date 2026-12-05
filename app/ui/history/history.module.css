@@ -22,6 +22,21 @@
 
 /* ---- Timeline ---- */
 
+.history__list-region {
+  display: block;
+}
+
+.history .history__skeleton {
+  min-height: 5.25rem;
+  padding: 1rem 1.1rem 1rem 1.4rem;
+  border-radius: var(--radius-sm);
+}
+
+/* Match the timeline gap so the block does not shift when rows replace shimmers. */
+.history [class*="skeleton-group"] {
+  gap: 0.7rem;
+}
+
 .history__timeline {
   display: flex;
   flex-direction: column;
@@ -119,6 +134,12 @@
 
 .history__item.history__item--removed .history__badge {
   color: var(--red-color);
+}
+
+.history__notice {
+  margin-top: var(--size-md);
+  color: var(--subtext0-color);
+  font-size: var(--size-xs);
 }
 
 /* ---- Empty state ---- */

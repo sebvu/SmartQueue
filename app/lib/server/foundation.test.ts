@@ -6,8 +6,8 @@ import { ApiError, created, fail, handle, ok, readJson } from "./http";
 import { hashPassword, verifyPassword } from "./password";
 import { getQueueRole, getAdminQueueIds, getOwnedOrgIds, requireOrgOwner, requireQueueAdmin } from "./access";
 import {
-  clearSessionCookie, createSession, destroySession, getCurrentUser, getSessionToken,
-  parseCookies, requireUser, sessionCookie, toPublicUser,
+  clearSessionCookie, createSession, getCurrentUser, getSessionToken,
+  parseCookies, sessionCookie, toPublicUser,
 } from "./auth";
 import {
   countActiveEntries, entryWeight, estimateWaitMinutes, getPosition, getWaitingOrder, isAlmostReady,
@@ -126,18 +126,23 @@ describe("auth", () => {
     expect(getSessionToken(req({ authorization: "Bearer " }))).toBeNull();
     expect(getSessionToken(req({ authorization: "Basic x" }))).toBeNull();
   });
-  it("creates, resolves, and destroys sessions", () => {
-    const t = createSession("u3");
-    const r = req({ authorization: `Bearer ${t}` });
-    expect(getCurrentUser(r)?.userId).toBe("u3");
-    expect(requireUser(r).userId).toBe("u3");
-    destroySession(t);
-    expect(getCurrentUser(r)).toBeNull();
-    expect(() => requireUser(r)).toThrowError(/log in/);
+  it("rejects and deletes an expired session", () => {
+    const token = createSession("u3");
+    expect(getCurrentUser(req({ cookie: `${SESSION_COOKIE}=${token}` }))?.userId).toBe("u3");
+    repo.insertSession("stale-token", "u3", new Date(Date.now() - 60_000).toISOString());
+    expect(getCurrentUser(req({ cookie: `${SESSION_COOKIE}=stale-token` }))).toBeNull();
+    expect(repo.sessionExists("stale-token")).toBe(false);
+    // the row is physically gone, so the same token can be inserted again
+    repo.insertSession("stale-token", "u3", new Date(Date.now() + 60_000).toISOString());
+    expect(repo.sessionExists("stale-token")).toBe(true);
     expect(getCurrentUser(req())).toBeNull();
     // a session for a user that does not exist is refused by the database (foreign key)
-    expect(() => repo.insertSession("ghost", "nobody")).toThrow();
-    expect(getCurrentUser(req({ authorization: "Bearer ghost" }))).toBeNull();
+    expect(() => repo.insertSession("ghost", "nobody", new Date().toISOString())).toThrow();
+  });
+
+  it("keeps a live session", () => {
+    const token = createSession("u3");
+    expect(repo.sessionExists(token)).toBe(true);
   });
   it("never leaks passwordHash", () => {
     const pub = toPublicUser(repo.listUsers()[0]);

@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import "./ui/reset.css";
 import "./ui/globals.css";
 import "./ui/style.css";
-import { NotificationProvider } from "./lib/NotificationContext";
-import { QueueProvider } from "./lib/QueueContext";
-import Toast from "./ui/Toast";
 import Footer from "./ui/Footer";
 import { displayFont, uiFont } from "./ui/fonts";
 
 export const metadata: Metadata = {
-  title: "SmartQueue",
+  title: {
+    default: "SmartQueue",
+    template: "%s · SmartQueue",
+  },
   description: "COSC 4353 Group 1 Project",
 };
 
@@ -30,10 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <div id="app-root">
-          <NotificationProvider>
-            <QueueProvider>{children}</QueueProvider>
-            <Toast />
-          </NotificationProvider>
+          <div className="app-root__content">{children}</div>
           <Footer />
         </div>
       </body>

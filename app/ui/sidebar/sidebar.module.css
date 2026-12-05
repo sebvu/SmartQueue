@@ -13,6 +13,11 @@
   box-shadow: rgb(from var(--secondary-pane2) r g b / 0.85) 0 0 6px 8px inset;
 
   overflow: hidden;
+
+  transition:
+    padding var(--motion-slow) var(--ease-standard),
+    opacity var(--motion-slow) var(--ease-standard),
+    visibility 0s;
 }
 
 .sidebar__brand {
@@ -109,6 +114,19 @@
     padding-inline: 0;
     opacity: 0;
     visibility: hidden;
+    transform: translateX(-0.5rem);
+
+    transition:
+      padding var(--motion-slow) var(--ease-standard),
+      opacity var(--motion-slow) var(--ease-standard),
+      transform var(--motion-fast) var(--ease-standard),
+      visibility 0s linear var(--motion-slow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar--collapsed {
+    transition-delay: 0s;
   }
 }
 
@@ -142,5 +160,13 @@
   .sidebar.sidebar--open {
     transform: translateX(0);
     visibility: visible;
+    transition:
+      transform var(--motion-slow) var(--ease-standard),
+      visibility 0s;
+  }
+
+  /* The header toggle sits above the sheet; keep the brand clear of it. */
+  .sidebar__brand {
+    padding-inline-start: 2.75rem;
   }
 }

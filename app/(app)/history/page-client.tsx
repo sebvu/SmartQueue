@@ -6,7 +6,7 @@ import { mockHistory } from "@/app/lib/mockData";
 import { apiGet } from "@/app/lib/api";
 import { toHistoryItem, type ApiHistoryItem } from "@/app/lib/apiMappers";
 import type { HistoryItem } from "@/app/lib/types";
-import AppShell from "@/app/ui/AppShell";
+import Skeleton from "@/app/ui/Skeleton";
 import styles from "@/app/ui/history/history.module.css";
 
 const OUTCOME_LABELS: Record<HistoryItem["outcome"], string> = {
@@ -31,14 +31,24 @@ function formatDate(date: string): string {
   });
 }
 
+type LoadState = "loading" | "ready" | "sample";
+
 export default function HistoryPage() {
-  // Start with the sample data, then replace it with the signed-in user's real history.
-  const [history, setHistory] = useState<HistoryItem[]>(mockHistory);
+  // Load into a skeleton; only fall back to the sample data when the request fails.
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [load, setLoad] = useState<LoadState>("loading");
 
   useEffect(() => {
     let cancelled = false;
     apiGet<ApiHistoryItem[]>("/api/me/history").then((data) => {
-      if (!cancelled && data) setHistory(data.map(toHistoryItem));
+      if (cancelled) return;
+      if (data) {
+        setHistory(data.map(toHistoryItem));
+        setLoad("ready");
+      } else {
+        setHistory(mockHistory);
+        setLoad("sample");
+      }
     });
     return () => {
       cancelled = true;
@@ -50,18 +60,29 @@ export default function HistoryPage() {
   const servedCount = items.filter((item) => item.outcome === "served").length;
 
   return (
-    <AppShell>
-      <main className={styles["history"]}>
-        <header className={styles["history__header"]}>
-          <h1 className={styles["history__title"]}>History</h1>
-          <p className={styles["history__summary"]}>
-            {items.length === 0
+    <div className={styles["history"]}>
+      <header className={styles["history__header"]}>
+        <h1 className={styles["history__title"]}>History</h1>
+        <p className={styles["history__summary"]}>
+          {load === "loading"
+            ? "Loading visits"
+            : items.length === 0
               ? "No past visits"
               : `${items.length} ${items.length === 1 ? "visit" : "visits"}, ${servedCount} served`}
-          </p>
-        </header>
+        </p>
+      </header>
 
-        {items.length === 0 ? (
+      <div
+        className={styles["history__list-region"]}
+        aria-busy={load === "loading"}
+      >
+        {load === "loading" ? (
+          <Skeleton
+            rows={6}
+            label="Loading your history"
+            block={styles["history__skeleton"]}
+          />
+        ) : items.length === 0 ? (
           <section className={styles["history__empty"]}>
             <h2 className={styles["history__empty-title"]}>No history yet</h2>
             <p className={styles["history__empty-text"]}>
@@ -96,7 +117,13 @@ export default function HistoryPage() {
             ))}
           </ul>
         )}
-      </main>
-    </AppShell>
+      </div>
+
+      {load === "sample" && (
+        <p className={styles["history__notice"]} role="status">
+          Showing sample data because your history could not load.
+        </p>
+      )}
+    </div>
   );
 }

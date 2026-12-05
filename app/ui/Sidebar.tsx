@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "@/app/lib/SessionContext";
 import Brand from "./Brand";
 import styles from "./sidebar/sidebar.module.css";
 
@@ -51,6 +52,12 @@ const SECONDARY_LINKS = [
   },
 ];
 
+const ADMIN_LINK = {
+  href: "/admin-dashboard",
+  label: "Admin",
+  path: "M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z",
+};
+
 type NavLink = (typeof PRIMARY_LINKS)[number];
 
 type SidebarProps = {
@@ -59,12 +66,9 @@ type SidebarProps = {
   collapsed: boolean;
 };
 
-export default function Sidebar({
-  onNavigate,
-  open,
-  collapsed,
-}: SidebarProps) {
+export default function Sidebar({ onNavigate, open, collapsed }: SidebarProps) {
   const pathname = usePathname();
+  const { session } = useSession();
 
   function renderLink({ href, label, path }: NavLink) {
     const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -103,12 +107,18 @@ export default function Sidebar({
           {PRIMARY_LINKS.map(renderLink)}
           <li className={styles["sidebar__separator"]} aria-hidden="true" />
           {SECONDARY_LINKS.map(renderLink)}
+          {session.canManage && renderLink(ADMIN_LINK)}
         </ul>
       </nav>
 
-      <Link href="/join-queue" className={styles["sidebar__cta"]} onClick={onNavigate}>
+      <Link
+        href="/join-queue"
+        className={styles["sidebar__cta"]}
+        onClick={onNavigate}
+      >
         + Join a queue
       </Link>
     </aside>
   );
 }
+

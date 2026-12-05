@@ -12,6 +12,13 @@
 
 .app-header__brand {
   margin-inline: 0.25rem auto;
+  /* On close, wait for the sheet to leave before the mark returns. */
+  transition: visibility 0s linear var(--motion-slow);
+}
+
+.app-header__brand--hidden {
+  visibility: hidden;
+  transition: visibility 0s;
 }
 
 .app-header__actions {
@@ -24,6 +31,9 @@
   display: grid;
   flex: none;
   place-items: center;
+
+  position: relative;
+  z-index: 40;
 
   width: 44px;
   height: 44px;
@@ -45,6 +55,35 @@
 }
 
 .app-header__toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
+.app-header__retry {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  color: var(--text-color);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.app-header__retry:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 3px rgb(from var(--text-color) r g b / 0.35);
+}
+
+.app-header__retry svg {
   width: 22px;
   height: 22px;
 }

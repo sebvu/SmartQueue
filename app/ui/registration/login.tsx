@@ -6,12 +6,13 @@ import { AuthApiError, mapFieldErrors, postJson } from "./authApi";
 
 interface LoginProps {
   onToggleMode: () => void;
+  next: string;
 }
 
 type Field = "email" | "password";
 const FIELDS = ["email", "password"] as const;
 
-export default function Login({ onToggleMode }: LoginProps) {
+export default function Login({ onToggleMode, next }: LoginProps) {
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -60,7 +61,7 @@ export default function Login({ onToggleMode }: LoginProps) {
     try {
       // The server sets the session cookie on success.
       await postJson("/api/auth/login", { email: email.trim(), password });
-      router.push("/home");
+      router.push(next);
     } catch (err) {
       if (err instanceof AuthApiError) {
         const { fieldErrors, hasUnmapped } = mapFieldErrors(err.fields, FIELDS);

@@ -11,7 +11,7 @@ SmartQueue is a Next.js 16 App Router / React 19 / TypeScript project backed by 
 - `npx next typegen && npx tsc --noEmit` — typecheck. Generated route types (`LayoutProps`, page props) are required; run typegen after deleting `.next` or changing routes.
 - `npm run lint`; `npm run build`.
 - Suggested order: typegen → typecheck → targeted test → full test → lint/build.
-- Lint has five pre-existing errors (nested components in `admin-dashboard`, `setState` in an effect in `QueueContext`, an unescaped apostrophe in `login.tsx`). Do not treat them as new regressions.
+- Lint has one pre-existing error (an unescaped apostrophe in `login.tsx`) plus three warnings (`getQueues/route.ts` unused `req`, `page.tsx` unused `Image`/`styles`). Do not treat them as new regressions.
 
 ## Database
 

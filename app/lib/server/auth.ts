@@ -32,7 +32,8 @@ export function getSessionToken(request: Request): string | null {
 
 export function createSession(userId: string): string {
   const token = generateId();
-  repo.insertSession(token, userId);
+  const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000).toISOString();
+  repo.insertSession(token, userId, expiresAt);
   return token;
 }
 

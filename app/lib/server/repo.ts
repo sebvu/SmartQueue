@@ -1,5 +1,6 @@
 import { getDb, refreshPositions, WAITING_ORDER_SQL } from "./db";
 import type {
+  AdminPermission,
   AppNotification,
   EntryStatus,
   Organization,
@@ -115,21 +116,29 @@ export function updateProfile(
 
 // ---------------------------------------------------------------- sessions
 
-export function insertSession(token: string, userId: string): void {
+export function insertSession(token: string, userId: string, expiresAt: string): void {
   getDb()
-    .prepare("INSERT INTO session (token, user_id, created_at) VALUES (?, ?, ?)")
-    .run(token, userId, new Date().toISOString());
+    .prepare("INSERT INTO session (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
+    .run(token, userId, new Date().toISOString(), expiresAt);
 }
 
 export function deleteSession(token: string): void {
   getDb().prepare("DELETE FROM session WHERE token = ?").run(token);
 }
 
+export function sessionExists(token: string): boolean {
+  return !!getDb()
+    .prepare("SELECT 1 FROM session WHERE token = ? AND expires_at > ?")
+    .get(token, new Date().toISOString());
+}
+
 export function findUserBySession(token: string): User | null {
   const row = getDb()
-    .prepare(`${USER_SELECT} JOIN session s ON s.user_id = c.user_id WHERE s.token = ?`)
-    .get(token) as UserRow | undefined;
-  return row ? toUser(row) : null;
+    .prepare(`${USER_SELECT} JOIN session s ON s.user_id = c.user_id WHERE s.token = ? AND s.expires_at > ?`)
+    .get(token, new Date().toISOString()) as UserRow | undefined;
+  if (row) return toUser(row);
+  getDb().prepare("DELETE FROM session WHERE expires_at <= ?").run(new Date().toISOString());
+  return null;
 }
 
 // ---------------------------------------------------------------- organizations and admins
@@ -148,6 +157,19 @@ export function listOwnedOrgIds(userId: string): string[] {
   return rows.map((r) => r.org_id);
 }
 
+export function insertAdminPermission(permission: AdminPermission): void {
+  getDb()
+    .prepare(
+      `INSERT INTO admin_permission (permission_id, user_id, queue_id, can_approve_entries, can_assign_roles,
+         can_create_roles, can_create_links, can_override_messages) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      permission.permissionId, permission.userId, permission.queueId,
+      +permission.canApproveEntries, +permission.canAssignRoles, +permission.canCreateRoles,
+      +permission.canCreateLinks, +permission.canOverrideMessages
+    );
+}
+
 export function hasAdminPermission(userId: string, queueId: string): boolean {
   return !!getDb()
     .prepare("SELECT 1 FROM admin_permission WHERE user_id = ? AND queue_id = ?")
@@ -157,6 +179,35 @@ export function hasAdminPermission(userId: string, queueId: string): boolean {
 export function listAdminQueueIds(userId: string): string[] {
   const rows = getDb().prepare("SELECT queue_id FROM admin_permission WHERE user_id = ?").all(userId) as { queue_id: string }[];
   return rows.map((r) => r.queue_id);
+}
+
+export type OrganizationSummary = { orgId: string; name: string };
+
+// Names for the given organizations, in org_id order. No ids means no rows.
+export function listOrganizationsByIds(orgIds: readonly string[]): OrganizationSummary[] {
+  if (orgIds.length === 0) return [];
+  const rows = getDb()
+    .prepare(`SELECT org_id, name FROM organization WHERE org_id IN (${placeholders(orgIds)}) ORDER BY org_id`)
+    .all(...orgIds) as { org_id: string; name: string }[];
+  return rows.map((r) => ({ orgId: r.org_id, name: r.name }));
+}
+
+export type AdminQueueOrg = { orgId: string; name: string; queueId: string };
+
+// The organizations behind the queues the user administers, one row per queue.
+export function listAdminQueueOrgs(userId: string): AdminQueueOrg[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT s.org_id, o.name, ap.queue_id
+       FROM admin_permission ap
+       JOIN queue q ON q.queue_id = ap.queue_id
+       JOIN service s ON s.service_id = q.service_id
+       JOIN organization o ON o.org_id = s.org_id
+       WHERE ap.user_id = ?
+       ORDER BY s.org_id, ap.queue_id`
+    )
+    .all(userId) as { org_id: string; name: string; queue_id: string }[];
+  return rows.map((r) => ({ orgId: r.org_id, name: r.name, queueId: r.queue_id }));
 }
 
 // ---------------------------------------------------------------- services and queues
@@ -467,4 +518,11 @@ export function setNotificationStatus(userId: string, notificationId: string, is
 
 export function markAllNotificationsViewed(userId: string): number {
   return getDb().prepare("UPDATE notification SET status = 'VIEWED' WHERE user_id = ? AND status = 'SENT'").run(userId).changes;
+}
+
+export function countUnreadNotifications(userId: string): number {
+  const r = getDb()
+    .prepare("SELECT COUNT(*) AS n FROM notification WHERE user_id = ? AND status = 'SENT'")
+    .get(userId) as { n: number };
+  return r.n;
 }

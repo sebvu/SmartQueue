@@ -14,13 +14,14 @@ import { AuthApiError, mapFieldErrors, postJson } from "./authApi";
 
 interface RegisterProps {
   onToggleMode: () => void;
+  next: string;
 }
 
 type Field = "username" | "email" | "password" | "confirm";
 type ServerField = Exclude<Field, "confirm">;
 const SERVER_FIELDS = ["username", "email", "password"] as const;
 
-export default function Register({ onToggleMode }: RegisterProps) {
+export default function Register({ onToggleMode, next }: RegisterProps) {
   const router = useRouter();
 
   const [values, setValues] = useState<Record<Field, string>>({
@@ -107,7 +108,7 @@ export default function Register({ onToggleMode }: RegisterProps) {
         email: values.email.trim(),
         password: values.password,
       });
-      router.push("/home");
+      router.push(next);
     } catch (err) {
       if (err instanceof AuthApiError) {
         const { fieldErrors, hasUnmapped } = mapFieldErrors(
