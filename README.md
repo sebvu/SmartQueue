@@ -55,11 +55,15 @@ can’t join a queue, or where to find alerts, past visits, and account details.
 assistant links to the relevant screen. Try asking for your status again after an
 admin advances the queue to see the updated answer.
 
+On Reports, an admin can ask how to filter or export a report. The assistant
+remembers the last topic during the current chat for follow-ups like “How do I
+download it?”
+
 To enable AI question matching, get a key from [Google AI Studio](https://aistudio.google.com/api-keys),
 set `GEMINI_API_KEY` in your local `.env.local`, and restart the server. The
 default is `gemini-3.1-flash-lite`, which has a free tier. You can override it
-with `GEMINI_MODEL`. Gemini receives the question text to identify what the
-user is asking. SmartQueue reads the current queue data locally and builds the
+with `GEMINI_MODEL`. Gemini receives the question text and the last screen label
+when there is one. SmartQueue reads the current queue data locally and builds the
 answer. Common queue questions still work without a key or if Gemini is unavailable.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
