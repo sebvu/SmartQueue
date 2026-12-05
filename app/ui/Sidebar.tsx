@@ -40,22 +40,19 @@ const SECONDARY_LINKS = [
     label: "Profile",
     path: "M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z",
   },
-  {
-    href: "/admin-dashboard",
-    label: "Admin",
-    path: "M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z",
-  },
-  {
-    href: "/reports",
-    label: "Reports",
-    path: "M5 3h14v18H5Zm3 4v2h8V7Zm0 4v2h8v-2Zm0 4v2h5v-2Z",
-  },
 ];
 
+// Shown only to owners and admins (session.canManage).
 const ADMIN_LINK = {
   href: "/admin-dashboard",
   label: "Admin",
   path: "M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z",
+};
+
+const REPORTS_LINK = {
+  href: "/reports",
+  label: "Reports",
+  path: "M5 3h14v18H5Zm3 4v2h8V7Zm0 4v2h8v-2Zm0 4v2h5v-2Z",
 };
 
 type NavLink = (typeof PRIMARY_LINKS)[number];
@@ -108,6 +105,7 @@ export default function Sidebar({ onNavigate, open, collapsed }: SidebarProps) {
           <li className={styles["sidebar__separator"]} aria-hidden="true" />
           {SECONDARY_LINKS.map(renderLink)}
           {session.canManage && renderLink(ADMIN_LINK)}
+          {session.canManage && renderLink(REPORTS_LINK)}
         </ul>
       </nav>
 
