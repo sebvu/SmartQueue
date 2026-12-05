@@ -26,4 +26,5 @@ export const LIMITS = {
   capacityMin: 1,
   capacityMax: 10000,
   notificationMessageMax: 500,
+  queueQuestionMax: 400,
 } as const;
