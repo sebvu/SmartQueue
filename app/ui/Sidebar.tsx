@@ -26,6 +26,11 @@ const PRIMARY_LINKS = [
 
 const SECONDARY_LINKS = [
   {
+    href: "/queue-assistant",
+    label: "Queue assistant",
+    path: "M3 3h18v14H9l-6 4V3Zm4 5v2h10V8H7Zm0 4v2h7v-2H7Z",
+  },
+  {
     href: "/history",
     label: "History",
     path: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 10.6 4 2.4-1 1.6-5-3V6h2Z",
