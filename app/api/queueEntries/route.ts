@@ -42,13 +42,29 @@ export async function GET(request: Request) {
       );
     }
 
-    const entries = listEntriesByQueue(queueId, [
+    const allEntries = listEntriesByQueue(queueId, [
       "WAITING",
       "FIRST_IN_LINE",
       "SERVING",
     ]);
-
-    return NextResponse.json(entries, { status: 200 });
+    
+    const serving = allEntries.filter(
+      (entry) => entry.status === "SERVING"
+    );
+    
+    const waiting = allEntries.filter(
+      (entry) =>
+        entry.status === "WAITING" ||
+        entry.status === "FIRST_IN_LINE"
+    );
+    
+    return NextResponse.json(
+      {
+        serving,
+        waiting,
+      },
+      { status: 200 }
+    );
   } catch (error) {
     if (error instanceof ApiError) {
       return NextResponse.json(

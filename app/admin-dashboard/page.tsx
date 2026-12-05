@@ -46,7 +46,8 @@ export default function Page() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to retrieve queues.");
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || "Failed to retrieve queues.");
       }
 
       const data: Queue[] = await response.json();
@@ -73,6 +74,7 @@ export default function Page() {
   async function fetchQueueEntries(queueId: string) {
     try {
       setLoadingEntries(true);
+      setError(null);
 
       const response = await fetch(
         `/api/queueEntries?queueId=${encodeURIComponent(queueId)}`,
@@ -82,12 +84,30 @@ export default function Page() {
       );
 
       if (!response.ok) {
-        throw new Error("Failed to retrieve queue entries.");
+        const result = await response.json().catch(() => null);
+        throw new Error(
+          result?.error || "Failed to retrieve queue entries."
+        );
       }
 
-      const data: QueueEntriesResponse = await response.json();
+      const data: unknown = await response.json();
 
-      setEntries(data);
+      // Validate the response so an unexpected API response
+      // cannot cause entries.serving or entries.waiting to crash.
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Invalid queue entries response from the server.");
+      }
+
+      const responseData = data as Partial<QueueEntriesResponse>;
+
+      setEntries({
+        serving: Array.isArray(responseData.serving)
+          ? responseData.serving
+          : [],
+        waiting: Array.isArray(responseData.waiting)
+          ? responseData.waiting
+          : [],
+      });
     } catch (err) {
       console.error("Error fetching queue entries:", err);
 
@@ -114,6 +134,7 @@ export default function Page() {
         serving: [],
         waiting: [],
       });
+      setLoadingEntries(false);
     }
   }, [selectedQueueId]);
 
@@ -150,7 +171,6 @@ export default function Page() {
 
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-
         throw new Error(result?.error || "Failed to create queue.");
       }
 
@@ -211,7 +231,6 @@ export default function Page() {
 
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-
         throw new Error(result?.error || "Failed to update queue.");
       }
 
@@ -271,7 +290,6 @@ export default function Page() {
 
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-
         throw new Error(result?.error || "Failed to serve next person.");
       }
 
@@ -312,7 +330,6 @@ export default function Page() {
 
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-
         throw new Error(result?.error || "Failed to remove user.");
       }
 
@@ -537,8 +554,12 @@ export default function Page() {
       );
     }
 
-    const currentUser = entries.serving[0] ?? null;
-    const totalWaiting = entries.waiting.length;
+    // Always use safe arrays when accessing queue entries.
+    const servingEntries = entries.serving ?? [];
+    const waitingEntries = entries.waiting ?? [];
+
+    const currentUser = servingEntries[0] ?? null;
+    const totalWaiting = waitingEntries.length;
 
     return (
       <div className={styles["admin-dashboard__content"]}>
@@ -644,11 +665,11 @@ export default function Page() {
 
         {loadingEntries ? (
           <p>Loading entries...</p>
-        ) : entries.waiting.length === 0 ? (
+        ) : waitingEntries.length === 0 ? (
           <p>No users are waiting in this queue.</p>
         ) : (
           <ul className={styles["admin-dashboard__manage-users-list"]}>
-            {entries.waiting.map((entry, index) => (
+            {waitingEntries.map((entry, index) => (
               <li
                 className={styles["admin-dashboard__manage-user"]}
                 key={entry.entryId}
