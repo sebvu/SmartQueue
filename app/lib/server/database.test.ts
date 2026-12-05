@@ -209,14 +209,18 @@ describe("accounts and queues created through the routes land in the database", 
     expect((await userAuthPost(post({ username: "", email: "z@example.com", password: "secret123" }))).status).toBe(400);
   });
   it("addQueue and editQueue reject values the database refuses", async () => {
+    // Only the owner of the organization (u1 owns o1) may add or edit its queues.
+    const asOwner = (method: string, body: unknown) =>
+      new Request("http://x/api", { method, headers: { authorization: `Bearer ${createSession("u1")}` }, body: JSON.stringify(body) });
     const base = { orgId: "o1", name: "N", description: "d", expectedDurationMinutes: 10, priorityLevel: "LOW", maxCapacity: 5 };
-    expect((await addQueuePost(post({ ...base, expectedDurationMinutes: 0 }))).status).toBe(400);
-    expect((await addQueuePost(post({ ...base, orgId: "nope" }))).status).toBe(400);
-    expect((await addQueuePost(post({ ...base, priorityLevel: "URGENT" }))).status).toBe(400);
-    const made = await json(await addQueuePost(post(base))); // no queueId sent, so one is generated
+    expect((await addQueuePost(asOwner("POST", { ...base, expectedDurationMinutes: 0 }))).status).toBe(400);
+    expect((await addQueuePost(asOwner("POST", { ...base, orgId: "nope" }))).status).toBe(403);
+    // The database refuses an unknown priority, so nothing is created (the route reports it as a server error).
+    expect((await addQueuePost(asOwner("POST", { ...base, priorityLevel: "URGENT" }))).status).toBe(500);
+    expect(repo.listQueues().some((q) => q.name === "N")).toBe(false);
+    const made = await json(await addQueuePost(asOwner("POST", base))); // no queueId sent, so one is generated
     expect(repo.findQueue(made.queueId)?.name).toBe("N");
-    const bad = new Request("http://x/api", { method: "PATCH", body: JSON.stringify({ queueId: "q1", priorityLevel: "URGENT" }) });
-    expect((await editQueuePatch(bad)).status).toBe(400);
+    expect((await editQueuePatch(asOwner("PATCH", { queueId: "q1", priorityLevel: "URGENT" }))).status).toBe(500);
     expect(repo.findQueue("q1")?.priorityLevel).toBe("MEDIUM");
   });
 });

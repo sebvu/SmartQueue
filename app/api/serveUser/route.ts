@@ -4,7 +4,9 @@ import {
   findQueue,
   findOrganization,
   advanceQueue,
+  listWaitingOrdered,
 } from "@/app/lib/server/repo";
+import { addNotification } from "@/app/lib/server/notificationService";
 import { ApiError } from "@/app/lib/server/http";
 
 export async function PATCH(request: Request) {
@@ -40,6 +42,15 @@ export async function PATCH(request: Request) {
     }
 
     const result = advanceQueue(queueId);
+
+    // Notify the person now being served, and the person who just moved to position 2.
+    if (result.serving) {
+      addNotification(result.serving.userId, result.serving.entryId, "STATUS_CHANGE", "It's your turn!");
+    }
+    const secondWaiting = listWaitingOrdered(queueId)[1];
+    if (secondWaiting) {
+      addNotification(secondWaiting.userId, secondWaiting.entryId, "QUEUE_UPDATE", "You're almost up!");
+    }
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
