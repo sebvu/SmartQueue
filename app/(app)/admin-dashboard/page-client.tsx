@@ -2,16 +2,20 @@
 "use client";
 
 import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QueueAdmins from "@/app/ui/QueueAdmins";
 import EditQueueDetails from "@/app/ui/EditQueueDetails";
 import JoinLinks from "@/app/ui/JoinLinks";
 import { useSession } from "@/app/lib/SessionContext";
-import type { Queue, QueueEntry } from "@/app/lib/server/types";
+import type { CustomRole, Queue, QueueEntry } from "@/app/lib/server/types";
+import PriorityRoles from "@/app/ui/PriorityRoles";
+import { apiRequest } from "@/app/lib/api";
+import toolStyles from "@/app/ui/queue-tools/queue-tools.module.css";
 
 type QueueEntriesResponse = {
   serving: QueueEntry[];
   waiting: QueueEntry[];
+  pending?: QueueEntry[]; // asked to join a queue that needs approval
 };
 
 export default function Page() {
@@ -29,6 +33,26 @@ export default function Page() {
   const [orgId, setOrgId] = useState("");
   const [priorityLevel, setPriorityLevel] = useState<Queue["priorityLevel"]>("MEDIUM");
 
+  // Priority roles of the selected queue (for the roles panel and each person's priority picker).
+  const [roles, setRoles] = useState<CustomRole[]>([]);
+
+
+  async function loadRoles(queueId: string) {
+    const result = await apiRequest<CustomRole[]>(`/api/queues/${encodeURIComponent(queueId)}/roles`, "GET");
+    setRoles(result.ok && result.data ? result.data : []);
+  }
+
+  useEffect(() => {
+    if (!selectedQueueId) return;
+    let cancelled = false;
+    apiRequest<CustomRole[]>(`/api/queues/${encodeURIComponent(selectedQueueId)}/roles`, "GET").then((result) => {
+      if (!cancelled) setRoles(result.ok && result.data ? result.data : []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedQueueId]);
+
   // Organizations this person owns. Only owners can create, edit, open, close or delete queues.
   const { session } = useSession();
   const ownedOrgs = session.organizations.filter((org) => org.role === "OWNER");
@@ -40,6 +64,12 @@ export default function Page() {
   const [loadingEntries, setLoadingEntries] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Errors show at the top of the dashboard, so bring them into view when one appears.
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
 
   const selectedQueue = queues.find(
     (queue) => queue.queueId === selectedQueueId
@@ -116,6 +146,9 @@ export default function Page() {
           : [],
         waiting: Array.isArray(responseData.waiting)
           ? responseData.waiting
+          : [],
+        pending: Array.isArray(responseData.pending)
+          ? responseData.pending
           : [],
       });
     } catch (err) {
@@ -276,6 +309,39 @@ export default function Page() {
       isOpen: queue.isActive ? false : queue.isOpen,
     });
   }
+
+  // ------------------------------------------------------------
+  // Approve or decline people who asked to join, and set priorities
+  // ------------------------------------------------------------
+
+  async function decideRequest(entry: QueueEntry, approve: boolean) {
+    setSaving(true);
+    setError(null);
+    const result = await apiRequest(
+      `/api/queues/${encodeURIComponent(entry.queueId)}/entries/${encodeURIComponent(entry.entryId)}/approval`,
+      "POST",
+      { approve }
+    );
+    // Reload first: reloading clears messages, so the refusal is shown after it.
+    await fetchQueueEntries(entry.queueId);
+    if (!result.ok) setError(result.message ?? "Could not update the request.");
+    setSaving(false);
+  }
+
+  async function setPriority(entry: QueueEntry, roleId: string) {
+    setSaving(true);
+    setError(null);
+    const result = await apiRequest(
+      `/api/queues/${encodeURIComponent(entry.queueId)}/entries/${encodeURIComponent(entry.entryId)}/roles`,
+      "PUT",
+      { roleIds: roleId ? [roleId] : [] }
+    );
+    await fetchQueueEntries(entry.queueId);
+    if (!result.ok) setError(result.message ?? "Could not change the priority.");
+    setSaving(false);
+  }
+
+  const roleName = (roleId: string | undefined) => roles.find((role) => role.roleId === roleId)?.name;
 
   // ------------------------------------------------------------
   // Delete queue (owner only)
@@ -736,6 +802,44 @@ export default function Page() {
 
         <div className={styles["admin-dashboard__divider"]}></div>
 
+        {(selectedQueue.requiresApproval || (entries.pending ?? []).length > 0) && (
+          <>
+            <h3>Waiting for approval ({(entries.pending ?? []).length})</h3>
+            {(entries.pending ?? []).length === 0 ? (
+              <p>No requests right now.</p>
+            ) : (
+              <ul className={styles["admin-dashboard__manage-users-list"]}>
+                {(entries.pending ?? []).map((entry) => (
+                  <li className={styles["admin-dashboard__manage-user"]} key={entry.entryId}>
+                    <div>
+                      <strong>{entry.userId}</strong>
+                      <p>Asked to join: {new Date(entry.joinedAt).toLocaleString()}</p>
+                    </div>
+                    <div className={toolStyles["queue-tools__entry-actions"]}>
+                      <button
+                        className={styles["admin-dashboard__manage-button"]}
+                        onClick={() => decideRequest(entry, true)}
+                        disabled={saving}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        className={styles["admin-dashboard__remove-button"]}
+                        onClick={() => decideRequest(entry, false)}
+                        disabled={saving}
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className={styles["admin-dashboard__divider"]}></div>
+          </>
+        )}
+
         <h3>Waiting list ({totalWaiting})</h3>
 
         {loadingEntries ? (
@@ -753,6 +857,9 @@ export default function Page() {
                   <strong>
                     {index + 1}. {entry.userId}
                   </strong>
+                  {roleName(entry.roleIds[0]) && (
+                    <span className={toolStyles["queue-tools__badge"]}>{roleName(entry.roleIds[0])}</span>
+                  )}
 
                   <p>Status: {entry.status}</p>
 
@@ -761,17 +868,45 @@ export default function Page() {
                   </p>
                 </div>
 
-                <button
-                  className={styles["admin-dashboard__remove-button"]}
-                  onClick={() => removeUser(entry)}
-                  disabled={saving}
-                >
-                  Remove
-                </button>
+                <div className={toolStyles["queue-tools__entry-actions"]}>
+                  {roles.length > 0 && (
+                    <select
+                      className={toolStyles["queue-tools__select"]}
+                      aria-label={`Priority for ${entry.userId}`}
+                      value={entry.roleIds[0] ?? ""}
+                      onChange={(e) => setPriority(entry, e.target.value)}
+                      disabled={saving}
+                    >
+                      <option value="">No priority</option>
+                      {roles.map((role) => (
+                        <option key={role.roleId} value={role.roleId}>
+                          {role.name} ({role.priorityWeight})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  <button
+                    className={styles["admin-dashboard__remove-button"]}
+                    onClick={() => removeUser(entry)}
+                    disabled={saving}
+                  >
+                    Remove
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         )}
+
+        <PriorityRoles
+          queueId={selectedQueue.queueId}
+          roles={roles}
+          onChanged={async () => {
+            await loadRoles(selectedQueue.queueId);
+            await fetchQueueEntries(selectedQueue.queueId);
+          }}
+        />
 
         <JoinLinks key={`links-${selectedQueue.queueId}`} queueId={selectedQueue.queueId} />
 
@@ -802,13 +937,16 @@ export default function Page() {
       <div className={styles["admin-dashboard"]}>
         {QueueList()}
 
-        {error && (
-          <p role="alert" style={{ color: "red", padding: "8px" }}>
-            {error}
-          </p>
-        )}
+        {/* The message sits in the right-hand column, above the queue view, so nothing moves. */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", minWidth: 0 }}>
+          {error && (
+            <p ref={errorRef} role="alert" style={{ color: "red", padding: "8px" }}>
+              {error}
+            </p>
+          )}
 
-        {selectedQueue ? ManageQueue() : Panel()}
+          {selectedQueue ? ManageQueue() : Panel()}
+        </div>
       </div>
   );
 }

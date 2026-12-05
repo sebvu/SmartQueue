@@ -182,3 +182,75 @@ textarea.queue-tools__input {
   color: var(--red-color);
   font-size: var(--size-xxs);
 }
+
+.queue-tools__item--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.queue-tools__role-name {
+  font-weight: 700;
+}
+
+.queue-tools__inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
+}
+
+.queue-tools__input--small {
+  width: 5rem;
+}
+
+.queue-tools__field--small {
+  flex: 0 1 7rem;
+}
+
+.queue-tools__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-size: var(--size-xs);
+  cursor: pointer;
+}
+
+.queue-tools__check input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--lavender-color);
+}
+
+.queue-tools__select {
+  min-height: 44px;
+  padding: 0.35rem 0.5rem;
+
+  color: var(--text-color);
+  font: inherit;
+  font-size: var(--size-xxs);
+
+  background-color: var(--secondary-pane1);
+  border: 1px solid var(--surface1-color);
+  border-radius: var(--radius-sm);
+}
+
+.queue-tools__entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.queue-tools__badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  color: var(--peach-color, var(--lavender-color));
+  font-size: var(--size-xxs);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+}

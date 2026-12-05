@@ -64,6 +64,7 @@ export type Queue = {
   isOpen: boolean; // false means closed: still visible, no new joins, can be reopened
   maxCapacity: number;
   createdAt: string;
+  requiresApproval?: boolean; // true: people who join wait for staff to approve them (false when left out)
 };
 
 export type CustomRole = {

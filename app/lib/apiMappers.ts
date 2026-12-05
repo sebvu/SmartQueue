@@ -50,7 +50,8 @@ export function toHistoryItem(h: ApiHistoryItem): HistoryItem {
 // (the screen's "head to the service area" message), with position 1 and no wait.
 export function toCurrentEntry(e: ApiMyEntry): { entry: QueueEntry; serviceName: string } {
   const beingServed = e.entry.status === "SERVING";
-  const status: QueueStatus = beingServed || e.almostReady ? "almost_ready" : "waiting";
+  const status: QueueStatus =
+    e.entry.status === "PENDING_APPROVAL" ? "pending" : beingServed || e.almostReady ? "almost_ready" : "waiting";
   return {
     entry: {
       id: e.entry.entryId,

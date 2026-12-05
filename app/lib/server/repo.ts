@@ -1,5 +1,6 @@
 import { getDb, refreshPositions, WAITING_ORDER_SQL } from "./db";
 import type {
+  CustomRole,
   AdminPermission,
   AppNotification,
   EntryStatus,
@@ -224,18 +225,32 @@ export function listQueueAdmins(queueId: string): QueueAdmin[] {
   return rows.map((r) => ({ ...toPermission(r), name: r.full_name, email: r.email }));
 }
 
-export function updateAdminLinePermissions(
-  userId: string,
-  queueId: string,
-  changes: { canServeEntries?: boolean; canRemoveEntries?: boolean }
-): AdminPermission | null {
+export type AdminLineChanges = {
+  canServeEntries?: boolean;
+  canRemoveEntries?: boolean;
+  canApproveEntries?: boolean;
+  canAssignRoles?: boolean;
+  canCreateRoles?: boolean;
+};
+
+export function updateAdminLinePermissions(userId: string, queueId: string, changes: AdminLineChanges): AdminPermission | null {
   const current = findAdminPermission(userId, queueId);
   if (!current) return null;
+  const next = { ...current, ...changes };
+  // The database requires "assign roles" whenever "create roles" is on.
+  if (changes.canCreateRoles === true) next.canAssignRoles = true;
+  if (changes.canAssignRoles === false) next.canCreateRoles = false;
   getDb()
-    .prepare("UPDATE admin_permission SET can_serve_entries = ?, can_remove_entries = ? WHERE user_id = ? AND queue_id = ?")
+    .prepare(
+      `UPDATE admin_permission SET can_serve_entries = ?, can_remove_entries = ?, can_approve_entries = ?,
+         can_assign_roles = ?, can_create_roles = ? WHERE user_id = ? AND queue_id = ?`
+    )
     .run(
-      +(changes.canServeEntries ?? current.canServeEntries ?? true),
-      +(changes.canRemoveEntries ?? current.canRemoveEntries ?? true),
+      +(next.canServeEntries ?? true),
+      +(next.canRemoveEntries ?? true),
+      +next.canApproveEntries,
+      +next.canAssignRoles,
+      +next.canCreateRoles,
       userId,
       queueId
     );
@@ -300,11 +315,12 @@ type QueueRow = {
   status: "OPEN" | "CLOSED" | "INACTIVE";
   max_capacity: number;
   created_at: string;
+  requires_approval: number;
 };
 
 const QUEUE_SELECT = `
   SELECT q.queue_id, q.service_id, s.org_id, s.name, s.description, s.expected_duration_minutes,
-         s.priority_level, q.status, q.max_capacity, q.created_at
+         s.priority_level, q.status, q.max_capacity, q.created_at, q.requires_approval
   FROM queue q JOIN service s ON s.service_id = q.service_id`;
 
 function toQueue(r: QueueRow): Queue {
@@ -320,6 +336,7 @@ function toQueue(r: QueueRow): Queue {
     isOpen: r.status === "OPEN",
     maxCapacity: r.max_capacity,
     createdAt: r.created_at,
+    requiresApproval: !!r.requires_approval,
   };
 }
 
@@ -370,14 +387,14 @@ export function insertQueue(queue: Queue): void {
       `INSERT INTO service (service_id, org_id, name, description, expected_duration_minutes, priority_level, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).run(queue.serviceId, queue.orgId, queue.name, queue.description, queue.expectedDurationMinutes, queue.priorityLevel, queue.createdAt);
-    db.prepare("INSERT INTO queue (queue_id, service_id, status, max_capacity, created_at) VALUES (?, ?, ?, ?, ?)").run(
-      queue.queueId, queue.serviceId, statusOf(queue), queue.maxCapacity, queue.createdAt
-    );
+    db.prepare(
+      "INSERT INTO queue (queue_id, service_id, status, max_capacity, created_at, requires_approval) VALUES (?, ?, ?, ?, ?, ?)"
+    ).run(queue.queueId, queue.serviceId, statusOf(queue), queue.maxCapacity, queue.createdAt, +(queue.requiresApproval ?? false));
   })();
 }
 
 export type QueueChanges = Partial<
-  Pick<Queue, "name" | "description" | "expectedDurationMinutes" | "priorityLevel" | "isOpen" | "isActive" | "maxCapacity">
+  Pick<Queue, "name" | "description" | "expectedDurationMinutes" | "priorityLevel" | "isOpen" | "isActive" | "maxCapacity" | "requiresApproval">
 >;
 
 // Changes only the fields that are given. Returns the updated queue, or null if there is no such queue.
@@ -390,8 +407,8 @@ export function updateQueue(queueId: string, changes: QueueChanges): Queue | nul
     db.prepare(
       "UPDATE service SET name = ?, description = ?, expected_duration_minutes = ?, priority_level = ? WHERE service_id = ?"
     ).run(next.name, next.description, next.expectedDurationMinutes, next.priorityLevel, current.serviceId);
-    db.prepare("UPDATE queue SET status = ?, max_capacity = ? WHERE queue_id = ?").run(
-      statusOf(next), next.maxCapacity, queueId
+    db.prepare("UPDATE queue SET status = ?, max_capacity = ?, requires_approval = ? WHERE queue_id = ?").run(
+      statusOf(next), next.maxCapacity, +(next.requiresApproval ?? false), queueId
     );
   })();
   return findQueue(queueId);
@@ -690,4 +707,67 @@ export function countJoinLinkUse(linkId: string): boolean {
       .prepare("UPDATE join_link SET use_count = use_count + 1 WHERE link_id = ? AND (max_uses IS NULL OR use_count < max_uses)")
       .run(linkId).changes > 0
   );
+}
+
+// ---------------------------------------------------------------- priority roles
+
+export function insertCustomRole(role: CustomRole): void {
+  getDb()
+    .prepare("INSERT INTO custom_role (role_id, queue_id, name, priority_weight) VALUES (?, ?, ?, ?)")
+    .run(role.roleId, role.queueId, role.name, role.priorityWeight);
+}
+
+export function listCustomRoles(queueId: string): CustomRole[] {
+  const rows = getDb()
+    .prepare("SELECT role_id, queue_id, name, priority_weight FROM custom_role WHERE queue_id = ? ORDER BY priority_weight DESC, name")
+    .all(queueId) as { role_id: string; queue_id: string; name: string; priority_weight: number }[];
+  return rows.map((r) => ({ roleId: r.role_id, queueId: r.queue_id, name: r.name, priorityWeight: r.priority_weight }));
+}
+
+export function findCustomRole(roleId: string): CustomRole | null {
+  const r = getDb()
+    .prepare("SELECT role_id, queue_id, name, priority_weight FROM custom_role WHERE role_id = ?")
+    .get(roleId) as { role_id: string; queue_id: string; name: string; priority_weight: number } | undefined;
+  return r ? { roleId: r.role_id, queueId: r.queue_id, name: r.name, priorityWeight: r.priority_weight } : null;
+}
+
+export function updateCustomRole(roleId: string, changes: { name?: string; priorityWeight?: number }): CustomRole | null {
+  const current = findCustomRole(roleId);
+  if (!current) return null;
+  const db = getDb();
+  db.transaction(() => {
+    db.prepare("UPDATE custom_role SET name = ?, priority_weight = ? WHERE role_id = ?").run(
+      changes.name ?? current.name,
+      changes.priorityWeight ?? current.priorityWeight,
+      roleId
+    );
+    refreshPositions(db, current.queueId);
+  })();
+  return findCustomRole(roleId);
+}
+
+export function deleteCustomRole(roleId: string): boolean {
+  const current = findCustomRole(roleId);
+  if (!current) return false;
+  const db = getDb();
+  db.transaction(() => {
+    db.prepare("DELETE FROM queue_entry_role WHERE role_id = ?").run(roleId);
+    db.prepare("DELETE FROM custom_role WHERE role_id = ?").run(roleId);
+    refreshPositions(db, current.queueId);
+  })();
+  return true;
+}
+
+// Replaces the roles on one entry and re-numbers the line.
+export function setEntryRoles(entryId: string, roleIds: readonly string[]): QueueEntry | null {
+  const entry = findEntry(entryId);
+  if (!entry) return null;
+  const db = getDb();
+  db.transaction(() => {
+    db.prepare("DELETE FROM queue_entry_role WHERE entry_id = ?").run(entryId);
+    const add = db.prepare("INSERT INTO queue_entry_role (entry_id, role_id) VALUES (?, ?)");
+    for (const roleId of roleIds) add.run(entryId, roleId);
+    refreshPositions(db, entry.queueId);
+  })();
+  return findEntry(entryId);
 }

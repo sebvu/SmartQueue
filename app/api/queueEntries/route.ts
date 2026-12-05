@@ -5,6 +5,7 @@ import {
   findOrganization,
   hasAdminPermission,
   listEntriesByQueue,
+  listWaitingOrdered,
 } from "@/app/lib/server/repo";
 import { ApiError } from "@/app/lib/server/http";
 
@@ -42,26 +43,22 @@ export async function GET(request: Request) {
       );
     }
 
-    const allEntries = listEntriesByQueue(queueId, [
-      "WAITING",
-      "FIRST_IN_LINE",
-      "SERVING",
-    ]);
-    
-    const serving = allEntries.filter(
-      (entry) => entry.status === "SERVING"
-    );
-    
-    const waiting = allEntries.filter(
-      (entry) =>
-        entry.status === "WAITING" ||
-        entry.status === "FIRST_IN_LINE"
-    );
-    
+    const serving = listEntriesByQueue(queueId, ["SERVING"]);
+
+    // Waiting people in the order they will be served (priority roles first, then who joined first).
+    const waiting = [
+      ...listEntriesByQueue(queueId, ["FIRST_IN_LINE"]),
+      ...listWaitingOrdered(queueId),
+    ];
+
+    // People who asked to join a queue that needs approval.
+    const pending = listEntriesByQueue(queueId, ["PENDING_APPROVAL"]);
+
     return NextResponse.json(
       {
         serving,
         waiting,
+        pending,
       },
       { status: 200 }
     );

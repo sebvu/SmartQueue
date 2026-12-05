@@ -17,6 +17,10 @@ const QUEUE_STATUS_PATH = "/queue-status";
 const LATEST_NOTIFICATION_COUNT = 3;
 
 const STATUS_COPY: Record<QueueStatus, { label: string; hint: string }> = {
+  pending: {
+    label: "Waiting for approval",
+    hint: "Staff need to approve your request before you get a place in line.",
+  },
   waiting: {
     label: "Waiting",
     hint: "You're in line. We'll let you know when you're close.",
@@ -32,6 +36,7 @@ const STATUS_COPY: Record<QueueStatus, { label: string; hint: string }> = {
 };
 
 const STATUS_CLASS: Record<QueueStatus, string> = {
+  pending: styles["user-dashboard__badge--waiting"],
   waiting: styles["user-dashboard__badge--waiting"],
   almost_ready: styles["user-dashboard__badge--almost-ready"],
   served: styles["user-dashboard__badge--served"],
@@ -80,7 +85,7 @@ export default function UserDashboardPage() {
               </span>
             </div>
 
-            {entry.status !== "served" && (
+            {entry.status !== "served" && entry.status !== "pending" && (
               <dl className={styles["user-dashboard__stats"]}>
                 <div className={styles["user-dashboard__stat"]}>
                   <dt className={styles["user-dashboard__stat-label"]}>Position</dt>
