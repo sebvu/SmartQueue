@@ -3,6 +3,7 @@
 
 import styles from "@/app/ui/admin-dashboard/admin-dashboard.module.css";
 import { useEffect, useState } from "react";
+import QueueAdmins from "@/app/ui/QueueAdmins";
 import type { Queue, QueueEntry } from "@/app/lib/server/types";
 
 type QueueEntriesResponse = {
@@ -696,6 +697,8 @@ export default function Page() {
             ))}
           </ul>
         )}
+
+        <QueueAdmins queueId={selectedQueue.queueId} />
 
         <div className={styles["admin-dashboard__divider"]}></div>
 

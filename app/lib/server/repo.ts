@@ -161,13 +161,89 @@ export function insertAdminPermission(permission: AdminPermission): void {
   getDb()
     .prepare(
       `INSERT INTO admin_permission (permission_id, user_id, queue_id, can_approve_entries, can_assign_roles,
-         can_create_roles, can_create_links, can_override_messages) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+         can_create_roles, can_create_links, can_override_messages, can_serve_entries, can_remove_entries)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       permission.permissionId, permission.userId, permission.queueId,
       +permission.canApproveEntries, +permission.canAssignRoles, +permission.canCreateRoles,
-      +permission.canCreateLinks, +permission.canOverrideMessages
+      +permission.canCreateLinks, +permission.canOverrideMessages,
+      +(permission.canServeEntries ?? true), +(permission.canRemoveEntries ?? true)
     );
+}
+
+type PermissionRow = {
+  permission_id: string;
+  user_id: string;
+  queue_id: string;
+  can_approve_entries: number;
+  can_assign_roles: number;
+  can_create_roles: number;
+  can_create_links: number;
+  can_override_messages: number;
+  can_serve_entries: number;
+  can_remove_entries: number;
+};
+
+function toPermission(r: PermissionRow): AdminPermission {
+  return {
+    permissionId: r.permission_id,
+    userId: r.user_id,
+    queueId: r.queue_id,
+    canApproveEntries: !!r.can_approve_entries,
+    canAssignRoles: !!r.can_assign_roles,
+    canCreateRoles: !!r.can_create_roles,
+    canCreateLinks: !!r.can_create_links,
+    canOverrideMessages: !!r.can_override_messages,
+    canServeEntries: !!r.can_serve_entries,
+    canRemoveEntries: !!r.can_remove_entries,
+  };
+}
+
+export function findAdminPermission(userId: string, queueId: string): AdminPermission | null {
+  const r = getDb()
+    .prepare("SELECT * FROM admin_permission WHERE user_id = ? AND queue_id = ?")
+    .get(userId, queueId) as PermissionRow | undefined;
+  return r ? toPermission(r) : null;
+}
+
+export type QueueAdmin = AdminPermission & { name: string; email: string };
+
+// Everyone with admin permission on one queue, by name.
+export function listQueueAdmins(queueId: string): QueueAdmin[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT ap.*, p.full_name, c.email
+       FROM admin_permission ap
+       JOIN user_credentials c ON c.user_id = ap.user_id
+       JOIN user_profile p ON p.user_id = ap.user_id
+       WHERE ap.queue_id = ?
+       ORDER BY p.full_name, ap.user_id`
+    )
+    .all(queueId) as (PermissionRow & { full_name: string; email: string })[];
+  return rows.map((r) => ({ ...toPermission(r), name: r.full_name, email: r.email }));
+}
+
+export function updateAdminLinePermissions(
+  userId: string,
+  queueId: string,
+  changes: { canServeEntries?: boolean; canRemoveEntries?: boolean }
+): AdminPermission | null {
+  const current = findAdminPermission(userId, queueId);
+  if (!current) return null;
+  getDb()
+    .prepare("UPDATE admin_permission SET can_serve_entries = ?, can_remove_entries = ? WHERE user_id = ? AND queue_id = ?")
+    .run(
+      +(changes.canServeEntries ?? current.canServeEntries ?? true),
+      +(changes.canRemoveEntries ?? current.canRemoveEntries ?? true),
+      userId,
+      queueId
+    );
+  return findAdminPermission(userId, queueId);
+}
+
+export function deleteAdminPermission(userId: string, queueId: string): boolean {
+  return getDb().prepare("DELETE FROM admin_permission WHERE user_id = ? AND queue_id = ?").run(userId, queueId).changes > 0;
 }
 
 export function hasAdminPermission(userId: string, queueId: string): boolean {

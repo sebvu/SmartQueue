@@ -44,7 +44,7 @@ export type ApiResult<T> = {
 // (for example "This queue is full." or "Please log in to continue.").
 export async function apiRequest<T>(
   path: string,
-  method: "GET" | "PATCH" | "POST",
+  method: "GET" | "PATCH" | "POST" | "DELETE",
   body?: unknown
 ): Promise<ApiResult<T>> {
   try {

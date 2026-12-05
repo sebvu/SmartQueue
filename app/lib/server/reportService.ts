@@ -140,8 +140,9 @@ function summaryRows(
 }
 
 export function generateReport(user: User, params: ReportParams): Report {
-  if (user.role !== "ADMIN") {
-    throw new ApiError(403, "FORBIDDEN", "Only administrators can view reports.");
+  // Owners and queue admins can see reports for their queues (accounts with the ADMIN role too).
+  if (user.role !== "ADMIN" && reportableQueues(user).length === 0) {
+    throw new ApiError(403, "FORBIDDEN", "Only administrators and owners can view reports.");
   }
 
   const fields: Record<string, string> = {};

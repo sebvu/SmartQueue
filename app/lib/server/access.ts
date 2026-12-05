@@ -55,3 +55,23 @@ export function requireOrgOwner(
   }
   return { user, organization };
 }
+
+export type LineAction = "serve" | "remove";
+
+// For serving the next person or removing someone. The owner may always do both;
+// an admin of the queue may only if the owner has allowed it for that queue.
+export function requireLinePermission(
+  request: Request,
+  queueId: string,
+  action: LineAction
+): { user: User; queue: Queue; role: "OWNER" | "ADMIN" } {
+  const result = requireQueueAdmin(request, queueId);
+  if (result.role === "OWNER") return result;
+  const permission = repo.findAdminPermission(result.user.userId, queueId);
+  const allowed = action === "serve" ? permission?.canServeEntries : permission?.canRemoveEntries;
+  if (!allowed) {
+    const what = action === "serve" ? "serve people in" : "remove people from";
+    throw new ApiError(403, "FORBIDDEN", `You do not have permission to ${what} this queue.`);
+  }
+  return result;
+}

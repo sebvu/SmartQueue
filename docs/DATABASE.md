@@ -51,3 +51,9 @@ It is filled in by `setEntryStatus` and `advanceQueue` in repo.ts.
 
 Existing local databases are upgraded automatically: `migrate()` in db.ts adds the column if it is missing,
 so nobody has to delete `data/smartqueue.db`. The report SQL lives in `reportQueries.ts` and only reads data.
+
+## Admin line permissions (Final Project)
+
+`admin_permission` has two more columns: `can_serve_entries` and `can_remove_entries` (0 or 1, default 1).
+Owners change them from the admin dashboard. Existing databases get them through `migrate()` in db.ts,
+turned on, so current admins keep the abilities they had.

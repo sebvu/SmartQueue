@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireQueueAdmin } from "@/app/lib/server/access";
+import { requireLinePermission } from "@/app/lib/server/access";
 import { advanceQueue, listWaitingOrdered } from "@/app/lib/server/repo";
 import { addNotification } from "@/app/lib/server/notificationService";
 import { ApiError } from "@/app/lib/server/http";
@@ -18,7 +18,7 @@ export async function PATCH(request: Request) {
     }
 
     // The organization owner, or an admin assigned to this queue, may serve the next person.
-    requireQueueAdmin(request, queueId);
+    requireLinePermission(request, queueId, "serve");
 
     const result = advanceQueue(queueId);
 

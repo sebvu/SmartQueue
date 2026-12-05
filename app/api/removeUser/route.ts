@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireQueueAdmin } from "@/app/lib/server/access";
+import { requireLinePermission } from "@/app/lib/server/access";
 import { findActiveEntry, setEntryStatus } from "@/app/lib/server/repo";
 import { addNotification } from "@/app/lib/server/notificationService";
 import { ApiError } from "@/app/lib/server/http";
@@ -19,7 +19,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "queueId and userId are required" }, { status: 400 });
     }
 
-    requireQueueAdmin(request, queueId);
+    requireLinePermission(request, queueId, "remove");
 
     const entry = findActiveEntry(userId, queueId, ACTIVE_STATUSES);
     if (!entry) {
