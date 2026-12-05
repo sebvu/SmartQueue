@@ -4,13 +4,13 @@ import { createSession } from "./auth";
 import { advanceQueue } from "./repo";
 import { resetStore } from "./store";
 
-function ask(question: string, userId?: string) {
+function ask(question: string, userId?: string, screen?: string) {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (userId) headers.Authorization = "Bearer " + createSession(userId);
   return POST(new Request("http://localhost/api/me/queue-assistant", {
     method: "POST",
     headers,
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, screen }),
   }));
 }
 
@@ -101,5 +101,33 @@ describe("queue assistant", () => {
       answer: expect.stringContaining("which screen you’re on"),
       link: null,
     });
+  });
+
+  it("guides an admin around Reports and remembers the screen for a follow-up", async () => {
+    const first = (await (await ask("I am on reports", "u2")).json()).data;
+    expect(first).toMatchObject({
+      answer: expect.stringContaining("choose a report type"),
+      link: { href: "/reports" },
+      screen: "reports",
+    });
+
+    const followUp = (await (await ask("How do I download it?", "u2", first.screen)).json()).data;
+    expect(followUp).toMatchObject({
+      answer: expect.stringContaining("Download PDF"),
+      link: { href: "/reports" },
+      screen: "reports",
+    });
+
+    const newTopic = (await (await ask("Where are my notifications?", "u2", first.screen)).json()).data;
+    expect(newTopic).toMatchObject({ link: { href: "/notifications" }, screen: "notifications" });
+  });
+
+  it("does not grant Reports access through conversation context", async () => {
+    const response = await ask("How do I download it?", "u3", "reports");
+    expect((await response.json()).data).toMatchObject({
+      answer: expect.stringContaining("queue admins and organization owners"),
+      link: null,
+    });
+    expect((await ask("How do I download it?", "u2", "somewhere-else")).status).toBe(400);
   });
 });

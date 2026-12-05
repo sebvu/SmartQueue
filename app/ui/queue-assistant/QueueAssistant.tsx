@@ -3,9 +3,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/app/lib/api";
+import type { AssistantScreen } from "@/app/lib/server/queueAssistant";
 import styles from "./queue-assistant.module.css";
 
-type Reply = { answer: string; source: "ai" | "basic"; link: { href: string; label: string } | null };
+type Reply = {
+  answer: string;
+  source: "ai" | "basic";
+  link: { href: string; label: string } | null;
+  screen: AssistantScreen | null;
+};
 type Exchange = { question: string; reply?: Reply; error?: string };
 
 const SUGGESTIONS = [
@@ -22,6 +28,7 @@ export default function QueueAssistant({ maxLength, aiConfigured }: {
   const [question, setQuestion] = useState("");
   const [history, setHistory] = useState<Exchange[]>([]);
   const [pending, setPending] = useState(false);
+  const [screen, setScreen] = useState<AssistantScreen | null>(null);
   const transcript = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -35,7 +42,8 @@ export default function QueueAssistant({ maxLength, aiConfigured }: {
     setPending(true);
     setHistory((previous) => [...previous, { question: trimmed }]);
     setQuestion("");
-    const result = await apiRequest<Reply>("/api/me/queue-assistant", "POST", { question: trimmed });
+    const result = await apiRequest<Reply>("/api/me/queue-assistant", "POST", { question: trimmed, screen });
+    if (result.ok && result.data) setScreen(result.data.screen);
     setHistory((previous) => [
       ...previous.slice(0, -1),
       result.ok && result.data
@@ -71,9 +79,7 @@ export default function QueueAssistant({ maxLength, aiConfigured }: {
               <div className={styles["queue-assistant__reply"]}>
                 <p>{reply.answer}</p>
                 {reply.link && <Link href={reply.link.href}>{reply.link.label}</Link>}
-                {aiConfigured && (
-                  <small>{reply.source === "ai" ? "Question interpreted by Gemini." : "Answered using basic help."}</small>
-                )}
+                <small>{reply.source === "ai" ? "Question interpreted by Gemini." : "Answered using basic help."}</small>
               </div>
             )}
             {error && <p className={styles["queue-assistant__error"]}>{error}</p>}
