@@ -176,10 +176,10 @@ export default function PageClient() {
         {status === "loading" && <p className={styles["reports__notice"]}>Loading report…</p>}
         {status === "login" && (
           <p className={styles["reports__notice"]}>
-            Please <Link href="/registration">log in</Link> with an administrator account to view reports.
+            Please <Link href="/registration">log in</Link> with an administrator or owner account to view reports.
           </p>
         )}
-        {status === "forbidden" && <p className={styles["reports__notice"]}>Only administrators can view reports.</p>}
+        {status === "forbidden" && <p className={styles["reports__notice"]}>Only administrators and owners can view reports.</p>}
         {status === "error" && !dateOrderWrong && <p className={styles["reports__notice"]}>{message}</p>}
       </div>
 

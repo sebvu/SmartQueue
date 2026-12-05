@@ -113,6 +113,8 @@ CREATE TABLE IF NOT EXISTS admin_permission (
   can_create_roles      INTEGER NOT NULL DEFAULT 0 CHECK (can_create_roles IN (0, 1)),
   can_create_links      INTEGER NOT NULL DEFAULT 0 CHECK (can_create_links IN (0, 1)),
   can_override_messages INTEGER NOT NULL DEFAULT 0 CHECK (can_override_messages IN (0, 1)),
+  can_serve_entries     INTEGER NOT NULL DEFAULT 1 CHECK (can_serve_entries IN (0, 1)),   -- may serve the next person
+  can_remove_entries    INTEGER NOT NULL DEFAULT 1 CHECK (can_remove_entries IN (0, 1)),  -- may remove people from the line
   UNIQUE (user_id, queue_id),
   CHECK (can_create_roles = 0 OR can_assign_roles = 1),
   CHECK (can_override_messages = 0 OR can_create_links = 1)

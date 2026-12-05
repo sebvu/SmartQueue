@@ -72,6 +72,12 @@ export function migrate(db: Db): void {
     db.exec("DELETE FROM session");
     db.exec("ALTER TABLE session ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''");
   }
+  // Owners can now choose whether each admin may serve and remove people. Existing admins keep both.
+  for (const column of ["can_serve_entries", "can_remove_entries"]) {
+    if (!hasColumn("admin_permission", column)) {
+      db.exec(`ALTER TABLE admin_permission ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 1 CHECK (${column} IN (0, 1))`);
+    }
+  }
 }
 
 // Demo data only: a finished visit started being served partway through, and the visit

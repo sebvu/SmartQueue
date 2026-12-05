@@ -197,3 +197,22 @@ PDF answer: a file named `queuesmart-<type>-<date>.pdf` (landscape pages with th
 Errors use the usual shape: 400 VALIDATION_ERROR (bad type, bad date, from after to, bad format), 403 FORBIDDEN, 404 NOT_FOUND.
 
 The page for this is `/reports`.
+
+## 15. Queue admins and their permissions (owners only)
+
+The owner of an organization chooses who helps run each queue and what each helper may do.
+The panel for this is in the admin dashboard: open a queue with Manage queue and scroll to "Admins for this queue".
+
+| Method and path | Body | What it does |
+|---|---|---|
+| GET `/api/queues/:queueId/admins` | | Lists the queue's admins: `{ userId, name, email, canServeEntries, canRemoveEntries }` |
+| POST `/api/queues/:queueId/admins` | `{ email, canServeEntries?, canRemoveEntries? }` | Makes that account an admin of the queue (both default to true) |
+| PATCH `/api/queues/:queueId/admins/:userId` | `{ canServeEntries?, canRemoveEntries? }` | Changes what the admin may do |
+| DELETE `/api/queues/:queueId/admins/:userId` | | Stops them being an admin of the queue |
+
+Errors: 401 not logged in, 403 not the owner of that organization, 404 unknown queue, email or admin,
+409 already an admin, 400 bad input (including adding the owner).
+
+The checks: `PATCH /api/serveUser` needs `canServeEntries` and `PATCH /api/removeUser` needs `canRemoveEntries`
+(see `requireLinePermission` in access.ts). The owner can always do both. Reports are open to owners and to anyone
+who is an admin of at least one queue, for their own queues only.

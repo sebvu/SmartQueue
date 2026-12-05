@@ -93,6 +93,8 @@ export type AdminPermission = {
   canCreateRoles: boolean; // requires canAssignRoles
   canCreateLinks: boolean;
   canOverrideMessages: boolean; // requires canCreateLinks
+  canServeEntries?: boolean; // may serve the next person (true when left out)
+  canRemoveEntries?: boolean; // may remove people from the line (true when left out)
 };
 
 // Named AppNotification because browsers already have a built-in Notification type.
