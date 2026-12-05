@@ -47,6 +47,21 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Queue assistant
+
+Sign in and open **Queue assistant** in the sidebar. Ask for your current queue
+status, position, or estimated wait. You can also ask how to get started, why you
+can’t join a queue, or where to find alerts, past visits, and account details. The
+assistant links to the relevant screen. Try asking for your status again after an
+admin advances the queue to see the updated answer.
+
+To enable AI question matching, get a key from [Google AI Studio](https://aistudio.google.com/api-keys),
+set `GEMINI_API_KEY` in your local `.env.local`, and restart the server. The
+default is `gemini-3.1-flash-lite`, which has a free tier. You can override it
+with `GEMINI_MODEL`. Gemini receives the question text to identify what the
+user is asking. SmartQueue reads the current queue data locally and builds the
+answer. Common queue questions still work without a key or if Gemini is unavailable.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
