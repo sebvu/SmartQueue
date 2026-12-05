@@ -150,14 +150,25 @@ export default function ReportsPage() {
           >
             Clear filters
           </button>
-          {status === "ready" && !dateOrderWrong ? (
-            <a className={`${styles["reports__button"]} ${styles["reports__button--primary"]}`} href={`/api/admin/reports?${query}&format=csv`} download>
-              Download CSV
-            </a>
-          ) : (
-            <span className={`${styles["reports__button"]} ${styles["reports__button--primary"]} ${styles["reports__button--disabled"]}`} aria-disabled="true">
-              Download CSV
-            </span>
+          {(["csv", "pdf"] as const).map((format) =>
+            status === "ready" && !dateOrderWrong ? (
+              <a
+                key={format}
+                className={`${styles["reports__button"]} ${styles["reports__button--primary"]}`}
+                href={`/api/admin/reports?${query}&format=${format}`}
+                download
+              >
+                Download {format.toUpperCase()}
+              </a>
+            ) : (
+              <span
+                key={format}
+                className={`${styles["reports__button"]} ${styles["reports__button--primary"]} ${styles["reports__button--disabled"]}`}
+                aria-disabled="true"
+              >
+                Download {format.toUpperCase()}
+              </span>
+            ),
           )}
         </div>
       </section>
