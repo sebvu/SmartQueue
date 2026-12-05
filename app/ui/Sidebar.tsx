@@ -40,6 +40,16 @@ const SECONDARY_LINKS = [
     label: "Profile",
     path: "M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z",
   },
+  {
+    href: "/admin-dashboard",
+    label: "Admin",
+    path: "M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z",
+  },
+  {
+    href: "/reports",
+    label: "Reports",
+    path: "M5 3h14v18H5Zm3 4v2h8V7Zm0 4v2h8v-2Zm0 4v2h5v-2Z",
+  },
 ];
 
 const ADMIN_LINK = {
@@ -56,11 +66,7 @@ type SidebarProps = {
   collapsed: boolean;
 };
 
-export default function Sidebar({
-  onNavigate,
-  open,
-  collapsed,
-}: SidebarProps) {
+export default function Sidebar({ onNavigate, open, collapsed }: SidebarProps) {
   const pathname = usePathname();
   const { session } = useSession();
 
@@ -105,9 +111,14 @@ export default function Sidebar({
         </ul>
       </nav>
 
-      <Link href="/join-queue" className={styles["sidebar__cta"]} onClick={onNavigate}>
+      <Link
+        href="/join-queue"
+        className={styles["sidebar__cta"]}
+        onClick={onNavigate}
+      >
         + Join a queue
       </Link>
     </aside>
   );
 }
+

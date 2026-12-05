@@ -42,3 +42,12 @@ The API still shows a service and its queue as one object (`Queue` in `types.ts`
 - `/api/userAuth` now hashes passwords (it shares the code behind `/api/auth/*`).
 - New: `GET` and `PATCH /api/me/profile`. `/api/auth/me` now includes `role`.
 - `serveUser` runs in one transaction (finish the current person and start the next together).
+
+## Reports and `served_at` (Final Project)
+
+`queue_entry.served_at` is new. It holds the time service started (when the status became SERVING).
+Average wait = `served_at - joined_at`. Average service time = `ended_at - served_at` (completed visits only).
+It is filled in by `setEntryStatus` and `advanceQueue` in repo.ts.
+
+Existing local databases are upgraded automatically: `migrate()` in db.ts adds the column if it is missing,
+so nobody has to delete `data/smartqueue.db`. The report SQL lives in `reportQueries.ts` and only reads data.

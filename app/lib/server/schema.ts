@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS queue_entry (
   user_id    TEXT NOT NULL REFERENCES user_credentials(user_id) ON DELETE CASCADE,
   position   INTEGER CHECK (position IS NULL OR position >= 1),
   joined_at  TEXT NOT NULL,
+  served_at  TEXT,  -- when service started (status became SERVING); used for wait-time reports
   ended_at   TEXT,
   status     TEXT NOT NULL DEFAULT 'WAITING'
                CHECK (status IN ('PENDING_APPROVAL', 'WAITLISTED', 'WAITING', 'FIRST_IN_LINE',

@@ -173,3 +173,27 @@ else { /* json.error.message, and json.error.fields.email / .username / .passwor
 (a JSON object up to 1000 characters, or `null`). Bad values give a 400 `VALIDATION_ERROR` with a message per field.
 
 Account objects from `/api/auth/*` now include `role` (`USER` or `ADMIN`), and queue objects include `serviceId`.
+
+## 14. Reports (Final Project, admins only)
+
+`GET /api/admin/reports`
+
+Who can use it: logged-in users whose role is ADMIN. Everyone else gets 401 (not logged in) or 403 (not an admin).
+An admin only sees data for queues they own (through their organization) or have admin permission on.
+
+Query parameters (all optional):
+
+| Name | Values | Meaning |
+|---|---|---|
+| type | summary (default), queues, users, history | Which report |
+| from, to | YYYY-MM-DD | Only visits that joined on or between these dates |
+| queueId | a queue id | Only this queue (must be one the admin can see) |
+| format | json (default), csv, pdf | csv and pdf download a file |
+
+JSON answer: `{ data: { type, title, description, generatedAt, filters, columns, rows, queues } }`.
+CSV answer: a file named `queuesmart-<type>-<date>.csv` (opens in Excel; dangerous cells such as `=1+1` are neutralized).
+PDF answer: a file named `queuesmart-<type>-<date>.pdf` (landscape pages with the same columns and rows, built with pdf-lib in `pdf.ts`).
+
+Errors use the usual shape: 400 VALIDATION_ERROR (bad type, bad date, from after to, bad format), 403 FORBIDDEN, 404 NOT_FOUND.
+
+The page for this is `/reports`.

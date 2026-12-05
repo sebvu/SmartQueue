@@ -1,79 +1,250 @@
-import { NextResponse } from 'next/server'
-import type { QueueEntry } from '@/app/lib/server/types';
-import { getPosition } from '@/app/lib/server/queueLogic';
-import { findActiveEntry, findQueue, insertEntry, setEntryStatus } from '@/app/lib/server/repo';
-import { generateId } from '@/app/lib/server/store';
+import { NextResponse } from "next/server";
 
-export async function POST(req: Request) {
-    try {
-        const body = await req.json();
+import { requireUser } from "@/app/lib/server/auth";
+import { ApiError } from "@/app/lib/server/http";
 
-        const queue = findQueue(body.queueId);
+import {
+  findQueue,
+  findActiveEntry,
+  insertEntry,
+  setEntryStatus,
+  getEntryPosition,
+  countEntries,
+} from "@/app/lib/server/repo";
 
-        if (!queue || !queue.isActive || !queue.isOpen) {
-            return NextResponse.json(
-                { error: "Queue not found or not open" },
-                { status: 404 }
-            );
-        }
+import { generateId } from "@/app/lib/server/store";
 
-        const existingEntry = findActiveEntry(body.userId, body.queueId, ["WAITING", "SERVING"]);
+import type { QueueEntry, EntryStatus } from "@/app/lib/server/types";
 
-        if (existingEntry) {
-            return NextResponse.json(
-                { error: "Already joined this queue" },
-                { status: 409 }
-            );
-        }
+const ACTIVE_STATUSES: EntryStatus[] = [
+  "PENDING_APPROVAL",
+  "WAITLISTED",
+  "WAITING",
+  "FIRST_IN_LINE",
+  "SERVING",
+];
 
-        const newEntry: QueueEntry = {
-            entryId: generateId(),
-            userId: body.userId,
-            queueId: body.queueId,
-            joinedAt: new Date().toISOString(),
-            endedAt: null,
-            status: 'WAITING',
-            roleIds: body.roleIds ?? []
-        };
-        insertEntry(newEntry);
-        return NextResponse.json(newEntry, { status: 201 });
-    } catch {
-        return NextResponse.json({ error: "didn't join queue oops" }, { status: 500 });
-    }
+function handleError(error: unknown, message: string) {
+  if (error instanceof ApiError) {
+    return NextResponse.json(
+      { error: error.message },
+      { status: error.status }
+    );
+  }
+
+  console.error(message, error);
+
+  return NextResponse.json(
+    { error: message },
+    { status: 500 }
+  );
 }
 
-// finding queue position
-export async function GET(req: Request) {
-    try {
-        const body = await req.json();
+// GET: Get the logged-in user's entry and position in a queue.
+export async function GET(request: Request) {
+  try {
+    const user = requireUser(request);
 
-        const entry = findActiveEntry(body.userId, body.queueId, ["WAITING", "SERVING"]);
-        if (!entry) {
-            return NextResponse.json( { error: "No entry found" }, { status: 404 });
-        }
+    const { searchParams } = new URL(request.url);
+    const queueId = searchParams.get("queueId");
 
-        const pos = getPosition(entry)
-
-        return NextResponse.json(pos, { status: 200 })
-    } catch {
-        return NextResponse.json( { error: "Not found" }, { status: 500 })
+    if (!queueId) {
+      return NextResponse.json(
+        { error: "queueId is required" },
+        { status: 400 }
+      );
     }
+
+    const queue = findQueue(queueId);
+
+    if (!queue) {
+      return NextResponse.json(
+        { error: "Queue not found" },
+        { status: 404 }
+      );
+    }
+
+    const entry = findActiveEntry(
+      user.userId,
+      queueId,
+      ACTIVE_STATUSES
+    );
+
+    if (!entry) {
+      return NextResponse.json(
+        { entry: null, position: null },
+        { status: 200 }
+      );
+    }
+
+    const position = getEntryPosition(entry.entryId);
+
+    return NextResponse.json(
+      {
+        entry,
+        position,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    return handleError(error, "Failed to retrieve queue entry");
+  }
 }
 
-// leaving a queue
-export async function PATCH(req: Request) {
-    try {
-        const body = await req.json();
+// POST: Join a queue.
+export async function POST(request: Request) {
+  try {
+    const user = requireUser(request);
+    const body = await request.json();
 
-        const entry = findActiveEntry(body.userId, body.queueId, ["WAITING", "SERVING"]);
-        if (!entry) {
-            return NextResponse.json( { error: "No entry found" }, { status: 404 });
-        }
+    const { queueId, roleIds = [] } = body;
 
-        const left = setEntryStatus(entry.entryId, "CANCELLED", new Date().toISOString());
-
-        return NextResponse.json(left, { status: 200 });
-    } catch {
-        return NextResponse.json( { error: "Failed to leave queue" }, { status: 500 });
+    if (!queueId || typeof queueId !== "string") {
+      return NextResponse.json(
+        { error: "A valid queueId is required" },
+        { status: 400 }
+      );
     }
+
+    if (
+      !Array.isArray(roleIds) ||
+      !roleIds.every((id) => typeof id === "string")
+    ) {
+      return NextResponse.json(
+        { error: "roleIds must be an array of strings" },
+        { status: 400 }
+      );
+    }
+
+    const queue = findQueue(queueId);
+
+    if (!queue) {
+      return NextResponse.json(
+        { error: "Queue not found" },
+        { status: 404 }
+      );
+    }
+
+    if (!queue.isActive || !queue.isOpen) {
+      return NextResponse.json(
+        { error: "This queue is currently closed" },
+        { status: 400 }
+      );
+    }
+
+    // Prevent the same user from joining the same queue multiple times.
+    const existingEntry = findActiveEntry(
+      user.userId,
+      queueId,
+      ACTIVE_STATUSES
+    );
+
+    if (existingEntry) {
+      return NextResponse.json(
+        {
+          error: "You already have an active entry in this queue",
+          entry: existingEntry,
+        },
+        { status: 409 }
+      );
+    }
+
+    // Check the queue's capacity.
+    const currentCount = countEntries(queueId, ACTIVE_STATUSES);
+
+    if (currentCount >= queue.maxCapacity) {
+      return NextResponse.json(
+        { error: "This queue has reached its maximum capacity" },
+        { status: 409 }
+      );
+    }
+
+    const newEntry: QueueEntry = {
+      entryId: generateId(),
+      userId: user.userId,
+      queueId,
+      joinedAt: new Date().toISOString(),
+      endedAt: null,
+      status: "WAITING",
+      roleIds,
+    };
+
+    insertEntry(newEntry);
+
+    const position = getEntryPosition(newEntry.entryId);
+
+    return NextResponse.json(
+      {
+        message: "Successfully joined queue",
+        entry: newEntry,
+        position,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    return handleError(error, "Failed to join queue");
+  }
+}
+
+// PATCH: Leave a queue.
+export async function PATCH(request: Request) {
+  try {
+    const user = requireUser(request);
+    const body = await request.json();
+
+    const { queueId } = body;
+
+    if (!queueId || typeof queueId !== "string") {
+      return NextResponse.json(
+        { error: "A valid queueId is required" },
+        { status: 400 }
+      );
+    }
+
+    const queue = findQueue(queueId);
+
+    if (!queue) {
+      return NextResponse.json(
+        { error: "Queue not found" },
+        { status: 404 }
+      );
+    }
+
+    // Find the entry belonging to the authenticated user.
+    const entry = findActiveEntry(
+      user.userId,
+      queueId,
+      ACTIVE_STATUSES
+    );
+
+    if (!entry) {
+      return NextResponse.json(
+        { error: "You do not have an active entry in this queue" },
+        { status: 404 }
+      );
+    }
+
+    if (entry.status === "SERVING") {
+      return NextResponse.json(
+        { error: "You cannot leave while currently being served" },
+        { status: 400 }
+      );
+    }
+
+    const updatedEntry = setEntryStatus(
+      entry.entryId,
+      "CANCELLED",
+      new Date().toISOString()
+    );
+
+    return NextResponse.json(
+      {
+        message: "Successfully left queue",
+        entry: updatedEntry,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    return handleError(error, "Failed to leave queue");
+  }
 }

@@ -78,6 +78,7 @@ export type QueueEntry = {
   userId: string;
   queueId: string;
   joinedAt: string;
+  servedAt?: string | null; // when service started; null or missing until the entry is SERVING
   endedAt: string | null; // set for COMPLETED, CANCELLED, REMOVED; null while active
   status: EntryStatus;
   roleIds: string[]; // replaces the queue_entry_roles junction table

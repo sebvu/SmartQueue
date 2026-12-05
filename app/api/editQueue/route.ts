@@ -1,34 +1,63 @@
-import { NextResponse } from 'next/server'
-import { findQueue, updateQueue, type QueueChanges } from '@/app/lib/server/repo'
+import { NextResponse } from "next/server";
+import { requireUser } from "@/app/lib/server/auth";
+import {
+  findQueue,
+  findOrganization,
+  updateQueue,
+} from "@/app/lib/server/repo";
+import { ApiError } from "@/app/lib/server/http";
+import type { QueueChanges } from "@/app/lib/server/repo";
 
-export async function PATCH(req: Request) {
-    try {
-        const body = await req.json();
+export async function PATCH(request: Request) {
+  try {
+    const user = requireUser(request);
+    const body = await request.json();
 
-        const queueId = body.queueId;
-        const name = body.name;
-        const desc = body.description;
-        const expected = body.expectedDurationMinutes;
-        const priority = body.priorityLevel;
-        const isOpen = body.isOpen;
-        const maxCapacity = body.maxCapacity;
+    const { queueId, ...changes } = body;
 
-        if (!findQueue(queueId)) {
-            return NextResponse.json({error: "invalid queue id"}, {status: 404});
-        }
-
-        const changes: QueueChanges = {};
-        if (name) changes.name = name;
-        if (desc) changes.description = desc;
-        if (expected !== undefined) changes.expectedDurationMinutes = expected;
-        if (priority) changes.priorityLevel = priority;
-        if (isOpen !== undefined) changes.isOpen = isOpen;
-        if (maxCapacity) changes.maxCapacity = maxCapacity;
-
-        // The database rejects values that break its rules, and that becomes a 400 below.
-        const updated = updateQueue(queueId, changes);
-        return NextResponse.json(updated, { status: 200 });
-    } catch {
-        return NextResponse.json({error: "Invalid details"}, {status: 400})
+    if (!queueId) {
+      return NextResponse.json(
+        { error: "queueId is required" },
+        { status: 400 }
+      );
     }
+
+    const queue = findQueue(queueId);
+
+    if (!queue) {
+      return NextResponse.json(
+        { error: "Queue not found" },
+        { status: 404 }
+      );
+    }
+
+    const organization = findOrganization(queue.orgId);
+
+    if (!organization || organization.ownerId !== user.userId) {
+      return NextResponse.json(
+        { error: "You do not have permission to edit this queue" },
+        { status: 403 }
+      );
+    }
+
+    const updatedQueue = updateQueue(
+      queueId,
+      changes as QueueChanges
+    );
+
+    return NextResponse.json(updatedQueue, { status: 200 });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
+
+    console.error("Failed to update queue:", error);
+    return NextResponse.json(
+      { error: "Failed to update queue" },
+      { status: 500 }
+    );
+  }
 }

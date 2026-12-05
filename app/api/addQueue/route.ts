@@ -1,33 +1,77 @@
-import { NextResponse } from 'next/server'
-import { insertQueue } from '@/app/lib/server/repo';
-import { generateId } from '@/app/lib/server/store';
+import { NextResponse } from "next/server";
+import { requireUser } from "@/app/lib/server/auth";
+import {
+  findOrganization,
+  insertQueue,
+} from "@/app/lib/server/repo";
+import { generateId } from "@/app/lib/server/store";
+import { ApiError } from "@/app/lib/server/http";
+import type { Queue } from "@/app/lib/server/types";
 
-export async function POST(req: Request) {
-    try {
-        const body = await req.json();
-        const newQueue = {
-            queueId: typeof body.queueId === 'string' && body.queueId ? body.queueId : generateId(),
-            serviceId: generateId(),
-            orgId: body.orgId,
-            name: body.name,
-            description: body.description,
-            expectedDurationMinutes: body.expectedDurationMinutes,
-            priorityLevel: body.priorityLevel,
-            isActive: true,
-            isOpen: true,
-            maxCapacity: body.maxCapacity,
-            createdAt: new Date().toISOString(),
-        };
+export async function POST(request: Request) {
+  try {
+    const user = requireUser(request);
+    const body = await request.json();
 
-        // The database checks every field (required, length, type, allowed values).
-        try {
-            insertQueue(newQueue);
-        } catch {
-            return NextResponse.json({ error: "Invalid queue details" }, { status: 400 });
-        }
+    const {
+      orgId,
+      name,
+      description,
+      expectedDurationMinutes,
+      priorityLevel,
+      maxCapacity,
+    } = body;
 
-        return NextResponse.json(newQueue, { status: 201 });
-    } catch {
-        return NextResponse.json( { error: "failed bozoz" }, { status: 500 });
+    if (
+      !orgId ||
+      !name ||
+      typeof expectedDurationMinutes !== "number" ||
+      expectedDurationMinutes <= 0
+    ) {
+      return NextResponse.json(
+        { error: "Missing or invalid queue information" },
+        { status: 400 }
+      );
     }
+
+    const organization = findOrganization(orgId);
+
+    if (!organization || organization.ownerId !== user.userId) {
+      return NextResponse.json(
+        { error: "You do not have permission to create a queue for this organization" },
+        { status: 403 }
+      );
+    }
+
+    const newQueue: Queue = {
+      queueId: generateId(),
+      serviceId: generateId(),
+      orgId,
+      name,
+      description: description ?? "",
+      expectedDurationMinutes,
+      priorityLevel: priorityLevel ?? "LOW",
+      isActive: true,
+      isOpen: true,
+      maxCapacity: maxCapacity ?? 50,
+      createdAt: new Date().toISOString(),
+    };
+
+    insertQueue(newQueue);
+
+    return NextResponse.json(newQueue, { status: 201 });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
+
+    console.error("Failed to create queue:", error);
+    return NextResponse.json(
+      { error: "Failed to create queue" },
+      { status: 500 }
+    );
+  }
 }
