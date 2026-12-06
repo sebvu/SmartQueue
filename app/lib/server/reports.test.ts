@@ -4,15 +4,17 @@ import { GET as reportsGet } from "@/app/api/admin/reports/route";
 import { createSession } from "./auth";
 import { csvCell, toCsv } from "./csv";
 import { getDb, migrate, seedServedAt } from "./db";
+import { createOrganization } from "./organizationService";
 import { joinQueue } from "./queueUserService";
 import * as repo from "./repo";
-import { generateReport, reportToCsv, reportableQueues } from "./reportService";
+import { generateReport, reportToCsv, reportableOrganizations, reportableQueues } from "./reportService";
 import { resetStore } from "./store";
 
 // Tests for the reporting module: who may see reports, the filters, the numbers, and the CSV export.
 const ADMIN = "u2"; // Adam Admin: admin permission on q1, q2, q4
 const OWNER = "u1"; // Olivia Owner: owns the whole University Student Services organization (q1 to q5)
 const USER = "u3"; // Sam Student: a normal user
+const ADMIN_ONLY = "u5"; // Casey Student: admin permission on q7 only, no owned organization
 
 const as = async (userId: string | null, query = "") =>
   new Request(`http://x/api/admin/reports${query}`, {
@@ -26,6 +28,12 @@ const metric = async (userId: string, name: string, params = {}) =>
 
 beforeEach(async () => {
   await resetStore();
+  // ADMIN_ONLY belongs to o2 only through this permission, never by owning an organization.
+  await repo.insertAdminPermission({
+    permissionId: "p-t4", userId: ADMIN_ONLY, queueId: "q7",
+    canApproveEntries: false, canAssignRoles: false, canCreateRoles: false,
+    canCreateLinks: false, canOverrideMessages: false,
+  });
 });
 
 describe("csv", () => {
@@ -57,10 +65,14 @@ describe("who can see reports", () => {
   it("needs login (401)", async () => {
     expect((await reportsGet(await as(null))).status).toBe(401);
   });
-  it("refuses normal users (403)", async () => {
+  it("gives normal users an empty report", async () => {
     const res = await reportsGet(await as(USER));
-    expect(res.status).toBe(403);
-    expect((await json(res)).error.code).toBe("FORBIDDEN");
+    expect(res.status).toBe(200);
+    const data = (await json(res)).data;
+    expect(data.type).toBe("summary");
+    expect(data.queues).toEqual([]);
+    expect(data.organizations).toEqual([]);
+    expect((await report(USER, { type: "queues" })).rows).toEqual([]);
   });
   it("lets an admin see only the queues they are allowed to manage", async () => {
     expect((await reportableQueues((await repo.findUserById(ADMIN))!)).map((q) => q.queueId).sort()).toEqual(["q1", "q2", "q4"]);
@@ -74,6 +86,47 @@ describe("who can see reports", () => {
   it("can narrow to one queue", async () => {
     const rows = (await report(ADMIN, { type: "queues", queueId: "q2" })).rows;
     expect(rows.map((r) => r.service)).toEqual(["Financial Aid"]);
+  });
+});
+
+describe("organization scope", () => {
+  it("scopes an owner's report to the selected organization", async () => {
+    const data = await report(OWNER, { type: "queues", orgId: "o1" });
+    expect(data.rows.map((r) => r.queueId).sort()).toEqual(["q1", "q2", "q3", "q4", "q5"]);
+    expect(data.organizations).toEqual([{ orgId: "o1", name: "University Student Services" }]);
+    expect(data.queues.every((q) => q.orgId === "o1")).toBe(true);
+  });
+  it("scopes an admin to their own queues inside the selected organization", async () => {
+    const data = await report(ADMIN, { type: "queues", orgId: "o1" });
+    expect(data.rows.map((r) => r.queueId).sort()).toEqual(["q1", "q2", "q4"]);
+    expect(data.organizations).toEqual([{ orgId: "o1", name: "University Student Services" }]);
+  });
+  it("lets an admin-only account report on the organization they administer", async () => {
+    expect((await reportableOrganizations((await repo.findUserById(ADMIN_ONLY))!)).map((o) => o.orgId)).toEqual(["o2"]);
+    const data = await report(ADMIN_ONLY, { type: "queues", orgId: "o2" });
+    expect(data.organizations).toEqual([{ orgId: "o2", name: "Campus Recreation" }]);
+    expect(data.queues.map((q) => q.queueId)).toEqual(["q7"]);
+  });
+  it("refuses a foreign organization (403) and reports a missing one (404)", async () => {
+    await expect(report(ADMIN, { orgId: "o2" })).rejects.toThrow(expect.objectContaining({ status: 403 }));
+    await expect(report(ADMIN, { orgId: "nope" })).rejects.toThrow(expect.objectContaining({ status: 404 }));
+  });
+  it("refuses a queue from a different organization (403)", async () => {
+    await expect(report(ADMIN, { queueId: "q6", orgId: "o1" })).rejects.toThrow(expect.objectContaining({ status: 403 }));
+  });
+  it("downloads CSV for one organization only", async () => {
+    const res = await reportsGet(await as(OWNER, "?orgId=o1&type=queues&format=csv"));
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toContain("General Advising");
+    expect(text).not.toContain("Equipment Checkout");
+  });
+  it("returns a ready empty report for an owner with no queues", async () => {
+    await createOrganization(USER, "Sam's Fair");
+    const data = await report(USER, { type: "summary" });
+    expect(data.queues).toEqual([]);
+    expect(data.organizations.map((o) => o.name)).toEqual(["Sam's Fair"]);
+    expect(data.rows.find((r) => r.metric === "Queues included")!.value).toBe(0);
   });
 });
 
