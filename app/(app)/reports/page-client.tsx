@@ -83,7 +83,6 @@ export default function PageClient() {
       if (cancelled) return;
       if (result.ok && result.data) {
         const returnedOrganizations = result.data.organizations;
-        const selectedOrgReturned = returnedOrganizations.some((o) => o.orgId === organizationId);
         // A report scoped to one organization only returns that organization. Merge it into the
         // known options instead of replacing them, so a multi-organization admin keeps the rest.
         setOrganizationOptions((prev) => {
@@ -91,12 +90,9 @@ export default function PageClient() {
           // only carry the chosen organization, so they merge into what is already known.
           const merged = new Map(organizationId ? prev.map((o) => [o.orgId, o]) : []);
           for (const organization of returnedOrganizations) merged.set(organization.orgId, organization);
-          // The selected organization is gone from the allowed set (an empty scoped response).
-          if (organizationId && !selectedOrgReturned) merged.delete(organizationId);
           return [...merged.values()];
         });
         setQueueOptions(result.data.queues);
-        if (organizationId && !selectedOrgReturned) setOrganizationId("");
         if (!autoSelectedOrganization.current && returnedOrganizations.length === 1) {
           autoSelectedOrganization.current = true;
           setOrganizationId(returnedOrganizations[0].orgId);
@@ -107,7 +103,20 @@ export default function PageClient() {
       } else if (result.status === 403 && !queueId && !activeOrganizationId) {
         setAnswer({ query, status: "forbidden" });
       } else {
-        setAnswer({ query, status: "error", message: result.message ?? "Could not load the report." });
+        // A scoped request answers 403 when the organization is no longer reportable and 404 when
+        // it is gone. Drop the dead scope, and pair the message with the unscoped query so it
+        // stays on screen while the retry runs; the state change re-runs the effect unscoped.
+        let answerQuery = query;
+        if ((result.status === 403 || result.status === 404) && activeOrganizationId) {
+          const retry = new URLSearchParams(query);
+          retry.delete("orgId");
+          retry.delete("queueId");
+          setOrganizationOptions((prev) => prev.filter((o) => o.orgId !== activeOrganizationId));
+          setOrganizationId("");
+          setQueueId("");
+          answerQuery = retry.toString();
+        }
+        setAnswer({ query: answerQuery, status: "error", message: result.message ?? "Could not load the report." });
       }
     });
     return () => {
