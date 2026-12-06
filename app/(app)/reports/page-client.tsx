@@ -17,7 +17,8 @@ type ReportData = {
   generatedAt: string;
   columns: Column[];
   rows: Record<string, Cell>[];
-  queues: { queueId: string; name: string }[];
+  queues: { queueId: string; name: string; orgId: string }[];
+  organizations: { orgId: string; name: string }[];
 };
 
 const REPORT_TYPES = [
@@ -47,6 +48,8 @@ export default function PageClient() {
   const [type, setType] = useState("summary");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [organizationId, setOrganizationId] = useState("");
+  const [organizationOptions, setOrganizationOptions] = useState<ReportData["organizations"]>([]);
   const [queueId, setQueueId] = useState("");
   const [queueOptions, setQueueOptions] = useState<ReportData["queues"]>([]);
   // The answer is stored together with the query it belongs to. While the stored query
@@ -63,16 +66,24 @@ export default function PageClient() {
     const params = new URLSearchParams({ type });
     if (from) params.set("from", from);
     if (to) params.set("to", to);
+    if (organizationId) params.set("orgId", organizationId);
     if (queueId) params.set("queueId", queueId);
     return params.toString();
-  }, [type, from, to, queueId]);
+  }, [type, from, to, organizationId, queueId]);
 
   useEffect(() => {
     let cancelled = false;
     apiRequest<ReportData>(`/api/admin/reports?${query}`, "GET").then((result) => {
       if (cancelled) return;
       if (result.ok && result.data) {
+        setOrganizationOptions(result.data.organizations);
         setQueueOptions(result.data.queues);
+        // A report scoped to one organization only returns that organization. Keep it selected
+        // so the option list does not collapse to a blank select, and pick it automatically when
+        // it is the only one there is.
+        if (result.data.organizations.length === 1) {
+          setOrganizationId(result.data.organizations[0].orgId);
+        }
         setAnswer({ query, status: "ready", report: result.data });
       } else if (result.status === 401) {
         setAnswer({ query, status: "login" });
@@ -93,6 +104,8 @@ export default function PageClient() {
   const message = current?.message ?? "";
 
   const dateOrderWrong = from !== "" && to !== "" && from > to;
+  const visibleQueues = organizationId ? queueOptions.filter((q) => q.orgId === organizationId) : queueOptions;
+  const noQueuesOrOrganizations = report !== null && report.queues.length === 0 && report.organizations.length === 0;
 
   return (
     <main className={styles["reports"]}>
@@ -102,7 +115,7 @@ export default function PageClient() {
         </Link>
         <h1 className={styles["reports__title"]}>Reports</h1>
         <p className={styles["reports__subtitle"]}>
-          See how your queues are being used and download the data as a CSV file.
+          See how one queue or a whole organization is being used and download the data as a CSV file.
         </p>
       </header>
 
@@ -118,10 +131,34 @@ export default function PageClient() {
           </select>
         </label>
         <label className={styles["reports__field"]}>
+          <span className={styles["reports__label"]}>Organization</span>
+          <select
+            className={styles["reports__input"]}
+            value={organizationId}
+            disabled={organizationOptions.length === 0}
+            onChange={(e) => {
+              setOrganizationId(e.target.value);
+              setQueueId("");
+            }}
+          >
+            <option value="">All organizations</option>
+            {organizationOptions.map((o) => (
+              <option key={o.orgId} value={o.orgId}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={styles["reports__field"]}>
           <span className={styles["reports__label"]}>Queue</span>
-          <select className={styles["reports__input"]} value={queueId} onChange={(e) => setQueueId(e.target.value)}>
+          <select
+            className={styles["reports__input"]}
+            value={queueId}
+            disabled={visibleQueues.length === 0}
+            onChange={(e) => setQueueId(e.target.value)}
+          >
             <option value="">All my queues</option>
-            {queueOptions.map((q) => (
+            {visibleQueues.map((q) => (
               <option key={q.queueId} value={q.queueId}>
                 {q.name}
               </option>
@@ -143,6 +180,7 @@ export default function PageClient() {
             onClick={() => {
               setFrom("");
               setTo("");
+              setOrganizationId("");
               setQueueId("");
             }}
           >
@@ -183,7 +221,14 @@ export default function PageClient() {
         {status === "error" && !dateOrderWrong && <p className={styles["reports__notice"]}>{message}</p>}
       </div>
 
-      {status === "ready" && report && (
+      {status === "ready" && noQueuesOrOrganizations && (
+        <p className={styles["reports__notice"]}>
+          You do not manage any queues yet.{" "}
+          <Link href="/admin-dashboard">Create an organization and a queue</Link> to start reporting.
+        </p>
+      )}
+
+      {status === "ready" && report && !noQueuesOrOrganizations && (
         <section className={styles["reports__result"]}>
           <h2 className={styles["reports__result-title"]}>{report.title}</h2>
           <p className={styles["reports__result-text"]}>{report.description}</p>
