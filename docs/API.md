@@ -62,7 +62,7 @@ Position is 1-based among `WAITING` entries, ordered by highest role `priorityWe
 | POST `/api/organizations` | U | create an organization the caller owns |
 | GET `/api/queues` | U | active queues, with `isOpen`, current size |
 | GET `/api/queues/:queueId` | U | one queue, with the caller's position if in it |
-| POST `/api/queues` | O | create queue |
+| POST `/api/addQueue` | O | create a queue in an owned organization |
 | PATCH `/api/queues/:queueId` | A | edit fields, open/close, deactivate (`isActive`) |
 | GET `/api/queues/:queueId/entries` | A | full line with positions, plus SERVING person |
 | POST `/api/queues/:queueId/serve-next` | A | finish SERVING person, promote next WAITING to SERVING |
@@ -355,4 +355,4 @@ long name), 401 not signed in.
 
 The owner is the only account that may create queues in the organization (through `POST /api/addQueue`, which
 needs its `orgId`) and the only one that may appoint queue admins. Other people work in it by being made a queue
-admin. Use `GET /api/auth/me` to read the caller's `organizations` entries and their role in each.
+admin. Use `GET /api/auth/session` to read the caller's `organizations` entries and their role in each.
