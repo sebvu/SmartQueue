@@ -11,7 +11,7 @@ import { ApiError } from "@/app/lib/server/http";
 
 export async function GET(request: Request) {
   try {
-    const user = requireUser(request);
+    const user = await requireUser(request);
 
     const { searchParams } = new URL(request.url);
     const queueId = searchParams.get("queueId");
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const queue = findQueue(queueId);
+    const queue = await findQueue(queueId);
 
     if (!queue) {
       return NextResponse.json(
@@ -32,9 +32,9 @@ export async function GET(request: Request) {
       );
     }
 
-    const organization = findOrganization(queue.orgId);
+    const organization = await findOrganization(queue.orgId);
     const isOwner = organization?.ownerId === user.userId;
-    const isAssignedAdmin = hasAdminPermission(user.userId, queueId);
+    const isAssignedAdmin = await hasAdminPermission(user.userId, queueId);
 
     if (!isOwner && !isAssignedAdmin) {
       return NextResponse.json(
@@ -43,16 +43,16 @@ export async function GET(request: Request) {
       );
     }
 
-    const serving = listEntriesByQueue(queueId, ["SERVING"]);
+    const serving = await listEntriesByQueue(queueId, ["SERVING"]);
 
     // Waiting people in the order they will be served (priority roles first, then who joined first).
     const waiting = [
-      ...listEntriesByQueue(queueId, ["FIRST_IN_LINE"]),
-      ...listWaitingOrdered(queueId),
+      ...(await listEntriesByQueue(queueId, ["FIRST_IN_LINE"])),
+      ...(await listWaitingOrdered(queueId)),
     ];
 
     // People who asked to join a queue that needs approval.
-    const pending = listEntriesByQueue(queueId, ["PENDING_APPROVAL"]);
+    const pending = await listEntriesByQueue(queueId, ["PENDING_APPROVAL"]);
 
     return NextResponse.json(
       {

@@ -14,17 +14,19 @@ const ADMIN = "u2"; // Adam Admin: admin permission on q1, q2, q4
 const OWNER = "u1"; // Olivia Owner: owns the whole University Student Services organization (q1 to q5)
 const USER = "u3"; // Sam Student: a normal user
 
-const as = (userId: string | null, query = "") =>
+const as = async (userId: string | null, query = "") =>
   new Request(`http://x/api/admin/reports${query}`, {
-    headers: userId ? { authorization: `Bearer ${createSession(userId)}` } : {},
+    headers: userId ? { authorization: `Bearer ${await createSession(userId)}` } : {},
   });
 const json = async (r: Response) => (await r.json()) as any;
-const report = (userId: string, params: Parameters<typeof generateReport>[1] = {}) =>
-  generateReport(repo.findUserById(userId)!, params);
-const metric = (userId: string, name: string, params = {}) =>
-  report(userId, { type: "summary", ...params }).rows.find((r) => r.metric === name)!.value;
+const report = async (userId: string, params: Parameters<typeof generateReport>[1] = {}) =>
+  generateReport((await repo.findUserById(userId))!, params);
+const metric = async (userId: string, name: string, params = {}) =>
+  (await report(userId, { type: "summary", ...params })).rows.find((r) => r.metric === name)!.value;
 
-beforeEach(() => resetStore());
+beforeEach(async () => {
+  await resetStore();
+});
 
 describe("csv", () => {
   it("quotes values that contain commas, quotes or line breaks", () => {
@@ -53,74 +55,74 @@ describe("csv", () => {
 
 describe("who can see reports", () => {
   it("needs login (401)", async () => {
-    expect((await reportsGet(as(null))).status).toBe(401);
+    expect((await reportsGet(await as(null))).status).toBe(401);
   });
   it("refuses normal users (403)", async () => {
-    const res = await reportsGet(as(USER));
+    const res = await reportsGet(await as(USER));
     expect(res.status).toBe(403);
     expect((await json(res)).error.code).toBe("FORBIDDEN");
   });
-  it("lets an admin see only the queues they are allowed to manage", () => {
-    expect(reportableQueues(repo.findUserById(ADMIN)!).map((q) => q.queueId).sort()).toEqual(["q1", "q2", "q4"]);
-    expect(reportableQueues(repo.findUserById(OWNER)!).map((q) => q.queueId).sort()).toEqual(["q1", "q2", "q3", "q4", "q5"]);
-    expect(report(ADMIN).queues.length).toBe(3);
+  it("lets an admin see only the queues they are allowed to manage", async () => {
+    expect((await reportableQueues((await repo.findUserById(ADMIN))!)).map((q) => q.queueId).sort()).toEqual(["q1", "q2", "q4"]);
+    expect((await reportableQueues((await repo.findUserById(OWNER))!)).map((q) => q.queueId).sort()).toEqual(["q1", "q2", "q3", "q4", "q5"]);
+    expect((await report(ADMIN)).queues.length).toBe(3);
   });
-  it("refuses a queue the admin does not manage (403) and reports a missing queue (404)", () => {
-    expect(() => report(ADMIN, { queueId: "q6" })).toThrow(expect.objectContaining({ status: 403 }));
-    expect(() => report(ADMIN, { queueId: "nope" })).toThrow(expect.objectContaining({ status: 404 }));
+  it("refuses a queue the admin does not manage (403) and reports a missing queue (404)", async () => {
+    await expect(report(ADMIN, { queueId: "q6" })).rejects.toThrow(expect.objectContaining({ status: 403 }));
+    await expect(report(ADMIN, { queueId: "nope" })).rejects.toThrow(expect.objectContaining({ status: 404 }));
   });
-  it("can narrow to one queue", () => {
-    const rows = report(ADMIN, { type: "queues", queueId: "q2" }).rows;
+  it("can narrow to one queue", async () => {
+    const rows = (await report(ADMIN, { type: "queues", queueId: "q2" })).rows;
     expect(rows.map((r) => r.service)).toEqual(["Financial Aid"]);
   });
 });
 
 describe("input checks", () => {
-  const fields = (params: Parameters<typeof generateReport>[1]) => {
+  const fields = async (params: Parameters<typeof generateReport>[1]) => {
     try {
-      report(OWNER, params);
+      await report(OWNER, params);
     } catch (e: any) {
       return e.fields;
     }
   };
-  it("rejects an unknown report type", () => {
-    expect(fields({ type: "secrets" }).type).toBeTruthy();
+  it("rejects an unknown report type", async () => {
+    expect((await fields({ type: "secrets" })).type).toBeTruthy();
   });
-  it("rejects dates that are not real dates", () => {
-    expect(fields({ from: "12/01/2026" }).from).toBeTruthy();
-    expect(fields({ to: "2026-02-31" }).to).toBeTruthy();
+  it("rejects dates that are not real dates", async () => {
+    expect((await fields({ from: "12/01/2026" })).from).toBeTruthy();
+    expect((await fields({ to: "2026-02-31" })).to).toBeTruthy();
   });
-  it("rejects a From that is after To", () => {
-    expect(fields({ from: "2026-10-02", to: "2026-10-01" }).to).toBeTruthy();
+  it("rejects a From that is after To", async () => {
+    expect((await fields({ from: "2026-10-02", to: "2026-10-01" })).to).toBeTruthy();
   });
   it("rejects an unknown format on the route", async () => {
-    const res = await reportsGet(as(OWNER, "?format=xlsx"));
+    const res = await reportsGet(await as(OWNER, "?format=xlsx"));
     expect(res.status).toBe(400);
     expect((await json(res)).error.fields.format).toBeTruthy();
   });
   it("turns the same errors into 400 responses", async () => {
-    expect((await reportsGet(as(OWNER, "?type=nope"))).status).toBe(400);
+    expect((await reportsGet(await as(OWNER, "?type=nope"))).status).toBe(400);
   });
 });
 
 describe("numbers (demo data)", () => {
-  it("summarizes usage for the admin's three queues", () => {
-    expect(metric(ADMIN, "Queues included")).toBe(3);
-    expect(metric(ADMIN, "Total visits (joins)")).toBe(16);
-    expect(metric(ADMIN, "Different people")).toBe(6);
-    expect(metric(ADMIN, "People served")).toBe(4);
-    expect(metric(ADMIN, "Served rate (%)")).toBe(25);
-    expect(metric(ADMIN, "Waiting now")).toBe(9);
-    expect(metric(ADMIN, "Being served now")).toBe(1);
-    expect(metric(ADMIN, "Busiest queue")).toBe("General Advising (8 joins)");
+  it("summarizes usage for the admin's three queues", async () => {
+    expect(await metric(ADMIN, "Queues included")).toBe(3);
+    expect(await metric(ADMIN, "Total visits (joins)")).toBe(16);
+    expect(await metric(ADMIN, "Different people")).toBe(6);
+    expect(await metric(ADMIN, "People served")).toBe(4);
+    expect(await metric(ADMIN, "Served rate (%)")).toBe(25);
+    expect(await metric(ADMIN, "Waiting now")).toBe(9);
+    expect(await metric(ADMIN, "Being served now")).toBe(1);
+    expect(await metric(ADMIN, "Busiest queue")).toBe("General Advising (8 joins)");
   });
-  it("averages wait and service time over every visit, not per queue", () => {
+  it("averages wait and service time over every visit, not per queue", async () => {
     // e4 14, e17 10, e18 16, e22 8 and the person being served now (e23) 10 minutes
-    expect(metric(OWNER, "Average wait (min)")).toBe(11.6);
-    expect(metric(OWNER, "Average service time (min)")).toBe(18); // 21, 15, 24, 12
+    expect(await metric(OWNER, "Average wait (min)")).toBe(11.6);
+    expect(await metric(OWNER, "Average service time (min)")).toBe(18); // 21, 15, 24, 12
   });
-  it("lists service details and activity per queue", () => {
-    const q1 = report(OWNER, { type: "queues" }).rows.find((r) => r.queueId === "q1")!;
+  it("lists service details and activity per queue", async () => {
+    const q1 = (await report(OWNER, { type: "queues" })).rows.find((r) => r.queueId === "q1")!;
     expect(q1).toMatchObject({
       service: "General Advising",
       expectedMinutes: 15,
@@ -134,12 +136,12 @@ describe("numbers (demo data)", () => {
       avgServiceMinutes: 13.5,
     });
   });
-  it("lists users with their participation totals", () => {
-    const sam = report(OWNER, { type: "users" }).rows.find((r) => r.email === "sam@example.com")!;
+  it("lists users with their participation totals", async () => {
+    const sam = (await report(OWNER, { type: "users" })).rows.find((r) => r.email === "sam@example.com")!;
     expect(sam).toMatchObject({ visits: 4, completed: 1, cancelled: 1, removed: 1, active: 1, avgWaitMinutes: 14 });
   });
-  it("lists every visit with wait and service minutes", () => {
-    const rows = report(OWNER, { type: "history" }).rows;
+  it("lists every visit with wait and service minutes", async () => {
+    const rows = (await report(OWNER, { type: "history" })).rows;
     expect(rows.length).toBe(20);
     const e4 = rows.find((r) => r.entryId === "e4")!;
     expect(e4).toMatchObject({ userName: "Sam Student", service: "Financial Aid", status: "COMPLETED", waitMinutes: 14, serviceMinutes: 21 });
@@ -149,79 +151,79 @@ describe("numbers (demo data)", () => {
 });
 
 describe("filters", () => {
-  it("keeps only visits joined inside the date range", () => {
-    const rows = report(OWNER, { type: "history", from: "2026-09-25", to: "2026-09-30" }).rows;
+  it("keeps only visits joined inside the date range", async () => {
+    const rows = (await report(OWNER, { type: "history", from: "2026-09-25", to: "2026-09-30" })).rows;
     expect(rows.map((r) => r.userName)).toEqual(["Jordan Student", "Elena Student", "Sam Student"]);
   });
-  it("applies the dates to the summary and the queue report too", () => {
-    expect(metric(OWNER, "Total visits (joins)", { from: "2026-09-25", to: "2026-09-30" })).toBe(3);
-    const q1 = report(OWNER, { type: "queues", from: "2026-09-25", to: "2026-09-30" }).rows.find((r) => r.queueId === "q1")!;
+  it("applies the dates to the summary and the queue report too", async () => {
+    expect(await metric(OWNER, "Total visits (joins)", { from: "2026-09-25", to: "2026-09-30" })).toBe(3);
+    const q1 = (await report(OWNER, { type: "queues", from: "2026-09-25", to: "2026-09-30" })).rows.find((r) => r.queueId === "q1")!;
     expect(q1.totalJoined).toBe(1);
   });
-  it("applies a one-sided range", () => {
-    expect(report(OWNER, { type: "history", to: "2026-09-09" }).rows.length).toBe(1);
-    expect(report(OWNER, { type: "history", from: "2026-10-05" }).rows.length).toBeGreaterThan(5);
+  it("applies a one-sided range", async () => {
+    expect((await report(OWNER, { type: "history", to: "2026-09-09" })).rows.length).toBe(1);
+    expect((await report(OWNER, { type: "history", from: "2026-10-05" })).rows.length).toBeGreaterThan(5);
   });
-  it("shows queues with no activity as zero rows", () => {
-    const rows = report(OWNER, { type: "queues", from: "2030-01-01" }).rows;
+  it("shows queues with no activity as zero rows", async () => {
+    const rows = (await report(OWNER, { type: "queues", from: "2030-01-01" })).rows;
     expect(rows.length).toBe(5);
     expect(rows.every((r) => r.totalJoined === 0)).toBe(true);
   });
 });
 
 describe("an admin with no queues", () => {
-  it("gets empty reports, not errors", () => {
-    repo.insertUser({
+  it("gets empty reports, not errors", async () => {
+    await repo.insertUser({
       userId: "newadmin", name: "New Admin", email: "newadmin@example.com", authProvider: "GENERAL",
       role: "ADMIN", passwordHash: "a:b", createdAt: "2026-12-01T00:00:00Z",
     });
-    for (const type of ["queues", "users", "history"]) expect(report("newadmin", { type }).rows).toEqual([]);
-    expect(metric("newadmin", "People served")).toBe(0);
-    expect(metric("newadmin", "Served rate (%)")).toBeNull();
-    expect(metric("newadmin", "Average wait (min)")).toBeNull();
-    expect(metric("newadmin", "Busiest queue")).toBe("None");
+    for (const type of ["queues", "users", "history"]) expect((await report("newadmin", { type })).rows).toEqual([]);
+    expect(await metric("newadmin", "People served")).toBe(0);
+    expect(await metric("newadmin", "Served rate (%)")).toBeNull();
+    expect(await metric("newadmin", "Average wait (min)")).toBeNull();
+    expect(await metric("newadmin", "Busiest queue")).toBe("None");
   });
 });
 
 describe("wait time uses the real time service started", () => {
-  it("records served_at when the next person is served, and reports their wait", () => {
-    joinQueue("u2", "q6"); // join after the demo visits so the new visit is easy to find
-    const entry = repo.listEntriesByQueue("q6", ["WAITING"]).find((e) => e.userId === "u2")!;
+  it("records served_at when the next person is served, and reports their wait", async () => {
+    await joinQueue("u2", "q6"); // join after the demo visits so the new visit is easy to find
+    const entry = (await repo.listEntriesByQueue("q6", ["WAITING"])).find((e) => e.userId === "u2")!;
     expect(entry.servedAt).toBeNull();
-    repo.advanceQueue("q6"); // q6 has waiting people; the first in line starts being served
-    const served = repo.listEntriesByQueue("q6", ["SERVING"])[0];
+    await repo.advanceQueue("q6"); // q6 has waiting people; the first in line starts being served
+    const served = (await repo.listEntriesByQueue("q6", ["SERVING"]))[0];
     expect(served.servedAt).toBeTruthy();
   });
-  it("sets served_at once when an entry's status is changed to SERVING", () => {
-    const e = repo.listEntriesByQueue("q1", ["WAITING"])[0];
-    repo.setEntryStatus(e.entryId, "SERVING");
-    const first = repo.findEntry(e.entryId)!.servedAt;
+  it("sets served_at once when an entry's status is changed to SERVING", async () => {
+    const e = (await repo.listEntriesByQueue("q1", ["WAITING"]))[0];
+    await repo.setEntryStatus(e.entryId, "SERVING");
+    const first = (await repo.findEntry(e.entryId))!.servedAt;
     expect(first).toBeTruthy();
-    repo.setEntryStatus(e.entryId, "SERVING");
-    expect(repo.findEntry(e.entryId)!.servedAt).toBe(first);
+    await repo.setEntryStatus(e.entryId, "SERVING");
+    expect((await repo.findEntry(e.entryId))!.servedAt).toBe(first);
   });
 });
 
 describe("database upgrade and demo data", () => {
-  it("adds served_at to a database made before the column existed", () => {
+  it("adds served_at to a database made before the column existed", async () => {
     const db = getDb();
-    db.exec("ALTER TABLE queue_entry DROP COLUMN served_at");
-    expect((db.prepare("PRAGMA table_info(queue_entry)").all() as any[]).some((c) => c.name === "served_at")).toBe(false);
-    migrate(db);
-    migrate(db); // running it again changes nothing
-    expect((db.prepare("PRAGMA table_info(queue_entry)").all() as any[]).some((c) => c.name === "served_at")).toBe(true);
+    await db.exec("ALTER TABLE queue_entry DROP COLUMN served_at");
+    expect(((await db.prepare("PRAGMA table_info(queue_entry)").all()) as any[]).some((c) => c.name === "served_at")).toBe(false);
+    await migrate(db);
+    await migrate(db); // running it again changes nothing
+    expect(((await db.prepare("PRAGMA table_info(queue_entry)").all()) as any[]).some((c) => c.name === "served_at")).toBe(true);
   });
-  it("adds expires_at to the session table of an older database and clears old sessions", () => {
+  it("adds expires_at to the session table of an older database and clears old sessions", async () => {
     const db = getDb();
-    db.exec("DROP TABLE session");
-    db.exec("CREATE TABLE session (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL)");
-    db.prepare("INSERT INTO session VALUES ('old-token', 'u2', '2026-11-01T00:00:00Z')").run();
-    migrate(db);
-    migrate(db); // running it again changes nothing
-    const cols = (db.prepare("PRAGMA table_info(session)").all() as any[]).map((c) => c.name);
+    await db.exec("DROP TABLE session");
+    await db.exec("CREATE TABLE session (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL)");
+    await db.prepare("INSERT INTO session VALUES ('old-token', 'u2', '2026-11-01T00:00:00Z')").run();
+    await migrate(db);
+    await migrate(db); // running it again changes nothing
+    const cols = ((await db.prepare("PRAGMA table_info(session)").all()) as any[]).map((c) => c.name);
     expect(cols).toContain("expires_at");
-    expect((db.prepare("SELECT COUNT(*) AS n FROM session").get() as any).n).toBe(0);
-    expect(repo.findUserBySession("old-token")).toBeNull();
+    expect(((await db.prepare("SELECT COUNT(*) AS n FROM session").get()) as any).n).toBe(0);
+    expect(await repo.findUserBySession("old-token")).toBeNull();
   });
   it("makes up a start time only for finished and in-service demo visits", () => {
     expect(seedServedAt("2026-09-28T13:00:00", "2026-09-28T13:35:00", "COMPLETED")).toBe("2026-09-28T13:14:00");
@@ -233,7 +235,7 @@ describe("database upgrade and demo data", () => {
 
 describe("GET /api/admin/reports", () => {
   it("returns JSON with columns, rows and the queues to filter by", async () => {
-    const res = await reportsGet(as(ADMIN, "?type=queues"));
+    const res = await reportsGet(await as(ADMIN, "?type=queues"));
     expect(res.status).toBe(200);
     const data = (await json(res)).data;
     expect(data.type).toBe("queues");
@@ -242,10 +244,10 @@ describe("GET /api/admin/reports", () => {
     expect(data.queues.length).toBe(3);
   });
   it("defaults to the summary", async () => {
-    expect((await json(await reportsGet(as(ADMIN)))).data.type).toBe("summary");
+    expect((await json(await reportsGet(await as(ADMIN)))).data.type).toBe("summary");
   });
   it("downloads a CSV file", async () => {
-    const res = await reportsGet(as(OWNER, "?type=history&format=csv"));
+    const res = await reportsGet(await as(OWNER, "?type=history&format=csv"));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/csv");
     expect(res.headers.get("content-disposition")).toMatch(/^attachment; filename="queuesmart-history-\d{4}-\d{2}-\d{2}\.csv"$/);
@@ -255,9 +257,9 @@ describe("GET /api/admin/reports", () => {
     expect(text.startsWith("Name,Email,Service,Status,Joined,Started service,Ended,Wait (min),Service time (min)\r\n")).toBe(true);
     expect(text.trim().split("\r\n").length).toBe(21); // header plus 20 visits
   });
-  it("keeps a malicious name from becoming a spreadsheet formula", () => {
-    repo.updateProfile("u3", { fullName: '=HYPERLINK("http://evil.example")' });
-    const csv = reportToCsv(report(OWNER, { type: "users" })).text;
+  it("keeps a malicious name from becoming a spreadsheet formula", async () => {
+    await repo.updateProfile("u3", { fullName: '=HYPERLINK("http://evil.example")' });
+    const csv = reportToCsv(await report(OWNER, { type: "users" })).text;
     expect(csv).toContain(`"'=HYPERLINK(""http://evil.example"")"`);
   });
 });

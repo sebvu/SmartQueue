@@ -43,7 +43,7 @@ function handleError(error: unknown, message: string) {
 // GET: Get the logged-in user's entry and position in a queue.
 export async function GET(request: Request) {
   try {
-    const user = requireUser(request);
+    const user = await requireUser(request);
 
     const { searchParams } = new URL(request.url);
     const queueId = searchParams.get("queueId");
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const queue = findQueue(queueId);
+    const queue = await findQueue(queueId);
 
     if (!queue) {
       return NextResponse.json(
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const entry = findActiveEntry(
+    const entry = await findActiveEntry(
       user.userId,
       queueId,
       ACTIVE_STATUSES
@@ -77,7 +77,7 @@ export async function GET(request: Request) {
       );
     }
 
-    const position = getEntryPosition(entry.entryId);
+    const position = await getEntryPosition(entry.entryId);
 
     return NextResponse.json(
       {
@@ -94,7 +94,7 @@ export async function GET(request: Request) {
 // POST: Join a queue.
 export async function POST(request: Request) {
   try {
-    const user = requireUser(request);
+    const user = await requireUser(request);
     const body = await request.json();
 
     const { queueId, roleIds = [] } = body;
@@ -116,7 +116,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const queue = findQueue(queueId);
+    const queue = await findQueue(queueId);
 
     if (!queue) {
       return NextResponse.json(
@@ -133,7 +133,7 @@ export async function POST(request: Request) {
     }
 
     // Prevent the same user from joining the same queue multiple times.
-    const existingEntry = findActiveEntry(
+    const existingEntry = await findActiveEntry(
       user.userId,
       queueId,
       ACTIVE_STATUSES
@@ -150,7 +150,7 @@ export async function POST(request: Request) {
     }
 
     // Check the queue's capacity.
-    const currentCount = countEntries(queueId, ACTIVE_STATUSES);
+    const currentCount = await countEntries(queueId, ACTIVE_STATUSES);
 
     if (currentCount >= queue.maxCapacity) {
       return NextResponse.json(
@@ -169,9 +169,9 @@ export async function POST(request: Request) {
       roleIds,
     };
 
-    insertEntry(newEntry);
+    await insertEntry(newEntry);
 
-    const position = getEntryPosition(newEntry.entryId);
+    const position = await getEntryPosition(newEntry.entryId);
 
     return NextResponse.json(
       {
@@ -189,7 +189,7 @@ export async function POST(request: Request) {
 // PATCH: Leave a queue.
 export async function PATCH(request: Request) {
   try {
-    const user = requireUser(request);
+    const user = await requireUser(request);
     const body = await request.json();
 
     const { queueId } = body;
@@ -201,7 +201,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const queue = findQueue(queueId);
+    const queue = await findQueue(queueId);
 
     if (!queue) {
       return NextResponse.json(
@@ -211,7 +211,7 @@ export async function PATCH(request: Request) {
     }
 
     // Find the entry belonging to the authenticated user.
-    const entry = findActiveEntry(
+    const entry = await findActiveEntry(
       user.userId,
       queueId,
       ACTIVE_STATUSES
@@ -231,7 +231,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const updatedEntry = setEntryStatus(
+    const updatedEntry = await setEntryStatus(
       entry.entryId,
       "CANCELLED",
       new Date().toISOString()

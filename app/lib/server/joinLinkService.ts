@@ -62,13 +62,13 @@ const STATUS_MESSAGES: Record<Exclude<LinkStatus, "ACTIVE">, string> = {
   REVOKED: "This join link was turned off.",
 };
 
-export function listLinks(request: Request, queueId: string): JoinLinkView[] {
-  requireQueueAdmin(request, queueId);
-  return repo.listJoinLinks(queueId).map(view);
+export async function listLinks(request: Request, queueId: string): Promise<JoinLinkView[]> {
+  await requireQueueAdmin(request, queueId);
+  return (await repo.listJoinLinks(queueId)).map(view);
 }
 
-export function createLink(request: Request, queueId: string, body: unknown): JoinLinkView {
-  const { user } = requireQueueAdmin(request, queueId);
+export async function createLink(request: Request, queueId: string, body: unknown): Promise<JoinLinkView> {
+  const { user } = await requireQueueAdmin(request, queueId);
   const input = (body ?? {}) as { maxUses?: unknown; expiresInHours?: unknown };
   const fields: Record<string, string> = {};
 
@@ -97,29 +97,29 @@ export function createLink(request: Request, queueId: string, body: unknown): Jo
     useCount: 0,
     revokedAt: null,
   };
-  repo.insertJoinLink(link);
+  await repo.insertJoinLink(link);
   return view(link);
 }
 
-export function revokeLink(request: Request, queueId: string, linkId: string): JoinLinkView {
-  requireQueueAdmin(request, queueId);
-  const link = repo.findJoinLink(linkId);
+export async function revokeLink(request: Request, queueId: string, linkId: string): Promise<JoinLinkView> {
+  await requireQueueAdmin(request, queueId);
+  const link = await repo.findJoinLink(linkId);
   if (!link || link.queueId !== queueId) throw new ApiError(404, "NOT_FOUND", "Join link not found.");
-  repo.revokeJoinLink(linkId, new Date().toISOString());
-  return view(repo.findJoinLink(linkId)!);
+  await repo.revokeJoinLink(linkId, new Date().toISOString());
+  return view((await repo.findJoinLink(linkId))!);
 }
 
-function findByToken(token: string): { link: repo.JoinLink; queue: NonNullable<ReturnType<typeof repo.findQueue>> } {
-  const link = repo.findJoinLinkByToken(token);
-  const queue = link ? repo.findQueue(link.queueId) : null;
+async function findByToken(token: string): Promise<{ link: repo.JoinLink; queue: NonNullable<Awaited<ReturnType<typeof repo.findQueue>>> }> {
+  const link = await repo.findJoinLinkByToken(token);
+  const queue = link ? await repo.findQueue(link.queueId) : null;
   if (!link || !queue) throw new ApiError(404, "NOT_FOUND", "This join link does not exist.");
   return { link, queue };
 }
 
 // What the join page shows before the person confirms.
-export function getLinkInfo(request: Request, token: string): JoinLinkInfo {
-  requireUser(request);
-  const { link, queue } = findByToken(token);
+export async function getLinkInfo(request: Request, token: string): Promise<JoinLinkInfo> {
+  await requireUser(request);
+  const { link, queue } = await findByToken(token);
   return {
     queueId: queue.queueId,
     queueName: queue.name,
@@ -131,16 +131,16 @@ export function getLinkInfo(request: Request, token: string): JoinLinkInfo {
 
 // Joins the queue through the link. The use is counted and the person joins together:
 // if joining fails (queue closed, full, already in it), the use is not counted.
-export function useLink(request: Request, token: string): MyEntry {
-  const user = requireUser(request);
-  const { link } = findByToken(token);
+export async function useLink(request: Request, token: string): Promise<MyEntry> {
+  const user = await requireUser(request);
+  const { link } = await findByToken(token);
   const status = linkStatus(link);
   if (status !== "ACTIVE") throw new ApiError(410, "LINK_" + status, STATUS_MESSAGES[status]);
 
-  return getDb().transaction(() => {
-    if (!repo.countJoinLinkUse(link.linkId)) {
+  return getDb().transaction(async () => {
+    if (!(await repo.countJoinLinkUse(link.linkId))) {
       throw new ApiError(410, "LINK_USED_UP", STATUS_MESSAGES.USED_UP);
     }
     return joinQueue(user.userId, link.queueId);
-  })();
+  });
 }

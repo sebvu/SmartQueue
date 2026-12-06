@@ -49,10 +49,10 @@ export type HistoryRow = {
 };
 
 // One row per visit: who joined which service, when, and how it ended.
-export function historyRows(queueIds: string[], filters: ReportFilters): HistoryRow[] {
+export async function historyRows(queueIds: string[], filters: ReportFilters): Promise<HistoryRow[]> {
   if (queueIds.length === 0) return [];
   const date = dateFilter(filters);
-  return getDb()
+  return (await getDb()
     .prepare(
       `SELECT e.entry_id AS entryId, p.full_name AS userName, c.email AS email, s.name AS service,
               e.status AS status, e.joined_at AS joinedAt, e.served_at AS servedAt, e.ended_at AS endedAt,
@@ -65,7 +65,7 @@ export function historyRows(queueIds: string[], filters: ReportFilters): History
        WHERE e.queue_id IN (${marks(queueIds)})${date.sql}
        ORDER BY e.joined_at DESC, e.entry_id`
     )
-    .all(...queueIds, ...date.params) as HistoryRow[];
+    .all(...queueIds, ...date.params)) as HistoryRow[];
 }
 
 export type UserRow = {
@@ -84,10 +84,10 @@ export type UserRow = {
 };
 
 // One row per user who has visited these queues, with totals for their participation.
-export function userRows(queueIds: string[], filters: ReportFilters): UserRow[] {
+export async function userRows(queueIds: string[], filters: ReportFilters): Promise<UserRow[]> {
   if (queueIds.length === 0) return [];
   const date = dateFilter(filters);
-  return getDb()
+  return (await getDb()
     .prepare(
       `SELECT c.user_id AS userId, p.full_name AS userName, c.email AS email, c.role AS role,
               COUNT(e.entry_id) AS visits,
@@ -104,7 +104,7 @@ export function userRows(queueIds: string[], filters: ReportFilters): UserRow[] 
        GROUP BY c.user_id
        ORDER BY visits DESC, userName`
     )
-    .all(...queueIds, ...date.params) as UserRow[];
+    .all(...queueIds, ...date.params)) as UserRow[];
 }
 
 export type QueueActivityRow = {
@@ -126,10 +126,10 @@ export type QueueActivityRow = {
 };
 
 // One row per queue (including queues nobody has joined) with its service details and activity.
-export function queueActivityRows(queueIds: string[], filters: ReportFilters): QueueActivityRow[] {
+export async function queueActivityRows(queueIds: string[], filters: ReportFilters): Promise<QueueActivityRow[]> {
   if (queueIds.length === 0) return [];
   const date = dateFilter(filters);
-  return getDb()
+  return (await getDb()
     .prepare(
       `SELECT q.queue_id AS queueId, s.name AS service, s.description AS description, o.name AS organization,
               s.expected_duration_minutes AS expectedMinutes, s.priority_level AS priority,
@@ -149,21 +149,21 @@ export function queueActivityRows(queueIds: string[], filters: ReportFilters): Q
        GROUP BY q.queue_id
        ORDER BY s.name`
     )
-    .all(...date.params, ...queueIds) as QueueActivityRow[];
+    .all(...date.params, ...queueIds)) as QueueActivityRow[];
 }
 
 // Averages over every visit in range (not an average of per-queue averages).
-export function overallAverages(
+export async function overallAverages(
   queueIds: string[],
   filters: ReportFilters
-): { avgWaitMinutes: number | null; avgServiceMinutes: number | null } {
+): Promise<{ avgWaitMinutes: number | null; avgServiceMinutes: number | null }> {
   if (queueIds.length === 0) return { avgWaitMinutes: null, avgServiceMinutes: null };
   const date = dateFilter(filters);
-  return getDb()
+  return (await getDb()
     .prepare(
       `SELECT ROUND(AVG(${WAIT}), 1) AS avgWaitMinutes, ROUND(AVG(${SERVICE}), 1) AS avgServiceMinutes
        FROM queue_entry e
        WHERE e.queue_id IN (${marks(queueIds)})${date.sql}`
     )
-    .get(...queueIds, ...date.params) as { avgWaitMinutes: number | null; avgServiceMinutes: number | null };
+    .get(...queueIds, ...date.params)) as { avgWaitMinutes: number | null; avgServiceMinutes: number | null };
 }

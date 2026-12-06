@@ -16,16 +16,16 @@ export type QueueListItem = Queue & {
 
 export type QueueDetail = QueueListItem & { myEntry: MyEntry | null };
 
-function findActiveQueue(queueId: string): Queue {
-  const queue = repo.findQueue(queueId);
+async function findActiveQueue(queueId: string): Promise<Queue> {
+  const queue = await repo.findQueue(queueId);
   if (!queue || !queue.isActive) throw new ApiError(404, "NOT_FOUND", "Queue not found.");
   return queue;
 }
 
-function withStats(queue: Queue): QueueListItem {
-  const waiting = repo.countEntries(queue.queueId, ["WAITING"]);
-  const serving = repo.countEntries(queue.queueId, ["SERVING"]) > 0;
-  const queueLength = countActiveEntries(queue.queueId);
+async function withStats(queue: Queue): Promise<QueueListItem> {
+  const waiting = await repo.countEntries(queue.queueId, ["WAITING"]);
+  const serving = (await repo.countEntries(queue.queueId, ["SERVING"])) > 0;
+  const queueLength = await countActiveEntries(queue.queueId);
   return {
     ...queue,
     queueLength,
@@ -34,28 +34,28 @@ function withStats(queue: Queue): QueueListItem {
   };
 }
 
-function myActiveEntry(userId: string, queueId: string): QueueEntry | undefined {
-  return repo.findActiveEntry(userId, queueId, CURRENT_STATUSES) ?? undefined;
+async function myActiveEntry(userId: string, queueId: string): Promise<QueueEntry | undefined> {
+  return (await repo.findActiveEntry(userId, queueId, CURRENT_STATUSES)) ?? undefined;
 }
 
 // Deactivated queues are hidden. Closed queues are still listed (isOpen = false).
-export function listQueues(): QueueListItem[] {
-  return repo.listQueues({ activeOnly: true }).map(withStats);
+export async function listQueues(): Promise<QueueListItem[]> {
+  return Promise.all((await repo.listQueues({ activeOnly: true })).map(withStats));
 }
 
-export function getQueueDetail(userId: string, queueId: string): QueueDetail {
-  const queue = findActiveQueue(queueId);
-  const mine = myActiveEntry(userId, queueId);
-  return { ...withStats(queue), myEntry: mine ? toMyEntry(mine) : null };
+export async function getQueueDetail(userId: string, queueId: string): Promise<QueueDetail> {
+  const queue = await findActiveQueue(queueId);
+  const mine = await myActiveEntry(userId, queueId);
+  return { ...(await withStats(queue)), myEntry: mine ? await toMyEntry(mine) : null };
 }
 
-export function joinQueue(userId: string, queueId: string): MyEntry {
-  const queue = findActiveQueue(queueId);
+export async function joinQueue(userId: string, queueId: string): Promise<MyEntry> {
+  const queue = await findActiveQueue(queueId);
   if (!queue.isOpen) throw new ApiError(409, "QUEUE_CLOSED", "This queue is closed right now.");
-  if (myActiveEntry(userId, queueId)) {
+  if (await myActiveEntry(userId, queueId)) {
     throw new ApiError(409, "ALREADY_IN_QUEUE", "You are already in this queue.");
   }
-  if (countActiveEntries(queueId) >= queue.maxCapacity) {
+  if ((await countActiveEntries(queueId)) >= queue.maxCapacity) {
     throw new ApiError(409, "QUEUE_FULL", "This queue is full.");
   }
   const entry: QueueEntry = {
@@ -68,25 +68,25 @@ export function joinQueue(userId: string, queueId: string): MyEntry {
     status: queue.requiresApproval ? "PENDING_APPROVAL" : "WAITING",
     roleIds: [], // only staff can assign roles, so a person cannot pick their own priority
   };
-  repo.insertEntry(entry);
-  const result = toMyEntry(entry);
+  await repo.insertEntry(entry);
+  const result = await toMyEntry(entry);
   if (queue.requiresApproval) {
-    addNotification(userId, entry.entryId, "QUEUE_UPDATE", `You asked to join ${queue.name}. Staff will approve your request soon.`);
+    await addNotification(userId, entry.entryId, "QUEUE_UPDATE", `You asked to join ${queue.name}. Staff will approve your request soon.`);
     return result;
   }
-  addNotification(userId, entry.entryId, "QUEUE_UPDATE", `You joined the ${queue.name} queue`);
-  addNotification(userId, entry.entryId, "QUEUE_UPDATE", `Your position is ${result.position} in ${queue.name}`);
+  await addNotification(userId, entry.entryId, "QUEUE_UPDATE", `You joined the ${queue.name} queue`);
+  await addNotification(userId, entry.entryId, "QUEUE_UPDATE", `Your position is ${result.position} in ${queue.name}`);
   return result;
 }
 
-export function leaveQueue(userId: string, queueId: string): QueueEntry {
-  const entry = myActiveEntry(userId, queueId);
+export async function leaveQueue(userId: string, queueId: string): Promise<QueueEntry> {
+  const entry = await myActiveEntry(userId, queueId);
   if (!entry) throw new ApiError(404, "NOT_FOUND", "You are not in this queue.");
   if (entry.status === "SERVING") {
     throw new ApiError(409, "CONFLICT", "You are being served right now, so you cannot leave.");
   }
-  const left = repo.setEntryStatus(entry.entryId, "CANCELLED", new Date().toISOString())!;
-  const queue = repo.findQueue(queueId);
-  addNotification(userId, entry.entryId, "QUEUE_UPDATE", `You left the ${queue?.name ?? "queue"} queue`);
+  const left = (await repo.setEntryStatus(entry.entryId, "CANCELLED", new Date().toISOString()))!;
+  const queue = await repo.findQueue(queueId);
+  await addNotification(userId, entry.entryId, "QUEUE_UPDATE", `You left the ${queue?.name ?? "queue"} queue`);
   return left;
 }

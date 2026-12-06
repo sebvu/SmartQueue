@@ -12,7 +12,7 @@ export default async function AppLayout({
   children: React.ReactNode;
 }) {
   const user = await ensureSession();
-  const snapshot = buildSession(user.userId);
+  const snapshot = await buildSession(user.userId);
 
   return (
     <SessionProvider initial={snapshot}>

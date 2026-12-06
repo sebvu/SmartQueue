@@ -5,7 +5,7 @@ import { leaveQueue } from "@/app/lib/server/queueUserService";
 type Context = { params: Promise<{ queueId: string }> };
 
 export const POST = handle(async (request: Request, ctx: Context) => {
-  const user = requireUser(request);
+  const user = await requireUser(request);
   const { queueId } = await ctx.params;
-  return ok(leaveQueue(user.userId, queueId));
+  return ok(await leaveQueue(user.userId, queueId));
 });

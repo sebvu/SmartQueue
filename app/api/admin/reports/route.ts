@@ -7,7 +7,7 @@ import { generateReport, reportToCsv } from "@/app/lib/server/reportService";
 // Administrators only. Every parameter is optional (type defaults to summary, format to json).
 // format=csv downloads the report as a CSV file, format=pdf as a PDF file.
 export const GET = handle(async (request: Request) => {
-  const user = requireUser(request);
+  const user = await requireUser(request);
   const params = new URL(request.url).searchParams;
 
   const format = params.get("format") ?? "json";
@@ -17,7 +17,7 @@ export const GET = handle(async (request: Request) => {
     });
   }
 
-  const report = generateReport(user, {
+  const report = await generateReport(user, {
     type: params.get("type"),
     from: params.get("from"),
     to: params.get("to"),

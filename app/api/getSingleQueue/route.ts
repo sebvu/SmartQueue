@@ -10,7 +10,7 @@ export async function GET(req: Request) {
             return NextResponse.json({error: "queue Id must be a string"}, {status: 400});
         }
 
-        const currQueue = findQueue(queueId);
+        const currQueue = await findQueue(queueId);
 
         if (!currQueue) {
             return NextResponse.json({error: "Queue at queue id does not exist"}, {status: 400});

@@ -9,6 +9,6 @@ export function generateId(): string {
 }
 
 // Puts the database back to the demo data. Call this in tests (beforeEach).
-export function resetStore(): void {
-  resetDb();
+export async function resetStore(): Promise<void> {
+  await resetDb();
 }

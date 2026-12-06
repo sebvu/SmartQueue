@@ -1,4 +1,7 @@
+"use client";
+
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./registration.module.css";
 import {
@@ -13,7 +16,7 @@ import {
 import { AuthApiError, mapFieldErrors, postJson } from "./authApi";
 
 interface RegisterProps {
-  onToggleMode: () => void;
+  toggleHref: string;
   next: string;
 }
 
@@ -21,7 +24,7 @@ type Field = "username" | "email" | "password" | "confirm";
 type ServerField = Exclude<Field, "confirm">;
 const SERVER_FIELDS = ["username", "email", "password"] as const;
 
-export default function Register({ onToggleMode, next }: RegisterProps) {
+export default function Register({ toggleHref, next }: RegisterProps) {
   const router = useRouter();
 
   const [values, setValues] = useState<Record<Field, string>>({
@@ -243,13 +246,9 @@ export default function Register({ onToggleMode, next }: RegisterProps) {
 
       <p className={styles["registration__toggle-text"]}>
         Already have an account?
-        <button
-          type="button"
-          onClick={onToggleMode}
-          className={styles["registration__toggle-link"]}
-        >
+        <Link href={toggleHref} className={styles["registration__toggle-link"]}>
           Sign in
-        </button>
+        </Link>
       </p>
     </div>
   );

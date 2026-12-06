@@ -13,6 +13,7 @@ import type {
 // Every database read and write goes through this file. Routes and services never write SQL.
 // Each function turns database rows (snake_case) into the objects in types.ts (camelCase).
 // Changes that touch more than one table run inside a transaction, so they happen all together or not at all.
+// The database client is async; callers await these functions.
 
 // ---------------------------------------------------------------- users
 
@@ -42,33 +43,33 @@ function toUser(r: UserRow): User {
   };
 }
 
-export function findUserById(userId: string): User | null {
-  const row = getDb().prepare(`${USER_SELECT} WHERE c.user_id = ?`).get(userId) as UserRow | undefined;
+export async function findUserById(userId: string): Promise<User | null> {
+  const row = await getDb().prepare(`${USER_SELECT} WHERE c.user_id = ?`).get(userId) as UserRow | undefined;
   return row ? toUser(row) : null;
 }
 
 // Email matching ignores upper and lower case (the column is COLLATE NOCASE).
-export function findUserByEmail(email: string): User | null {
-  const row = getDb().prepare(`${USER_SELECT} WHERE c.email = ?`).get(email.trim()) as UserRow | undefined;
+export async function findUserByEmail(email: string): Promise<User | null> {
+  const row = await getDb().prepare(`${USER_SELECT} WHERE c.email = ?`).get(email.trim()) as UserRow | undefined;
   return row ? toUser(row) : null;
 }
 
-export function listUsers(): User[] {
-  return (getDb().prepare(`${USER_SELECT} ORDER BY c.created_at, c.user_id`).all() as UserRow[]).map(toUser);
+export async function listUsers(): Promise<User[]> {
+  return (await getDb().prepare(`${USER_SELECT} ORDER BY c.created_at, c.user_id`).all() as UserRow[]).map(toUser);
 }
 
 // Creates the login row and the profile row together. Throws if the email is already used.
-export function insertUser(user: User): void {
+export async function insertUser(user: User): Promise<void> {
   const db = getDb();
-  db.transaction(() => {
-    db.prepare(
+  await db.transaction(async () => {
+    await db.prepare(
       `INSERT INTO user_credentials (user_id, email, password_hash, auth_provider, role, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`
     ).run(user.userId, user.email, user.passwordHash, user.authProvider, user.role, user.createdAt);
-    db.prepare("INSERT INTO user_profile (user_id, full_name, email) VALUES (?, ?, ?)").run(
+    await db.prepare("INSERT INTO user_profile (user_id, full_name, email) VALUES (?, ?, ?)").run(
       user.userId, user.name, user.email
     );
-  })();
+  });
 }
 
 export type UserProfile = {
@@ -93,23 +94,23 @@ function toProfile(r: ProfileRow): UserProfile {
   return { userId: r.user_id, fullName: r.full_name, email: r.email, phone: r.phone, preferences };
 }
 
-export function getProfile(userId: string): UserProfile | null {
-  const row = getDb()
+export async function getProfile(userId: string): Promise<UserProfile | null> {
+  const row = await getDb()
     .prepare("SELECT user_id, full_name, email, phone, preferences FROM user_profile WHERE user_id = ?")
     .get(userId) as ProfileRow | undefined;
   return row ? toProfile(row) : null;
 }
 
-export function updateProfile(
+export async function updateProfile(
   userId: string,
   changes: { fullName?: string; phone?: string | null; preferences?: Record<string, unknown> | null }
-): UserProfile | null {
-  const current = getProfile(userId);
+): Promise<UserProfile | null> {
+  const current = await getProfile(userId);
   if (!current) return null;
   const fullName = changes.fullName ?? current.fullName;
   const phone = changes.phone === undefined ? current.phone : changes.phone;
   const preferences = changes.preferences === undefined ? current.preferences : changes.preferences;
-  getDb()
+  await getDb()
     .prepare("UPDATE user_profile SET full_name = ?, phone = ?, preferences = ? WHERE user_id = ?")
     .run(fullName, phone, preferences === null ? null : JSON.stringify(preferences), userId);
   return getProfile(userId);
@@ -117,28 +118,28 @@ export function updateProfile(
 
 // ---------------------------------------------------------------- sessions
 
-export function insertSession(token: string, userId: string, expiresAt: string): void {
-  getDb()
+export async function insertSession(token: string, userId: string, expiresAt: string): Promise<void> {
+  await getDb()
     .prepare("INSERT INTO session (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
     .run(token, userId, new Date().toISOString(), expiresAt);
 }
 
-export function deleteSession(token: string): void {
-  getDb().prepare("DELETE FROM session WHERE token = ?").run(token);
+export async function deleteSession(token: string): Promise<void> {
+  await getDb().prepare("DELETE FROM session WHERE token = ?").run(token);
 }
 
-export function sessionExists(token: string): boolean {
-  return !!getDb()
+export async function sessionExists(token: string): Promise<boolean> {
+  return !!(await getDb()
     .prepare("SELECT 1 FROM session WHERE token = ? AND expires_at > ?")
-    .get(token, new Date().toISOString());
+    .get(token, new Date().toISOString()));
 }
 
-export function findUserBySession(token: string): User | null {
-  const row = getDb()
+export async function findUserBySession(token: string): Promise<User | null> {
+  const row = await getDb()
     .prepare(`${USER_SELECT} JOIN session s ON s.user_id = c.user_id WHERE s.token = ? AND s.expires_at > ?`)
     .get(token, new Date().toISOString()) as UserRow | undefined;
   if (row) return toUser(row);
-  getDb().prepare("DELETE FROM session WHERE expires_at <= ?").run(new Date().toISOString());
+  await getDb().prepare("DELETE FROM session WHERE expires_at <= ?").run(new Date().toISOString());
   return null;
 }
 
@@ -146,20 +147,20 @@ export function findUserBySession(token: string): User | null {
 
 type OrgRow = { org_id: string; owner_id: string; name: string; total_capacity_limit: number; created_at: string };
 
-export function findOrganization(orgId: string): Organization | null {
-  const r = getDb().prepare("SELECT * FROM organization WHERE org_id = ?").get(orgId) as OrgRow | undefined;
+export async function findOrganization(orgId: string): Promise<Organization | null> {
+  const r = await getDb().prepare("SELECT * FROM organization WHERE org_id = ?").get(orgId) as OrgRow | undefined;
   return r
     ? { orgId: r.org_id, ownerId: r.owner_id, name: r.name, totalCapacityLimit: r.total_capacity_limit, createdAt: r.created_at }
     : null;
 }
 
-export function listOwnedOrgIds(userId: string): string[] {
-  const rows = getDb().prepare("SELECT org_id FROM organization WHERE owner_id = ?").all(userId) as { org_id: string }[];
+export async function listOwnedOrgIds(userId: string): Promise<string[]> {
+  const rows = await getDb().prepare("SELECT org_id FROM organization WHERE owner_id = ?").all(userId) as { org_id: string }[];
   return rows.map((r) => r.org_id);
 }
 
-export function insertAdminPermission(permission: AdminPermission): void {
-  getDb()
+export async function insertAdminPermission(permission: AdminPermission): Promise<void> {
+  await getDb()
     .prepare(
       `INSERT INTO admin_permission (permission_id, user_id, queue_id, can_approve_entries, can_assign_roles,
          can_create_roles, can_create_links, can_override_messages, can_serve_entries, can_remove_entries)
@@ -201,8 +202,8 @@ function toPermission(r: PermissionRow): AdminPermission {
   };
 }
 
-export function findAdminPermission(userId: string, queueId: string): AdminPermission | null {
-  const r = getDb()
+export async function findAdminPermission(userId: string, queueId: string): Promise<AdminPermission | null> {
+  const r = await getDb()
     .prepare("SELECT * FROM admin_permission WHERE user_id = ? AND queue_id = ?")
     .get(userId, queueId) as PermissionRow | undefined;
   return r ? toPermission(r) : null;
@@ -211,8 +212,8 @@ export function findAdminPermission(userId: string, queueId: string): AdminPermi
 export type QueueAdmin = AdminPermission & { name: string; email: string };
 
 // Everyone with admin permission on one queue, by name.
-export function listQueueAdmins(queueId: string): QueueAdmin[] {
-  const rows = getDb()
+export async function listQueueAdmins(queueId: string): Promise<QueueAdmin[]> {
+  const rows = await getDb()
     .prepare(
       `SELECT ap.*, p.full_name, c.email
        FROM admin_permission ap
@@ -233,14 +234,14 @@ export type AdminLineChanges = {
   canCreateRoles?: boolean;
 };
 
-export function updateAdminLinePermissions(userId: string, queueId: string, changes: AdminLineChanges): AdminPermission | null {
-  const current = findAdminPermission(userId, queueId);
+export async function updateAdminLinePermissions(userId: string, queueId: string, changes: AdminLineChanges): Promise<AdminPermission | null> {
+  const current = await findAdminPermission(userId, queueId);
   if (!current) return null;
   const next = { ...current, ...changes };
   // The database requires "assign roles" whenever "create roles" is on.
   if (changes.canCreateRoles === true) next.canAssignRoles = true;
   if (changes.canAssignRoles === false) next.canCreateRoles = false;
-  getDb()
+  await getDb()
     .prepare(
       `UPDATE admin_permission SET can_serve_entries = ?, can_remove_entries = ?, can_approve_entries = ?,
          can_assign_roles = ?, can_create_roles = ? WHERE user_id = ? AND queue_id = ?`
@@ -257,27 +258,27 @@ export function updateAdminLinePermissions(userId: string, queueId: string, chan
   return findAdminPermission(userId, queueId);
 }
 
-export function deleteAdminPermission(userId: string, queueId: string): boolean {
-  return getDb().prepare("DELETE FROM admin_permission WHERE user_id = ? AND queue_id = ?").run(userId, queueId).changes > 0;
+export async function deleteAdminPermission(userId: string, queueId: string): Promise<boolean> {
+  return (await getDb().prepare("DELETE FROM admin_permission WHERE user_id = ? AND queue_id = ?").run(userId, queueId)).changes > 0;
 }
 
-export function hasAdminPermission(userId: string, queueId: string): boolean {
-  return !!getDb()
+export async function hasAdminPermission(userId: string, queueId: string): Promise<boolean> {
+  return !!(await getDb()
     .prepare("SELECT 1 FROM admin_permission WHERE user_id = ? AND queue_id = ?")
-    .get(userId, queueId);
+    .get(userId, queueId));
 }
 
-export function listAdminQueueIds(userId: string): string[] {
-  const rows = getDb().prepare("SELECT queue_id FROM admin_permission WHERE user_id = ?").all(userId) as { queue_id: string }[];
+export async function listAdminQueueIds(userId: string): Promise<string[]> {
+  const rows = await getDb().prepare("SELECT queue_id FROM admin_permission WHERE user_id = ?").all(userId) as { queue_id: string }[];
   return rows.map((r) => r.queue_id);
 }
 
 export type OrganizationSummary = { orgId: string; name: string };
 
 // Names for the given organizations, in org_id order. No ids means no rows.
-export function listOrganizationsByIds(orgIds: readonly string[]): OrganizationSummary[] {
+export async function listOrganizationsByIds(orgIds: readonly string[]): Promise<OrganizationSummary[]> {
   if (orgIds.length === 0) return [];
-  const rows = getDb()
+  const rows = await getDb()
     .prepare(`SELECT org_id, name FROM organization WHERE org_id IN (${placeholders(orgIds)}) ORDER BY org_id`)
     .all(...orgIds) as { org_id: string; name: string }[];
   return rows.map((r) => ({ orgId: r.org_id, name: r.name }));
@@ -286,8 +287,8 @@ export function listOrganizationsByIds(orgIds: readonly string[]): OrganizationS
 export type AdminQueueOrg = { orgId: string; name: string; queueId: string };
 
 // The organizations behind the queues the user administers, one row per queue.
-export function listAdminQueueOrgs(userId: string): AdminQueueOrg[] {
-  const rows = getDb()
+export async function listAdminQueueOrgs(userId: string): Promise<AdminQueueOrg[]> {
+  const rows = await getDb()
     .prepare(
       `SELECT s.org_id, o.name, ap.queue_id
        FROM admin_permission ap
@@ -344,15 +345,13 @@ function statusOf(q: Pick<Queue, "isActive" | "isOpen">): QueueRow["status"] {
   return !q.isActive ? "INACTIVE" : q.isOpen ? "OPEN" : "CLOSED";
 }
 
-export function findQueue(queueId: string): Queue | null {
-  const r = getDb().prepare(`${QUEUE_SELECT} WHERE q.queue_id = ?`).get(queueId) as QueueRow | undefined;
+export async function findQueue(queueId: string): Promise<Queue | null> {
+  const r = await getDb().prepare(`${QUEUE_SELECT} WHERE q.queue_id = ?`).get(queueId) as QueueRow | undefined;
   return r ? toQueue(r) : null;
 }
 
-export function listManagedQueues(userId: string): Queue[] {
-  const db = getDb();
-
-  const rows = db.prepare(`
+export async function listManagedQueues(userId: string): Promise<Queue[]> {
+  const rows = await getDb().prepare(`
     SELECT DISTINCT q.queue_id
     FROM queue q
     JOIN service s ON s.service_id = q.service_id
@@ -368,29 +367,28 @@ export function listManagedQueues(userId: string): Queue[] {
     )
   `).all(userId, userId) as { queue_id: string }[];
 
-  return rows
-    .map(({ queue_id }) => findQueue(queue_id))
-    .filter((queue): queue is Queue => queue !== null);
+  const queues = await Promise.all(rows.map(({ queue_id }) => findQueue(queue_id)));
+  return queues.filter((queue): queue is Queue => queue !== null);
 }
 
-export function listQueues(options: { activeOnly?: boolean } = {}): Queue[] {
+export async function listQueues(options: { activeOnly?: boolean } = {}): Promise<Queue[]> {
   const where = options.activeOnly ? "WHERE q.status <> 'INACTIVE'" : "";
-  const rows = getDb().prepare(`${QUEUE_SELECT} ${where} ORDER BY q.created_at, q.queue_id`).all() as QueueRow[];
+  const rows = await getDb().prepare(`${QUEUE_SELECT} ${where} ORDER BY q.created_at, q.queue_id`).all() as QueueRow[];
   return rows.map(toQueue);
 }
 
 // Creates the service row and its queue row together.
-export function insertQueue(queue: Queue): void {
+export async function insertQueue(queue: Queue): Promise<void> {
   const db = getDb();
-  db.transaction(() => {
-    db.prepare(
+  await db.transaction(async () => {
+    await db.prepare(
       `INSERT INTO service (service_id, org_id, name, description, expected_duration_minutes, priority_level, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).run(queue.serviceId, queue.orgId, queue.name, queue.description, queue.expectedDurationMinutes, queue.priorityLevel, queue.createdAt);
-    db.prepare(
+    await db.prepare(
       "INSERT INTO queue (queue_id, service_id, status, max_capacity, created_at, requires_approval) VALUES (?, ?, ?, ?, ?, ?)"
     ).run(queue.queueId, queue.serviceId, statusOf(queue), queue.maxCapacity, queue.createdAt, +(queue.requiresApproval ?? false));
-  })();
+  });
 }
 
 export type QueueChanges = Partial<
@@ -398,24 +396,24 @@ export type QueueChanges = Partial<
 >;
 
 // Changes only the fields that are given. Returns the updated queue, or null if there is no such queue.
-export function updateQueue(queueId: string, changes: QueueChanges): Queue | null {
-  const current = findQueue(queueId);
+export async function updateQueue(queueId: string, changes: QueueChanges): Promise<Queue | null> {
+  const current = await findQueue(queueId);
   if (!current) return null;
   const next = { ...current, ...changes };
   const db = getDb();
-  db.transaction(() => {
-    db.prepare(
+  await db.transaction(async () => {
+    await db.prepare(
       "UPDATE service SET name = ?, description = ?, expected_duration_minutes = ?, priority_level = ? WHERE service_id = ?"
     ).run(next.name, next.description, next.expectedDurationMinutes, next.priorityLevel, current.serviceId);
-    db.prepare("UPDATE queue SET status = ?, max_capacity = ?, requires_approval = ? WHERE queue_id = ?").run(
+    await db.prepare("UPDATE queue SET status = ?, max_capacity = ?, requires_approval = ? WHERE queue_id = ?").run(
       statusOf(next), next.maxCapacity, +(next.requiresApproval ?? false), queueId
     );
-  })();
+  });
   return findQueue(queueId);
 }
 
-export function getRoleWeights(queueId: string): Map<string, number> {
-  const rows = getDb().prepare("SELECT role_id, priority_weight FROM custom_role WHERE queue_id = ?").all(queueId) as {
+export async function getRoleWeights(queueId: string): Promise<Map<string, number>> {
+  const rows = await getDb().prepare("SELECT role_id, priority_weight FROM custom_role WHERE queue_id = ?").all(queueId) as {
     role_id: string;
     priority_weight: number;
   }[];
@@ -432,16 +430,14 @@ type EntryRow = {
   served_at: string | null;
   ended_at: string | null;
   status: EntryStatus;
+  role_ids: string | null;
 };
 
-const ENTRY_SELECT = "SELECT entry_id, user_id, queue_id, joined_at, served_at, ended_at, status FROM queue_entry";
-
-function roleIdsFor(entryId: string): string[] {
-  const rows = getDb().prepare("SELECT role_id FROM queue_entry_role WHERE entry_id = ? ORDER BY role_id").all(entryId) as {
-    role_id: string;
-  }[];
-  return rows.map((r) => r.role_id);
-}
+// role_ids comes along in the same query, so listing entries stays one round trip.
+const ENTRY_SELECT = `
+  SELECT e.entry_id, e.user_id, e.queue_id, e.joined_at, e.served_at, e.ended_at, e.status,
+         (SELECT GROUP_CONCAT(er.role_id) FROM queue_entry_role er WHERE er.entry_id = e.entry_id) AS role_ids
+  FROM queue_entry e`;
 
 function toEntry(r: EntryRow): QueueEntry {
   return {
@@ -452,7 +448,7 @@ function toEntry(r: EntryRow): QueueEntry {
     servedAt: r.served_at,
     endedAt: r.ended_at,
     status: r.status,
-    roleIds: roleIdsFor(r.entry_id),
+    roleIds: r.role_ids ? r.role_ids.split(",").sort() : [],
   };
 }
 
@@ -460,76 +456,81 @@ function placeholders(values: readonly unknown[]): string {
   return values.map(() => "?").join(", ");
 }
 
-export function findEntry(entryId: string): QueueEntry | null {
-  const r = getDb().prepare(`${ENTRY_SELECT} WHERE entry_id = ?`).get(entryId) as EntryRow | undefined;
+export async function findEntry(entryId: string): Promise<QueueEntry | null> {
+  const r = await getDb().prepare(`${ENTRY_SELECT} WHERE e.entry_id = ?`).get(entryId) as EntryRow | undefined;
   return r ? toEntry(r) : null;
 }
 
-export function listEntriesByUser(userId: string, statuses: readonly EntryStatus[]): QueueEntry[] {
-  const rows = getDb()
-    .prepare(`${ENTRY_SELECT} WHERE user_id = ? AND status IN (${placeholders(statuses)}) ORDER BY joined_at, entry_id`)
+export async function listEntriesByUser(userId: string, statuses: readonly EntryStatus[]): Promise<QueueEntry[]> {
+  const rows = await getDb()
+    .prepare(`${ENTRY_SELECT} WHERE e.user_id = ? AND e.status IN (${placeholders(statuses)}) ORDER BY e.joined_at, e.entry_id`)
     .all(userId, ...statuses) as EntryRow[];
   return rows.map(toEntry);
 }
 
-export function listEntriesByQueue(queueId: string, statuses?: readonly EntryStatus[]): QueueEntry[] {
-  const filter = statuses ? ` AND status IN (${placeholders(statuses)})` : "";
-  const rows = getDb()
-    .prepare(`${ENTRY_SELECT} WHERE queue_id = ?${filter} ORDER BY joined_at, entry_id`)
+export async function listEntriesByQueue(queueId: string, statuses?: readonly EntryStatus[]): Promise<QueueEntry[]> {
+  const filter = statuses ? ` AND e.status IN (${placeholders(statuses)})` : "";
+  const rows = await getDb()
+    .prepare(`${ENTRY_SELECT} WHERE e.queue_id = ?${filter} ORDER BY e.joined_at, e.entry_id`)
     .all(queueId, ...(statuses ?? [])) as EntryRow[];
   return rows.map(toEntry);
 }
 
-export function findActiveEntry(userId: string, queueId: string, statuses: readonly EntryStatus[]): QueueEntry | null {
-  const r = getDb()
-    .prepare(`${ENTRY_SELECT} WHERE user_id = ? AND queue_id = ? AND status IN (${placeholders(statuses)}) LIMIT 1`)
+export async function findActiveEntry(userId: string, queueId: string, statuses: readonly EntryStatus[]): Promise<QueueEntry | null> {
+  const r = await getDb()
+    .prepare(`${ENTRY_SELECT} WHERE e.user_id = ? AND e.queue_id = ? AND e.status IN (${placeholders(statuses)}) LIMIT 1`)
     .get(userId, queueId, ...statuses) as EntryRow | undefined;
   return r ? toEntry(r) : null;
 }
 
-export function countEntries(queueId: string, statuses: readonly EntryStatus[]): number {
-  const r = getDb()
+export async function countEntries(queueId: string, statuses: readonly EntryStatus[]): Promise<number> {
+  const r = await getDb()
     .prepare(`SELECT COUNT(*) AS n FROM queue_entry WHERE queue_id = ? AND status IN (${placeholders(statuses)})`)
     .get(queueId, ...statuses) as { n: number };
-  return r.n;
+  return Number(r.n);
 }
 
-// WAITING entries in the order they will be served.
-export function listWaitingOrdered(queueId: string): QueueEntry[] {
-  const rows = getDb().prepare(`SELECT entry_id FROM (${WAITING_ORDER_SQL}) ORDER BY rank`).all(queueId) as {
-    entry_id: string;
-  }[];
-  return rows.map((r) => findEntry(r.entry_id)!);
+// WAITING entries in the order they will be served. One query, ranked by WAITING_ORDER_SQL.
+export async function listWaitingOrdered(queueId: string): Promise<QueueEntry[]> {
+  const rows = await getDb()
+    .prepare(
+      `SELECT e.entry_id, e.user_id, e.queue_id, e.joined_at, e.served_at, e.ended_at, e.status,
+              (SELECT GROUP_CONCAT(er.role_id) FROM queue_entry_role er WHERE er.entry_id = e.entry_id) AS role_ids
+       FROM queue_entry e JOIN (${WAITING_ORDER_SQL}) r ON r.entry_id = e.entry_id
+       ORDER BY r.rank`
+    )
+    .all(queueId) as EntryRow[];
+  return rows.map(toEntry);
 }
 
-export function insertEntry(entry: QueueEntry): void {
+export async function insertEntry(entry: QueueEntry): Promise<void> {
   const db = getDb();
-  db.transaction(() => {
-    db.prepare(
+  await db.transaction(async () => {
+    await db.prepare(
       "INSERT INTO queue_entry (entry_id, queue_id, user_id, joined_at, ended_at, status) VALUES (?, ?, ?, ?, ?, ?)"
     ).run(entry.entryId, entry.queueId, entry.userId, entry.joinedAt, entry.endedAt, entry.status);
     const addRole = db.prepare("INSERT INTO queue_entry_role (entry_id, role_id) VALUES (?, ?)");
-    for (const roleId of entry.roleIds) addRole.run(entry.entryId, roleId);
-    refreshPositions(db, entry.queueId);
-  })();
+    for (const roleId of entry.roleIds) await addRole.run(entry.entryId, roleId);
+    await refreshPositions(db, entry.queueId);
+  });
 }
 
 // Sets the status (and the end time, for statuses that end the visit) and re-numbers the line.
-export function setEntryStatus(entryId: string, status: EntryStatus, endedAt: string | null = null): QueueEntry | null {
+export async function setEntryStatus(entryId: string, status: EntryStatus, endedAt: string | null = null): Promise<QueueEntry | null> {
   const db = getDb();
-  const current = findEntry(entryId);
+  const current = await findEntry(entryId);
   if (!current) return null;
-  db.transaction(() => {
-    db.prepare(
+  await db.transaction(async () => {
+    await db.prepare(
       "UPDATE queue_entry SET status = ?, ended_at = ?, served_at = CASE WHEN ? = 'SERVING' THEN COALESCE(served_at, ?) ELSE served_at END WHERE entry_id = ?"
     ).run(status, endedAt, status, new Date().toISOString(), entryId);
-    refreshPositions(db, current.queueId);
-  })();
+    await refreshPositions(db, current.queueId);
+  });
   return findEntry(entryId);
 }
 
-export function getEntryPosition(entryId: string): number | null {
-  const r = getDb().prepare("SELECT position FROM queue_entry WHERE entry_id = ?").get(entryId) as
+export async function getEntryPosition(entryId: string): Promise<number | null> {
+  const r = await getDb().prepare("SELECT position FROM queue_entry WHERE entry_id = ?").get(entryId) as
     | { position: number | null }
     | undefined;
   return r?.position ?? null;
@@ -537,22 +538,22 @@ export function getEntryPosition(entryId: string): number | null {
 
 // Finishes whoever is being served and starts the first person in line. Both changes happen together.
 // Returns what happened so the caller can answer the request.
-export function advanceQueue(queueId: string): { completed: QueueEntry | null; serving: QueueEntry | null } {
+export async function advanceQueue(queueId: string): Promise<{ completed: QueueEntry | null; serving: QueueEntry | null }> {
   const db = getDb();
-  return db.transaction(() => {
+  return await db.transaction(async () => {
     const now = new Date().toISOString();
-    const current = listEntriesByQueue(queueId, ["SERVING"])[0] ?? null;
+    const current = (await listEntriesByQueue(queueId, ["SERVING"]))[0] ?? null;
     if (current) {
-      db.prepare("UPDATE queue_entry SET status = 'COMPLETED', ended_at = ? WHERE entry_id = ?").run(now, current.entryId);
+      await db.prepare("UPDATE queue_entry SET status = 'COMPLETED', ended_at = ? WHERE entry_id = ?").run(now, current.entryId);
     }
-    const next = listWaitingOrdered(queueId)[0] ?? null;
-    if (next) db.prepare("UPDATE queue_entry SET status = 'SERVING', served_at = ? WHERE entry_id = ?").run(now, next.entryId);
-    refreshPositions(db, queueId);
+    const next = (await listWaitingOrdered(queueId))[0] ?? null;
+    if (next) await db.prepare("UPDATE queue_entry SET status = 'SERVING', served_at = ? WHERE entry_id = ?").run(now, next.entryId);
+    await refreshPositions(db, queueId);
     return {
-      completed: current ? findEntry(current.entryId) : null,
-      serving: next ? findEntry(next.entryId) : null,
+      completed: current ? await findEntry(current.entryId) : null,
+      serving: next ? await findEntry(next.entryId) : null,
     };
-  })();
+  });
 }
 
 // ---------------------------------------------------------------- notifications
@@ -579,22 +580,22 @@ function toNotification(r: NotificationRow): AppNotification {
   };
 }
 
-export function listNotificationsForUser(userId: string): AppNotification[] {
-  const rows = getDb()
+export async function listNotificationsForUser(userId: string): Promise<AppNotification[]> {
+  const rows = await getDb()
     .prepare("SELECT * FROM notification WHERE user_id = ? ORDER BY created_at DESC, notification_id DESC")
     .all(userId) as NotificationRow[];
   return rows.map(toNotification);
 }
 
-export function findNotification(userId: string, notificationId: string): AppNotification | null {
-  const r = getDb()
+export async function findNotification(userId: string, notificationId: string): Promise<AppNotification | null> {
+  const r = await getDb()
     .prepare("SELECT * FROM notification WHERE notification_id = ? AND user_id = ?")
     .get(notificationId, userId) as NotificationRow | undefined;
   return r ? toNotification(r) : null;
 }
 
-export function insertNotification(n: AppNotification): void {
-  getDb()
+export async function insertNotification(n: AppNotification): Promise<void> {
+  await getDb()
     .prepare(
       `INSERT INTO notification (notification_id, user_id, entry_id, type, message, status, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
@@ -602,32 +603,47 @@ export function insertNotification(n: AppNotification): void {
     .run(n.notificationId, n.userId, n.entryId, n.type, n.message, n.isRead ? "VIEWED" : "SENT", n.createdAt);
 }
 
-export function setNotificationStatus(userId: string, notificationId: string, isRead: boolean): boolean {
-  const result = getDb()
+export async function setNotificationStatus(userId: string, notificationId: string, isRead: boolean): Promise<boolean> {
+  const result = await getDb()
     .prepare("UPDATE notification SET status = ? WHERE notification_id = ? AND user_id = ?")
     .run(isRead ? "VIEWED" : "SENT", notificationId, userId);
   return result.changes > 0;
 }
 
-export function markAllNotificationsViewed(userId: string): number {
-  return getDb().prepare("UPDATE notification SET status = 'VIEWED' WHERE user_id = ? AND status = 'SENT'").run(userId).changes;
+export async function markAllNotificationsViewed(userId: string): Promise<number> {
+  return (await getDb().prepare("UPDATE notification SET status = 'VIEWED' WHERE user_id = ? AND status = 'SENT'").run(userId)).changes;
 }
 
-export function countUnreadNotifications(userId: string): number {
-  const r = getDb()
+export async function countUnreadNotifications(userId: string): Promise<number> {
+  const r = await getDb()
     .prepare("SELECT COUNT(*) AS n FROM notification WHERE user_id = ? AND status = 'SENT'")
     .get(userId) as { n: number };
-  return r.n;
+  return Number(r.n);
 }
 
 // ---------------------------------------------------------------- deleting a queue
 
-// Removes the queue and its service. Everything tied to the queue (visits, roles, admins,
-// join links) goes with it through the foreign keys; notifications keep their text.
-export function deleteQueue(queueId: string): boolean {
-  const queue = findQueue(queueId);
+// Removes the queue, its service and everything tied to the queue. The deletes are explicit
+// and deepest-first instead of relying on foreign-key cascades, which libSQL does not turn on
+// for every logical connection. Notifications keep their text: entry_id becomes NULL.
+export async function deleteQueue(queueId: string): Promise<boolean> {
+  const queue = await findQueue(queueId);
   if (!queue) return false;
-  return getDb().prepare("DELETE FROM service WHERE service_id = ?").run(queue.serviceId).changes > 0;
+  const db = getDb();
+  return await db.transaction(async () => {
+    await db.prepare(
+      "UPDATE notification SET entry_id = NULL WHERE entry_id IN (SELECT entry_id FROM queue_entry WHERE queue_id = ?)"
+    ).run(queueId);
+    await db.prepare(
+      "DELETE FROM queue_entry_role WHERE entry_id IN (SELECT entry_id FROM queue_entry WHERE queue_id = ?)"
+    ).run(queueId);
+    await db.prepare("DELETE FROM admin_permission WHERE queue_id = ?").run(queueId);
+    await db.prepare("DELETE FROM join_link WHERE queue_id = ?").run(queueId);
+    await db.prepare("DELETE FROM queue_entry WHERE queue_id = ?").run(queueId);
+    await db.prepare("DELETE FROM custom_role WHERE queue_id = ?").run(queueId);
+    await db.prepare("DELETE FROM queue WHERE queue_id = ?").run(queueId);
+    return (await db.prepare("DELETE FROM service WHERE service_id = ?").run(queue.serviceId)).changes > 0;
+  });
 }
 
 // ---------------------------------------------------------------- join links
@@ -670,8 +686,8 @@ function toJoinLink(r: JoinLinkRow): JoinLink {
   };
 }
 
-export function insertJoinLink(link: JoinLink): void {
-  getDb()
+export async function insertJoinLink(link: JoinLink): Promise<void> {
+  await getDb()
     .prepare(
       `INSERT INTO join_link (link_id, token, queue_id, created_by, created_at, expires_at, max_uses, use_count, revoked_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -679,95 +695,95 @@ export function insertJoinLink(link: JoinLink): void {
     .run(link.linkId, link.token, link.queueId, link.createdBy, link.createdAt, link.expiresAt, link.maxUses, link.useCount, link.revokedAt);
 }
 
-export function listJoinLinks(queueId: string): JoinLink[] {
-  const rows = getDb()
+export async function listJoinLinks(queueId: string): Promise<JoinLink[]> {
+  const rows = await getDb()
     .prepare("SELECT * FROM join_link WHERE queue_id = ? ORDER BY created_at DESC, link_id")
     .all(queueId) as JoinLinkRow[];
   return rows.map(toJoinLink);
 }
 
-export function findJoinLinkByToken(token: string): JoinLink | null {
-  const r = getDb().prepare("SELECT * FROM join_link WHERE token = ?").get(token) as JoinLinkRow | undefined;
+export async function findJoinLinkByToken(token: string): Promise<JoinLink | null> {
+  const r = await getDb().prepare("SELECT * FROM join_link WHERE token = ?").get(token) as JoinLinkRow | undefined;
   return r ? toJoinLink(r) : null;
 }
 
-export function findJoinLink(linkId: string): JoinLink | null {
-  const r = getDb().prepare("SELECT * FROM join_link WHERE link_id = ?").get(linkId) as JoinLinkRow | undefined;
+export async function findJoinLink(linkId: string): Promise<JoinLink | null> {
+  const r = await getDb().prepare("SELECT * FROM join_link WHERE link_id = ?").get(linkId) as JoinLinkRow | undefined;
   return r ? toJoinLink(r) : null;
 }
 
-export function revokeJoinLink(linkId: string, at: string): void {
-  getDb().prepare("UPDATE join_link SET revoked_at = COALESCE(revoked_at, ?) WHERE link_id = ?").run(at, linkId);
+export async function revokeJoinLink(linkId: string, at: string): Promise<void> {
+  await getDb().prepare("UPDATE join_link SET revoked_at = COALESCE(revoked_at, ?) WHERE link_id = ?").run(at, linkId);
 }
 
 // Counts one use, but only while the link still has uses left. Returns false if it was used up.
-export function countJoinLinkUse(linkId: string): boolean {
+export async function countJoinLinkUse(linkId: string): Promise<boolean> {
   return (
-    getDb()
+    (await getDb()
       .prepare("UPDATE join_link SET use_count = use_count + 1 WHERE link_id = ? AND (max_uses IS NULL OR use_count < max_uses)")
-      .run(linkId).changes > 0
+      .run(linkId)).changes > 0
   );
 }
 
 // ---------------------------------------------------------------- priority roles
 
-export function insertCustomRole(role: CustomRole): void {
-  getDb()
+export async function insertCustomRole(role: CustomRole): Promise<void> {
+  await getDb()
     .prepare("INSERT INTO custom_role (role_id, queue_id, name, priority_weight) VALUES (?, ?, ?, ?)")
     .run(role.roleId, role.queueId, role.name, role.priorityWeight);
 }
 
-export function listCustomRoles(queueId: string): CustomRole[] {
-  const rows = getDb()
+export async function listCustomRoles(queueId: string): Promise<CustomRole[]> {
+  const rows = await getDb()
     .prepare("SELECT role_id, queue_id, name, priority_weight FROM custom_role WHERE queue_id = ? ORDER BY priority_weight DESC, name")
     .all(queueId) as { role_id: string; queue_id: string; name: string; priority_weight: number }[];
   return rows.map((r) => ({ roleId: r.role_id, queueId: r.queue_id, name: r.name, priorityWeight: r.priority_weight }));
 }
 
-export function findCustomRole(roleId: string): CustomRole | null {
-  const r = getDb()
+export async function findCustomRole(roleId: string): Promise<CustomRole | null> {
+  const r = await getDb()
     .prepare("SELECT role_id, queue_id, name, priority_weight FROM custom_role WHERE role_id = ?")
     .get(roleId) as { role_id: string; queue_id: string; name: string; priority_weight: number } | undefined;
   return r ? { roleId: r.role_id, queueId: r.queue_id, name: r.name, priorityWeight: r.priority_weight } : null;
 }
 
-export function updateCustomRole(roleId: string, changes: { name?: string; priorityWeight?: number }): CustomRole | null {
-  const current = findCustomRole(roleId);
+export async function updateCustomRole(roleId: string, changes: { name?: string; priorityWeight?: number }): Promise<CustomRole | null> {
+  const current = await findCustomRole(roleId);
   if (!current) return null;
   const db = getDb();
-  db.transaction(() => {
-    db.prepare("UPDATE custom_role SET name = ?, priority_weight = ? WHERE role_id = ?").run(
+  await db.transaction(async () => {
+    await db.prepare("UPDATE custom_role SET name = ?, priority_weight = ? WHERE role_id = ?").run(
       changes.name ?? current.name,
       changes.priorityWeight ?? current.priorityWeight,
       roleId
     );
-    refreshPositions(db, current.queueId);
-  })();
+    await refreshPositions(db, current.queueId);
+  });
   return findCustomRole(roleId);
 }
 
-export function deleteCustomRole(roleId: string): boolean {
-  const current = findCustomRole(roleId);
+export async function deleteCustomRole(roleId: string): Promise<boolean> {
+  const current = await findCustomRole(roleId);
   if (!current) return false;
   const db = getDb();
-  db.transaction(() => {
-    db.prepare("DELETE FROM queue_entry_role WHERE role_id = ?").run(roleId);
-    db.prepare("DELETE FROM custom_role WHERE role_id = ?").run(roleId);
-    refreshPositions(db, current.queueId);
-  })();
+  await db.transaction(async () => {
+    await db.prepare("DELETE FROM queue_entry_role WHERE role_id = ?").run(roleId);
+    await db.prepare("DELETE FROM custom_role WHERE role_id = ?").run(roleId);
+    await refreshPositions(db, current.queueId);
+  });
   return true;
 }
 
 // Replaces the roles on one entry and re-numbers the line.
-export function setEntryRoles(entryId: string, roleIds: readonly string[]): QueueEntry | null {
-  const entry = findEntry(entryId);
+export async function setEntryRoles(entryId: string, roleIds: readonly string[]): Promise<QueueEntry | null> {
+  const entry = await findEntry(entryId);
   if (!entry) return null;
   const db = getDb();
-  db.transaction(() => {
-    db.prepare("DELETE FROM queue_entry_role WHERE entry_id = ?").run(entryId);
+  await db.transaction(async () => {
+    await db.prepare("DELETE FROM queue_entry_role WHERE entry_id = ?").run(entryId);
     const add = db.prepare("INSERT INTO queue_entry_role (entry_id, role_id) VALUES (?, ?)");
-    for (const roleId of roleIds) add.run(entryId, roleId);
-    refreshPositions(db, entry.queueId);
-  })();
+    for (const roleId of roleIds) await add.run(entryId, roleId);
+    await refreshPositions(db, entry.queueId);
+  });
   return findEntry(entryId);
 }

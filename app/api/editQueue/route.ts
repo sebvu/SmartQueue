@@ -10,7 +10,7 @@ import type { QueueChanges } from "@/app/lib/server/repo";
 
 export async function PATCH(request: Request) {
   try {
-    const user = requireUser(request);
+    const user = await requireUser(request);
     const body = await request.json();
 
     const { queueId, ...changes } = body;
@@ -22,7 +22,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const queue = findQueue(queueId);
+    const queue = await findQueue(queueId);
 
     if (!queue) {
       return NextResponse.json(
@@ -31,7 +31,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const organization = findOrganization(queue.orgId);
+    const organization = await findOrganization(queue.orgId);
 
     if (!organization || organization.ownerId !== user.userId) {
       return NextResponse.json(
@@ -40,7 +40,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const updatedQueue = updateQueue(
+    const updatedQueue = await updateQueue(
       queueId,
       changes as QueueChanges
     );

@@ -11,21 +11,23 @@ import { verifyPassword } from "./password";
 const post = (body: unknown) => new Request("http://x/api", { method: "POST", body: JSON.stringify(body) });
 const good = { username: "newperson", email: "New.Person@Example.com", password: "supersecret1" };
 
-beforeEach(() => resetStore());
+beforeEach(async () => {
+  await resetStore();
+});
 
 describe("registerUser", () => {
-  it("creates a user with a hashed password and lower-case email", () => {
-    const { user, token } = registerUser("  Newbie ", "New@Example.com", "supersecret1");
+  it("creates a user with a hashed password and lower-case email", async () => {
+    const { user, token } = await registerUser("  Newbie ", "New@Example.com", "supersecret1");
     expect(user.email).toBe("new@example.com");
     expect(user.name).toBe("Newbie");
     expect("passwordHash" in user).toBe(false);
     expect(token).toBeTruthy();
-    const stored = repo.findUserById(user.userId)!;
+    const stored = (await repo.findUserById(user.userId))!;
     expect(stored.passwordHash).not.toBe("supersecret1");
     expect(verifyPassword("supersecret1", stored.passwordHash)).toBe(true);
   });
-  it("refuses an email that already exists, ignoring case", () => {
-    expect(() => registerUser("x", "SAM@example.com", "supersecret1")).toThrowError(/already exists/);
+  it("refuses an email that already exists, ignoring case", async () => {
+    await expect(registerUser("x", "SAM@example.com", "supersecret1")).rejects.toThrowError(/already exists/);
   });
 });
 

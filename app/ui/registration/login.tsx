@@ -1,18 +1,21 @@
+"use client";
+
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./registration.module.css";
 import { PASSWORD_MAX, validateEmail } from "./authValidation";
 import { AuthApiError, mapFieldErrors, postJson } from "./authApi";
 
 interface LoginProps {
-  onToggleMode: () => void;
+  toggleHref: string;
   next: string;
 }
 
 type Field = "email" | "password";
 const FIELDS = ["email", "password"] as const;
 
-export default function Login({ onToggleMode, next }: LoginProps) {
+export default function Login({ toggleHref, next }: LoginProps) {
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -152,13 +155,9 @@ export default function Login({ onToggleMode, next }: LoginProps) {
 
       <p className={styles["registration__toggle-text"]}>
         Don't have an account?
-        <button
-          type="button"
-          onClick={onToggleMode}
-          className={styles["registration__toggle-link"]}
-        >
+        <Link href={toggleHref} className={styles["registration__toggle-link"]}>
           Sign up
-        </button>
+        </Link>
       </p>
     </div>
   );

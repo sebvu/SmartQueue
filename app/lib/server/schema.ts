@@ -157,6 +157,16 @@ CREATE TABLE IF NOT EXISTS session (
 );
 `;
 
+// Splits the schema into statements, ignoring `;` inside `--` comments.
+export function schemaStatements(): string[] {
+  return SCHEMA_SQL.split("\n")
+    .map((line) => line.replace(/--.*$/, ""))
+    .join("\n")
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 // Dropping order matters because of the foreign keys. Used by resetDb() in tests.
 export const TABLES_IN_DROP_ORDER = [
   "session",

@@ -44,16 +44,16 @@ function byUrgency(a: MyEntry, b: MyEntry): number {
 
 // One entry per organization: owned orgs first (carrying any queues administered there),
 // then organizations known only through administered queues.
-function affiliations(userId: string): SessionOrganization[] {
+async function affiliations(userId: string): Promise<SessionOrganization[]> {
   const administered = new Map<string, { name: string; queueIds: string[] }>();
-  for (const row of repo.listAdminQueueOrgs(userId)) {
+  for (const row of await repo.listAdminQueueOrgs(userId)) {
     const group = administered.get(row.orgId) ?? { name: row.name, queueIds: [] };
     if (!group.queueIds.includes(row.queueId)) group.queueIds.push(row.queueId);
     administered.set(row.orgId, group);
   }
 
-  const ownedIds = new Set(repo.listOwnedOrgIds(userId));
-  const owned = repo.listOrganizationsByIds([...ownedIds]).map(
+  const ownedIds = new Set(await repo.listOwnedOrgIds(userId));
+  const owned = (await repo.listOrganizationsByIds([...ownedIds])).map(
     (o): SessionOrganization => ({
       orgId: o.orgId,
       name: o.name,
@@ -77,17 +77,22 @@ function affiliations(userId: string): SessionOrganization[] {
   ];
 }
 
-export function buildSession(userId: string): SessionSnapshot {
-  const user = repo.findUserById(userId);
+export async function buildSession(userId: string): Promise<SessionSnapshot> {
+  const user = await repo.findUserById(userId);
   if (!user) throw new ApiError(404, "NOT_FOUND", "User not found.");
 
-  const organizations = affiliations(userId);
+  const organizations = await affiliations(userId);
+  const [profile, activeEntries, unreadCount] = await Promise.all([
+    getMyProfile(userId),
+    getMyCurrentEntries(userId),
+    repo.countUnreadNotifications(userId),
+  ]);
 
   return {
     user: toPublicUser(user),
-    profile: getMyProfile(userId),
-    activeEntries: getMyCurrentEntries(userId).sort(byUrgency),
-    unreadCount: repo.countUnreadNotifications(userId),
+    profile,
+    activeEntries: activeEntries.sort(byUrgency),
+    unreadCount,
     canManage: organizations.length > 0,
     organizations,
   };

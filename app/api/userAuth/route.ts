@@ -14,7 +14,7 @@ export async function POST(req: Request) {
             return NextResponse.json( { error: "Invalid details" }, { status: 400 });
         }
 
-        const { user } = registerUser(body.username, body.email, body.password);
+        const { user } = await registerUser(body.username, body.email, body.password);
 
         return NextResponse.json( user, { status: 201 });
     } catch (error) {
@@ -36,8 +36,8 @@ export async function GET(req: Request) {
         }
 
         try {
-            const { user } = loginWithPassword(email, password);
-            const exists = findUserByEmail(email);
+            const { user } = await loginWithPassword(email, password);
+            const exists = await findUserByEmail(email);
             return NextResponse.json( { userData: user, exists: true, userId: exists?.userId }, { status: 200 })
         } catch {
             return NextResponse.json( { exists: false, error: "Email or password incorrect" }, { status: 401 });

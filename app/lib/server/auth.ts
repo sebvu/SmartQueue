@@ -30,25 +30,25 @@ export function getSessionToken(request: Request): string | null {
   return null;
 }
 
-export function createSession(userId: string): string {
+export async function createSession(userId: string): Promise<string> {
   const token = generateId();
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000).toISOString();
-  repo.insertSession(token, userId, expiresAt);
+  await repo.insertSession(token, userId, expiresAt);
   return token;
 }
 
-export function destroySession(token: string): void {
-  repo.deleteSession(token);
+export async function destroySession(token: string): Promise<void> {
+  await repo.deleteSession(token);
 }
 
-export function getCurrentUser(request: Request): User | null {
+export async function getCurrentUser(request: Request): Promise<User | null> {
   const token = getSessionToken(request);
   if (!token) return null;
   return repo.findUserBySession(token);
 }
 
-export function requireUser(request: Request): User {
-  const user = getCurrentUser(request);
+export async function requireUser(request: Request): Promise<User> {
+  const user = await getCurrentUser(request);
   if (!user) throw new ApiError(401, "UNAUTHENTICATED", "Please log in to continue.");
   return user;
 }

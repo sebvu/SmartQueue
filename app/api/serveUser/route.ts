@@ -18,17 +18,17 @@ export async function PATCH(request: Request) {
     }
 
     // The organization owner, or an admin assigned to this queue, may serve the next person.
-    requireLinePermission(request, queueId, "serve");
+    await requireLinePermission(request, queueId, "serve");
 
-    const result = advanceQueue(queueId);
+    const result = await advanceQueue(queueId);
 
     // Notify the person now being served, and the person who just moved to position 2.
     if (result.serving) {
-      addNotification(result.serving.userId, result.serving.entryId, "STATUS_CHANGE", "It's your turn!");
+      await addNotification(result.serving.userId, result.serving.entryId, "STATUS_CHANGE", "It's your turn!");
     }
-    const secondWaiting = listWaitingOrdered(queueId)[1];
+    const secondWaiting = (await listWaitingOrdered(queueId))[1];
     if (secondWaiting) {
-      addNotification(secondWaiting.userId, secondWaiting.entryId, "QUEUE_UPDATE", "You're almost up!");
+      await addNotification(secondWaiting.userId, secondWaiting.entryId, "QUEUE_UPDATE", "You're almost up!");
     }
 
     return NextResponse.json(result, { status: 200 });

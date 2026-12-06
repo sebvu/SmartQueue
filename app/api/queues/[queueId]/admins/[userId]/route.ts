@@ -7,10 +7,10 @@ type Context = { params: Promise<{ queueId: string; userId: string }> };
 // Only the owner of the queue's organization may use these.
 export const PATCH = handle(async (request: Request, ctx: Context) => {
   const { queueId, userId } = await ctx.params;
-  return ok(updateAdmin(request, queueId, userId, await readJson(request)));
+  return ok(await updateAdmin(request, queueId, userId, await readJson(request)));
 });
 
 export const DELETE = handle(async (request: Request, ctx: Context) => {
   const { queueId, userId } = await ctx.params;
-  return ok(removeAdmin(request, queueId, userId));
+  return ok(await removeAdmin(request, queueId, userId));
 });

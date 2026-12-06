@@ -15,6 +15,6 @@ export const POST = handle(async (request: Request) => {
       password: { type: "string", minLength: LIMITS.passwordMin, maxLength: LIMITS.passwordMax },
     }
   );
-  const { token, user } = registerUser(body.username, body.email, body.password);
+  const { token, user } = await registerUser(body.username, body.email, body.password);
   return created(user, { headers: { "Set-Cookie": sessionCookie(token) } });
 });

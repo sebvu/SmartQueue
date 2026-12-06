@@ -7,10 +7,10 @@ type Context = { params: Promise<{ queueId: string }> };
 // The owner or an admin of the queue may use these.
 export const GET = handle(async (request: Request, ctx: Context) => {
   const { queueId } = await ctx.params;
-  return ok(listLinks(request, queueId));
+  return ok(await listLinks(request, queueId));
 });
 
 export const POST = handle(async (request: Request, ctx: Context) => {
   const { queueId } = await ctx.params;
-  return created(createLink(request, queueId, await readJson(request)));
+  return created(await createLink(request, queueId, await readJson(request)));
 });

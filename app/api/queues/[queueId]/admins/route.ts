@@ -7,10 +7,10 @@ type Context = { params: Promise<{ queueId: string }> };
 // Only the owner of the queue's organization may use these.
 export const GET = handle(async (request: Request, ctx: Context) => {
   const { queueId } = await ctx.params;
-  return ok(listAdmins(request, queueId));
+  return ok(await listAdmins(request, queueId));
 });
 
 export const POST = handle(async (request: Request, ctx: Context) => {
   const { queueId } = await ctx.params;
-  return created(addAdmin(request, queueId, await readJson(request)));
+  return created(await addAdmin(request, queueId, await readJson(request)));
 });

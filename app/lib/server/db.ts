@@ -1,6 +1,7 @@
-import Database from "better-sqlite3";
+import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import path from "node:path";
+import type { Client, InStatement, InValue, ResultSet } from "@libsql/client";
 import { DEMO_PASSWORD } from "./config";
 import {
   mockAdminPermissions,
@@ -14,72 +15,214 @@ import {
 import { hashPassword } from "./password";
 import { SCHEMA_SQL, TABLES_IN_DROP_ORDER } from "./schema";
 
-// The real database (A4). One SQLite file, opened once and shared by every request.
-//   - Where it lives: the SMARTQUEUE_DB environment variable, or data/smartqueue.db.
-//   - The tests set SMARTQUEUE_DB=":memory:" so they never touch the real file.
+// The real database (A4). One libSQL database, opened once and shared by every request.
+//   - Where it lives: SMARTQUEUE_DB (path or ":memory:"), else TURSO_DATABASE_URL, else data/smartqueue.db.
+//   - The tests set SMARTQUEUE_DB=":memory:" so they never touch a real database.
 //   - The first time the database is created, it is filled with the demo data in mockData.ts.
+//
+// Vercel functions have no writable disk, so production points at Turso (hosted libSQL).
+// The client is async, so getDb() returns a small handle around the `prepare().get/all/run`
+// calls the rest of the backend already uses. Inside db.transaction() an AsyncLocalStorage
+// routes every call to the open transaction, so services join it without extra parameters.
 
-export type Db = Database.Database;
+export type Row = Record<string, unknown>;
+export type RunResult = { changes: number; lastInsertRowid: number };
 
-// Next.js dev mode reloads modules often. Keeping the connection on globalThis
-// means we do not open a new one every time.
-const globalForDb = globalThis as unknown as { __smartQueueDb?: Db };
+export type Statement = {
+  get(...args: unknown[]): Promise<Row | undefined>;
+  all(...args: unknown[]): Promise<Row[]>;
+  run(...args: unknown[]): Promise<RunResult>;
+};
 
-function databasePath(): string {
+export type Db = {
+  prepare(sql: string): Statement;
+  exec(sql: string): Promise<void>;
+  batch(stmts: InStatement[]): Promise<void>;
+  pragma(sql: string): Promise<void>;
+  transaction<T>(fn: () => Promise<T> | T): Promise<T>;
+};
+
+// The slice of Client/Transaction the adapter needs.
+type Exec = {
+  execute(stmt: InStatement): Promise<ResultSet>;
+  batch(stmts: InStatement[]): Promise<ResultSet[]>;
+  executeMultiple(sql: string): Promise<void>;
+};
+
+export type DatabaseConfig = { url: string; authToken?: string };
+
+const globalForDb = globalThis as unknown as {
+  __smartQueueClient?: Promise<Client>;
+  __smartQueueReady?: Promise<void>;
+};
+
+const activeTx = new AsyncLocalStorage<Exec>();
+
+// Which database to open, in priority order: tests/dev override, hosted Turso, local file.
+export function databaseConfig(): DatabaseConfig {
   const configured = process.env.SMARTQUEUE_DB;
-  if (configured) return configured;
+  if (configured && (configured === ":memory:" || configured.startsWith("file:"))) return { url: configured };
+  if (configured) return { url: `file:${path.resolve(configured)}` };
+  if (process.env.TURSO_DATABASE_URL) {
+    return { url: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN };
+  }
   const dir = path.join(process.cwd(), "data");
   fs.mkdirSync(dir, { recursive: true });
-  return path.join(dir, "smartqueue.db");
+  return { url: `file:${path.join(dir, "smartqueue.db")}` };
 }
 
-export function getDb(): Db {
-  if (!globalForDb.__smartQueueDb) {
-    const db = new Database(databasePath());
-    db.pragma("journal_mode = WAL");
-    db.pragma("foreign_keys = ON");
-    db.exec(SCHEMA_SQL);
-    migrate(db);
-    seedIfEmpty(db);
-    globalForDb.__smartQueueDb = db;
+function createClient(config: DatabaseConfig): Promise<Client> {
+  const local = config.url === ":memory:" || config.url.startsWith("file:");
+  // The web build speaks HTTP only: no native binding is loaded on Vercel.
+  return (local ? import("@libsql/client") : import("@libsql/client/web")).then((mod) =>
+    mod.createClient(config)
+  );
+}
+
+function client(): Promise<Client> {
+  return (globalForDb.__smartQueueClient ??= createClient(databaseConfig()));
+}
+
+// Runs once. A failed start is retried by the next request instead of being cached forever.
+async function ready(): Promise<Client> {
+  const db = await client();
+  globalForDb.__smartQueueReady ??= init(db);
+  try {
+    await globalForDb.__smartQueueReady;
+  } catch (err) {
+    globalForDb.__smartQueueReady = undefined;
+    throw err;
   }
-  return globalForDb.__smartQueueDb;
+  return db;
+}
+
+async function target(): Promise<Exec> {
+  const tx = activeTx.getStore();
+  if (tx) return tx;
+  return ready();
+}
+
+function makeDb(resolve: () => Promise<Exec>): Db {
+  const prepare = (sql: string): Statement => ({
+    async get(...args) {
+      const result = await (await resolve()).execute({ sql, args: args as InValue[] });
+      return result.rows[0] as Row | undefined;
+    },
+    async all(...args) {
+      const result = await (await resolve()).execute({ sql, args: args as InValue[] });
+      return result.rows as Row[];
+    },
+    async run(...args) {
+      const result = await (await resolve()).execute({ sql, args: args as InValue[] });
+      return { changes: result.rowsAffected, lastInsertRowid: Number(result.lastInsertRowid ?? 0) };
+    },
+  });
+
+  return {
+    prepare,
+    async exec(sql) {
+      await (await resolve()).executeMultiple(sql);
+    },
+    async batch(stmts) {
+      await (await resolve()).batch(stmts);
+    },
+    async pragma(sql) {
+      await (await resolve()).execute(`PRAGMA ${sql}`);
+    },
+    async transaction(fn) {
+      // Nested calls join the transaction already running.
+      if (activeTx.getStore()) return await fn();
+      const db = await ready();
+      for (let attempt = 0; ; attempt++) {
+        const tx = await db.transaction("write");
+        try {
+          const result = await activeTx.run(tx as Exec, async () => await fn());
+          await tx.commit();
+          return result;
+        } catch (err) {
+          try {
+            await tx.rollback();
+          } catch {
+            // already closed
+          }
+          // libSQL serialises writers; a short retry rides out a concurrent commit.
+          if (attempt < 4 && isBusy(err)) {
+            await sleep(40 * (attempt + 1));
+            continue;
+          }
+          throw err;
+        } finally {
+          tx.close();
+        }
+      }
+    },
+  };
+}
+
+function isBusy(err: unknown): boolean {
+  return /SQLITE_BUSY|database is locked/i.test(err instanceof Error ? err.message : String(err));
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const db = makeDb(target);
+
+export function getDb(): Db {
+  return db;
+}
+
+async function init(client: Client): Promise<void> {
+  const raw = makeDb(async () => client as Exec);
+  if (client.protocol === "file") await client.execute("PRAGMA journal_mode = WAL");
+  await client.execute("PRAGMA foreign_keys = ON");
+  await client.executeMultiple(SCHEMA_SQL);
+  await migrate(raw);
+  await seedIfEmpty(raw);
 }
 
 // Wipes every table and loads the demo data again. Tests call this in beforeEach.
-export function resetDb(): Db {
-  const db = getDb();
-  db.pragma("foreign_keys = OFF");
-  for (const table of TABLES_IN_DROP_ORDER) db.exec(`DROP TABLE IF EXISTS ${table}`);
-  db.pragma("foreign_keys = ON");
-  db.exec(SCHEMA_SQL);
-  migrate(db);
-  seedIfEmpty(db);
+export async function resetDb(): Promise<Db> {
+  const client = await ready();
+  const raw = makeDb(async () => client as Exec);
+  await client.execute("PRAGMA foreign_keys = OFF");
+  for (const table of TABLES_IN_DROP_ORDER) await client.execute(`DROP TABLE IF EXISTS ${table}`);
+  await client.execute("PRAGMA foreign_keys = ON");
+  await client.executeMultiple(SCHEMA_SQL);
+  await migrate(raw);
+  await seedIfEmpty(raw);
   return db;
 }
 
 // Databases created before a column existed keep their old tables (CREATE TABLE IF NOT EXISTS
 // does not change them), so new columns are added here. Safe to run every time.
-export function migrate(db: Db): void {
-  const hasColumn = (table: string, column: string) =>
-    (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === column);
+export async function migrate(db: Db): Promise<void> {
+  const hasColumn = async (table: string, column: string) =>
+    (await db.prepare(`PRAGMA table_info(${table})`).all()).some((c) => c.name === column);
 
-  if (!hasColumn("queue_entry", "served_at")) {
-    db.exec("ALTER TABLE queue_entry ADD COLUMN served_at TEXT");
-  }
+  // Two cold instances can race the same ALTER; the loser sees "duplicate column".
+  const addColumn = async (table: string, column: string, definition: string) => {
+    if (await hasColumn(table, column)) return;
+    try {
+      await db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    } catch (err) {
+      if (!/duplicate column/i.test(err instanceof Error ? err.message : String(err))) throw err;
+    }
+  };
+
+  await addColumn("queue_entry", "served_at", "TEXT");
   // Sessions now expire. Old sessions have no expiry date, so they are cleared and people log in again.
-  if (!hasColumn("session", "expires_at")) {
-    db.exec("DELETE FROM session");
-    db.exec("ALTER TABLE session ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''");
+  if (!(await hasColumn("session", "expires_at"))) {
+    await db.exec("DELETE FROM session");
+    await db.exec("ALTER TABLE session ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''");
   }
-  if (!hasColumn("queue", "requires_approval")) {
-    db.exec("ALTER TABLE queue ADD COLUMN requires_approval INTEGER NOT NULL DEFAULT 0 CHECK (requires_approval IN (0, 1))");
-  }
+  await addColumn(
+    "queue",
+    "requires_approval",
+    "INTEGER NOT NULL DEFAULT 0 CHECK (requires_approval IN (0, 1))"
+  );
   // Owners can now choose whether each admin may serve and remove people. Existing admins keep both.
   for (const column of ["can_serve_entries", "can_remove_entries"]) {
-    if (!hasColumn("admin_permission", column)) {
-      db.exec(`ALTER TABLE admin_permission ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 1 CHECK (${column} IN (0, 1))`);
-    }
+    await addColumn("admin_permission", column, `INTEGER NOT NULL DEFAULT 1 CHECK (${column} IN (0, 1))`);
   }
 }
 
@@ -115,9 +258,9 @@ export const WAITING_ORDER_SQL = `
   WHERE e.queue_id = ? AND e.status = 'WAITING'`;
 
 // Rewrites queue_entry.position for one queue: 1, 2, 3... for WAITING entries, NULL for the rest.
-export function refreshPositions(db: Db, queueId: string): void {
-  db.prepare("UPDATE queue_entry SET position = NULL WHERE queue_id = ?").run(queueId);
-  db.prepare(
+export async function refreshPositions(db: Db, queueId: string): Promise<void> {
+  await db.prepare("UPDATE queue_entry SET position = NULL WHERE queue_id = ?").run(queueId);
+  await db.prepare(
     `WITH ranked AS (${WAITING_ORDER_SQL})
      UPDATE queue_entry
      SET position = (SELECT rank FROM ranked WHERE ranked.entry_id = queue_entry.entry_id)
@@ -137,77 +280,95 @@ function seedPasswordHash(stored: string | null): string | null {
   return demoPasswordHash;
 }
 
-function seedIfEmpty(db: Db): void {
-  const count = db.prepare("SELECT COUNT(*) AS n FROM user_credentials").get() as { n: number };
-  if (count.n > 0) return;
+// One batch, so the whole seed lands atomically. INSERT OR IGNORE makes a second cold
+// instance that raced the empty check harmless instead of failing on the first duplicate.
+async function seedIfEmpty(db: Db): Promise<void> {
+  const count = await db.prepare("SELECT COUNT(*) AS n FROM user_credentials").get();
+  if (Number(count?.n ?? 0) > 0) return;
 
-  const run = db.transaction(() => {
-    const insertCredentials = db.prepare(
-      `INSERT INTO user_credentials (user_id, email, password_hash, auth_provider, role, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
+  const stmts: InStatement[] = [];
+  const add = (sql: string, args: InValue[]) => stmts.push({ sql, args });
+
+  for (const u of mockUsers) {
+    add(
+      `INSERT OR IGNORE INTO user_credentials (user_id, email, password_hash, auth_provider, role, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [u.userId, u.email, seedPasswordHash(u.passwordHash), u.authProvider, u.role, u.createdAt]
     );
-    const insertProfile = db.prepare(
-      "INSERT INTO user_profile (user_id, full_name, email) VALUES (?, ?, ?)"
+    add("INSERT OR IGNORE INTO user_profile (user_id, full_name, email) VALUES (?, ?, ?)", [
+      u.userId,
+      u.name,
+      u.email,
+    ]);
+  }
+
+  for (const o of mockOrganizations) {
+    add(
+      "INSERT OR IGNORE INTO organization (org_id, owner_id, name, total_capacity_limit, created_at) VALUES (?, ?, ?, ?, ?)",
+      [o.orgId, o.ownerId, o.name, o.totalCapacityLimit, o.createdAt]
     );
-    for (const u of mockUsers) {
-      insertCredentials.run(u.userId, u.email, seedPasswordHash(u.passwordHash), u.authProvider, u.role, u.createdAt);
-      insertProfile.run(u.userId, u.name, u.email);
+  }
+
+  for (const q of mockQueues) {
+    add(
+      `INSERT OR IGNORE INTO service (service_id, org_id, name, description, expected_duration_minutes, priority_level, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [q.serviceId, q.orgId, q.name, q.description, q.expectedDurationMinutes, q.priorityLevel, q.createdAt]
+    );
+    const status = !q.isActive ? "INACTIVE" : q.isOpen ? "OPEN" : "CLOSED";
+    add("INSERT OR IGNORE INTO queue (queue_id, service_id, status, max_capacity, created_at) VALUES (?, ?, ?, ?, ?)", [
+      q.queueId,
+      q.serviceId,
+      status,
+      q.maxCapacity,
+      q.createdAt,
+    ]);
+  }
+
+  for (const r of mockCustomRoles) {
+    add("INSERT OR IGNORE INTO custom_role (role_id, queue_id, name, priority_weight) VALUES (?, ?, ?, ?)", [
+      r.roleId,
+      r.queueId,
+      r.name,
+      r.priorityWeight,
+    ]);
+  }
+
+  for (const e of mockQueueEntries) {
+    add(
+      "INSERT OR IGNORE INTO queue_entry (entry_id, queue_id, user_id, joined_at, served_at, ended_at, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [e.entryId, e.queueId, e.userId, e.joinedAt, seedServedAt(e.joinedAt, e.endedAt, e.status), e.endedAt, e.status]
+    );
+    for (const roleId of e.roleIds) {
+      add("INSERT OR IGNORE INTO queue_entry_role (entry_id, role_id) VALUES (?, ?)", [e.entryId, roleId]);
     }
+  }
 
-    const insertOrg = db.prepare(
-      "INSERT INTO organization (org_id, owner_id, name, total_capacity_limit, created_at) VALUES (?, ?, ?, ?, ?)"
+  for (const p of mockAdminPermissions) {
+    add(
+      `INSERT OR IGNORE INTO admin_permission (permission_id, user_id, queue_id, can_approve_entries, can_assign_roles,
+         can_create_roles, can_create_links, can_override_messages) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        p.permissionId,
+        p.userId,
+        p.queueId,
+        +p.canApproveEntries,
+        +p.canAssignRoles,
+        +p.canCreateRoles,
+        +p.canCreateLinks,
+        +p.canOverrideMessages,
+      ]
     );
-    for (const o of mockOrganizations) {
-      insertOrg.run(o.orgId, o.ownerId, o.name, o.totalCapacityLimit, o.createdAt);
-    }
+  }
 
-    const insertService = db.prepare(
-      `INSERT INTO service (service_id, org_id, name, description, expected_duration_minutes, priority_level, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+  for (const n of mockNotifications) {
+    add(
+      `INSERT OR IGNORE INTO notification (notification_id, user_id, entry_id, type, message, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [n.notificationId, n.userId, n.entryId, n.type, n.message, n.isRead ? "VIEWED" : "SENT", n.createdAt]
     );
-    const insertQueue = db.prepare(
-      "INSERT INTO queue (queue_id, service_id, status, max_capacity, created_at) VALUES (?, ?, ?, ?, ?)"
-    );
-    for (const q of mockQueues) {
-      insertService.run(q.serviceId, q.orgId, q.name, q.description, q.expectedDurationMinutes, q.priorityLevel, q.createdAt);
-      const status = !q.isActive ? "INACTIVE" : q.isOpen ? "OPEN" : "CLOSED";
-      insertQueue.run(q.queueId, q.serviceId, status, q.maxCapacity, q.createdAt);
-    }
+  }
 
-    const insertRole = db.prepare(
-      "INSERT INTO custom_role (role_id, queue_id, name, priority_weight) VALUES (?, ?, ?, ?)"
-    );
-    for (const r of mockCustomRoles) insertRole.run(r.roleId, r.queueId, r.name, r.priorityWeight);
-
-    const insertEntry = db.prepare(
-      "INSERT INTO queue_entry (entry_id, queue_id, user_id, joined_at, served_at, ended_at, status) VALUES (?, ?, ?, ?, ?, ?, ?)"
-    );
-    const insertEntryRole = db.prepare("INSERT INTO queue_entry_role (entry_id, role_id) VALUES (?, ?)");
-    for (const e of mockQueueEntries) {
-      insertEntry.run(e.entryId, e.queueId, e.userId, e.joinedAt, seedServedAt(e.joinedAt, e.endedAt, e.status), e.endedAt, e.status);
-      for (const roleId of e.roleIds) insertEntryRole.run(e.entryId, roleId);
-    }
-
-    const insertPermission = db.prepare(
-      `INSERT INTO admin_permission (permission_id, user_id, queue_id, can_approve_entries, can_assign_roles,
-         can_create_roles, can_create_links, can_override_messages) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const p of mockAdminPermissions) {
-      insertPermission.run(
-        p.permissionId, p.userId, p.queueId,
-        +p.canApproveEntries, +p.canAssignRoles, +p.canCreateRoles, +p.canCreateLinks, +p.canOverrideMessages
-      );
-    }
-
-    const insertNotification = db.prepare(
-      `INSERT INTO notification (notification_id, user_id, entry_id, type, message, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const n of mockNotifications) {
-      insertNotification.run(n.notificationId, n.userId, n.entryId, n.type, n.message, n.isRead ? "VIEWED" : "SENT", n.createdAt);
-    }
-
-    for (const q of mockQueues) refreshPositions(db, q.queueId);
-  });
-  run();
+  await db.batch(stmts);
+  for (const q of mockQueues) await refreshPositions(db, q.queueId);
 }

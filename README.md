@@ -47,6 +47,22 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Deploying on Vercel (database setup)
+
+Vercel functions have a read-only filesystem, so the local SQLite file cannot be used there. Production stores
+data in [Turso](https://turso.tech) instead — free at class-project scale, and the schema and SQL are unchanged.
+
+1. In Vercel, open the project → **Storage** (or the Marketplace) → **Turso** → create a database and connect it
+   to the project.
+2. Turso adds `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` to the project for Production and Preview. Copy both
+   into `.env.local` to run against the hosted database locally too.
+3. In **Settings → Deployment Protection**, turn protection off so classmates can open the URL without a Vercel
+   login.
+4. Redeploy. The tables and demo data seed themselves on the first request.
+
+Locally the app falls back to `data/smartqueue.db` when neither variable is set, so no Turso account is needed
+for day-to-day work. `.env.example` lists the variable names.
+
 ### Queue assistant
 
 Sign in and open **Queue assistant** in the sidebar. Ask for your current queue

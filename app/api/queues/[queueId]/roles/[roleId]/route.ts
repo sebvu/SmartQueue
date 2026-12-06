@@ -6,10 +6,10 @@ type Context = { params: Promise<{ queueId: string; roleId: string }> };
 // PATCH { name?, priorityWeight? }: change a role. DELETE: remove it (people keep their place by join time).
 export const PATCH = handle(async (request: Request, ctx: Context) => {
   const { queueId, roleId } = await ctx.params;
-  return ok(updateRole(request, queueId, roleId, await readJson(request)));
+  return ok(await updateRole(request, queueId, roleId, await readJson(request)));
 });
 
 export const DELETE = handle(async (request: Request, ctx: Context) => {
   const { queueId, roleId } = await ctx.params;
-  return ok(deleteRole(request, queueId, roleId));
+  return ok(await deleteRole(request, queueId, roleId));
 });

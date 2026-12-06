@@ -98,10 +98,10 @@ const SUMMARY_COLUMNS: CsvColumn[] = [
 ];
 
 // Queues this admin may report on: queues of organizations they own, plus queues they have admin permission for.
-export function reportableQueues(user: User): Queue[] {
-  const ownedOrgs = getOwnedOrgIds(user.userId);
-  const adminQueues = getAdminQueueIds(user.userId);
-  return repo.listQueues().filter((q) => ownedOrgs.includes(q.orgId) || adminQueues.includes(q.queueId));
+export async function reportableQueues(user: User): Promise<Queue[]> {
+  const ownedOrgs = await getOwnedOrgIds(user.userId);
+  const adminQueues = await getAdminQueueIds(user.userId);
+  return (await repo.listQueues()).filter((q) => ownedOrgs.includes(q.orgId) || adminQueues.includes(q.queueId));
 }
 
 function isRealDate(text: string): boolean {
@@ -139,9 +139,9 @@ function summaryRows(
   ];
 }
 
-export function generateReport(user: User, params: ReportParams): Report {
+export async function generateReport(user: User, params: ReportParams): Promise<Report> {
   // Owners and queue admins can see reports for their queues (accounts with the ADMIN role too).
-  if (user.role !== "ADMIN" && reportableQueues(user).length === 0) {
+  if (user.role !== "ADMIN" && (await reportableQueues(user)).length === 0) {
     throw new ApiError(403, "FORBIDDEN", "Only administrators and owners can view reports.");
   }
 
@@ -157,10 +157,10 @@ export function generateReport(user: User, params: ReportParams): Report {
     throw new ApiError(400, "VALIDATION_ERROR", "Some fields are invalid.", fields);
   }
 
-  const allowed = reportableQueues(user);
+  const allowed = await reportableQueues(user);
   const queueId = params.queueId || null;
   if (queueId && !allowed.some((q) => q.queueId === queueId)) {
-    if (!repo.findQueue(queueId)) throw new ApiError(404, "NOT_FOUND", "Queue not found.");
+    if (!(await repo.findQueue(queueId))) throw new ApiError(404, "NOT_FOUND", "Queue not found.");
     throw new ApiError(403, "FORBIDDEN", "You do not have access to that queue's reports.");
   }
   const queueIds = queueId ? [queueId] : allowed.map((q) => q.queueId);
@@ -171,18 +171,18 @@ export function generateReport(user: User, params: ReportParams): Report {
   if (type === "summary") {
     columns = SUMMARY_COLUMNS;
     rows = summaryRows(
-      queries.queueActivityRows(queueIds, filters),
-      queries.userRows(queueIds, filters).length,
-      queries.overallAverages(queueIds, filters)
+      await queries.queueActivityRows(queueIds, filters),
+      (await queries.userRows(queueIds, filters)).length,
+      await queries.overallAverages(queueIds, filters)
     );
   } else {
     columns = COLUMNS[type];
     rows =
       type === "queues"
-        ? queries.queueActivityRows(queueIds, filters)
+        ? await queries.queueActivityRows(queueIds, filters)
         : type === "users"
-          ? queries.userRows(queueIds, filters)
-          : queries.historyRows(queueIds, filters);
+          ? await queries.userRows(queueIds, filters)
+          : await queries.historyRows(queueIds, filters);
   }
 
   return {

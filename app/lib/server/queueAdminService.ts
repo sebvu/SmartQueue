@@ -34,16 +34,16 @@ function view(admin: repo.QueueAdmin): QueueAdminView {
   };
 }
 
-function findOne(queueId: string, userId: string): QueueAdminView | null {
-  const admin = repo.listQueueAdmins(queueId).find((a) => a.userId === userId);
+async function findOne(queueId: string, userId: string): Promise<QueueAdminView | null> {
+  const admin = (await repo.listQueueAdmins(queueId)).find((a) => a.userId === userId);
   return admin ? view(admin) : null;
 }
 
 // The queue must exist and the caller must own its organization.
-export function requireQueueOwner(request: Request, queueId: string): Queue {
-  const queue = repo.findQueue(queueId);
+export async function requireQueueOwner(request: Request, queueId: string): Promise<Queue> {
+  const queue = await repo.findQueue(queueId);
   if (!queue) throw new ApiError(404, "NOT_FOUND", "Queue not found.");
-  requireOrgOwner(request, queue.orgId);
+  await requireOrgOwner(request, queue.orgId);
   return queue;
 }
 
@@ -63,27 +63,27 @@ function readChanges(body: unknown, required: boolean): LineChanges {
   return changes;
 }
 
-export function listAdmins(request: Request, queueId: string): QueueAdminView[] {
-  requireQueueOwner(request, queueId);
-  return repo.listQueueAdmins(queueId).map(view);
+export async function listAdmins(request: Request, queueId: string): Promise<QueueAdminView[]> {
+  await requireQueueOwner(request, queueId);
+  return (await repo.listQueueAdmins(queueId)).map(view);
 }
 
-export function addAdmin(request: Request, queueId: string, body: unknown): QueueAdminView {
-  const queue = requireQueueOwner(request, queueId);
+export async function addAdmin(request: Request, queueId: string, body: unknown): Promise<QueueAdminView> {
+  const queue = await requireQueueOwner(request, queueId);
   const email = (body as { email?: unknown } | null)?.email;
   if (typeof email !== "string" || email.trim() === "") {
     throw new ApiError(400, "VALIDATION_ERROR", "Some fields are invalid.", { email: "Enter the person's email." });
   }
   const changes = readChanges(body, false);
-  const user = repo.findUserByEmail(email.trim().toLowerCase());
+  const user = await repo.findUserByEmail(email.trim().toLowerCase());
   if (!user) throw new ApiError(404, "NOT_FOUND", "No account uses that email.");
-  if (repo.findOrganization(queue.orgId)?.ownerId === user.userId) {
+  if ((await repo.findOrganization(queue.orgId))?.ownerId === user.userId) {
     throw new ApiError(400, "VALIDATION_ERROR", "The owner already manages every queue.", { email: "That is the owner." });
   }
-  if (repo.findAdminPermission(user.userId, queueId)) {
+  if (await repo.findAdminPermission(user.userId, queueId)) {
     throw new ApiError(409, "CONFLICT", "That person is already an admin of this queue.");
   }
-  repo.insertAdminPermission({
+  await repo.insertAdminPermission({
     permissionId: generateId(),
     userId: user.userId,
     queueId,
@@ -95,21 +95,26 @@ export function addAdmin(request: Request, queueId: string, body: unknown): Queu
     canServeEntries: changes.canServeEntries ?? true,
     canRemoveEntries: changes.canRemoveEntries ?? true,
   });
-  return findOne(queueId, user.userId)!;
+  return (await findOne(queueId, user.userId))!;
 }
 
-export function updateAdmin(request: Request, queueId: string, userId: string, body: unknown): QueueAdminView {
-  requireQueueOwner(request, queueId);
+export async function updateAdmin(
+  request: Request,
+  queueId: string,
+  userId: string,
+  body: unknown
+): Promise<QueueAdminView> {
+  await requireQueueOwner(request, queueId);
   const changes = readChanges(body, true);
-  if (!repo.updateAdminLinePermissions(userId, queueId, changes)) {
+  if (!(await repo.updateAdminLinePermissions(userId, queueId, changes))) {
     throw new ApiError(404, "NOT_FOUND", "That person is not an admin of this queue.");
   }
-  return findOne(queueId, userId)!;
+  return (await findOne(queueId, userId))!;
 }
 
-export function removeAdmin(request: Request, queueId: string, userId: string): { removed: true } {
-  requireQueueOwner(request, queueId);
-  if (!repo.deleteAdminPermission(userId, queueId)) {
+export async function removeAdmin(request: Request, queueId: string, userId: string): Promise<{ removed: true }> {
+  await requireQueueOwner(request, queueId);
+  if (!(await repo.deleteAdminPermission(userId, queueId))) {
     throw new ApiError(404, "NOT_FOUND", "That person is not an admin of this queue.");
   }
   return { removed: true };

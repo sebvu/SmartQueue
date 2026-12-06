@@ -7,10 +7,10 @@ type Context = { params: Promise<{ queueId: string }> };
 // POST { name, priorityWeight }: add a role (the owner, or an admin allowed to manage roles).
 export const GET = handle(async (request: Request, ctx: Context) => {
   const { queueId } = await ctx.params;
-  return ok(listRoles(request, queueId));
+  return ok(await listRoles(request, queueId));
 });
 
 export const POST = handle(async (request: Request, ctx: Context) => {
   const { queueId } = await ctx.params;
-  return created(createRole(request, queueId, await readJson(request)));
+  return created(await createRole(request, queueId, await readJson(request)));
 });

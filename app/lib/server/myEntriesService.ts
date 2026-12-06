@@ -30,27 +30,28 @@ function summarize(queue: Queue | null | undefined): QueueSummary | null {
   return { queueId, name, expectedDurationMinutes, isOpen, isActive };
 }
 
-function forUser(userId: string, statuses: EntryStatus[]): QueueEntry[] {
+function forUser(userId: string, statuses: EntryStatus[]): Promise<QueueEntry[]> {
   return repo.listEntriesByUser(userId, statuses);
 }
 
 // One entry with its queue summary, position, and wait estimate.
-export function toMyEntry(entry: QueueEntry): MyEntry {
-  const queue = repo.findQueue(entry.queueId);
+export async function toMyEntry(entry: QueueEntry): Promise<MyEntry> {
+  const queue = await repo.findQueue(entry.queueId);
   return {
     entry,
     queue: summarize(queue),
-    position: entry.status === "FIRST_IN_LINE" ? 1 : getPosition(entry),
-    almostReady: entry.status === "FIRST_IN_LINE" || isAlmostReady(entry),
-    estimatedWaitMinutes: queue ? estimateWaitMinutes(entry, queue) : null,
+    position: entry.status === "FIRST_IN_LINE" ? 1 : await getPosition(entry),
+    almostReady: entry.status === "FIRST_IN_LINE" || (await isAlmostReady(entry)),
+    estimatedWaitMinutes: queue ? await estimateWaitMinutes(entry, queue) : null,
   };
 }
 
 // Entries the user is still in, newest join first.
-export function getMyCurrentEntries(userId: string): MyEntry[] {
-  return forUser(userId, CURRENT_STATUSES)
-    .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt))
-    .map(toMyEntry);
+export async function getMyCurrentEntries(userId: string): Promise<MyEntry[]> {
+  const entries = (await forUser(userId, CURRENT_STATUSES)).sort((a, b) =>
+    b.joinedAt.localeCompare(a.joinedAt)
+  );
+  return Promise.all(entries.map(toMyEntry));
 }
 
 export type HistoryItem = {
@@ -62,13 +63,14 @@ export type HistoryItem = {
 const OUTCOME = { COMPLETED: "served", CANCELLED: "left", REMOVED: "removed" } as const;
 
 // Finished entries, most recently ended first.
-export function getMyHistory(userId: string): HistoryItem[] {
+export async function getMyHistory(userId: string): Promise<HistoryItem[]> {
   const key = (e: QueueEntry) => e.endedAt ?? e.joinedAt;
-  return forUser(userId, HISTORY_STATUSES)
-    .sort((a, b) => key(b).localeCompare(key(a)))
-    .map((entry) => ({
+  const entries = (await forUser(userId, HISTORY_STATUSES)).sort((a, b) => key(b).localeCompare(key(a)));
+  return Promise.all(
+    entries.map(async (entry) => ({
       entry,
-      queue: summarize(repo.findQueue(entry.queueId)),
+      queue: summarize(await repo.findQueue(entry.queueId)),
       outcome: OUTCOME[entry.status as keyof typeof OUTCOME],
-    }));
+    }))
+  );
 }

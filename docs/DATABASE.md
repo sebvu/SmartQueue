@@ -1,15 +1,32 @@
 # QueueSmart database (A4)
 
-The backend now stores everything in **SQLite** (one file: `data/smartqueue.db`, created and filled with the
-demo data the first time the app runs). Delete that file and restart to get a fresh copy of the demo data.
+The backend speaks SQL through [libSQL](https://github.com/tursodatabase/libsql-client-ts). Locally it opens a
+**SQLite file** (`data/smartqueue.db`, created and filled with the demo data the first time the app runs);
+in deployment it talks to a hosted **Turso** database. The SQL, schema, and queries are identical either way.
+Delete the local file and restart to get a fresh copy of the demo data.
 The tests use an in-memory database (`SMARTQUEUE_DB=":memory:"`, set in `vitest.config.ts`), so they never touch the file.
+
+## Which database opens
+
+`databaseConfig()` in `db.ts` picks the connection in this order:
+
+1. `SMARTQUEUE_DB` — a path, `file:...`, or `:memory:` (tests and local overrides).
+2. `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` — the hosted database (Vercel).
+3. `data/smartqueue.db` — the default local file.
+
+Vercel's functions have a read-only filesystem, so production must use `TURSO_*`; see `README.md` for the
+Marketplace setup. Never commit `.env.local`; `.env.example` lists the variable names.
+
+The client library differs per connection: the hosted path loads `@libsql/client/web` (HTTP only, no native
+binding on Vercel) while local file and memory databases load `@libsql/client`. Both satisfy the small
+sync-shaped adapter in `db.ts`; callers just `await` it.
 
 ## Where things are
 
 | File | What it does |
 |---|---|
 | `app/lib/server/schema.ts` | The `CREATE TABLE` statements. `docs/schema.sql` is a copy of this text (a test fails if they differ). |
-| `app/lib/server/db.ts` | Opens the database, creates the tables, loads the demo data, keeps `queue_entry.position` correct. |
+| `app/lib/server/db.ts` | Opens the database, creates the tables, loads the demo data, keeps `queue_entry.position` correct, and wraps every call in the adapter. |
 | `app/lib/server/repo.ts` | **Every query lives here.** Routes and services call these functions and never write SQL. |
 | `app/lib/server/mockData.ts` | The demo data that seeds a new database. |
 
@@ -30,11 +47,15 @@ The API still shows a service and its queue as one object (`Queue` in `types.ts`
 
 ## Adding database code
 
-1. Add a function to `repo.ts` that takes and returns the plain objects from `types.ts`.
-2. Call it from your service or route. Use `db.transaction(...)` when a change touches more than one table.
+Everything is async now (`better-sqlite3` is gone). Always `await` the adapter in `db.ts` and every function
+in `repo.ts`; a forgotten `await` compiles and silently skips the write.
+
+1. Add an `async` function to `repo.ts` that takes and returns the plain objects from `types.ts`.
+2. Call it with `await` from your service or route. Use `await db.transaction(async () => { ... })` when a change
+   touches more than one table. Nested transactions join the outer one, and `SQLITE_BUSY` is retried.
 3. The database rejects bad data (missing fields, too-long text, unknown statuses, duplicate emails). A route can
    catch the error and answer 400, like `addQueue` does.
-4. Test it in `app/lib/server/` with `beforeEach(() => resetStore())`, which reloads the demo data.
+4. Test it in `app/lib/server/` with `beforeEach(async () => { await resetStore(); })`, which reloads the demo data.
 
 ## Changes from A3 worth knowing
 
