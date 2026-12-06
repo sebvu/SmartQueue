@@ -426,7 +426,9 @@ export default function AssistantPanel({ variant }: { variant: "floating" | "pag
             enterKeyHint="send"
             disabled={pending > 0}
             placeholder="Ask about this screen"
-            aria-describedby="queue-assistant-count"
+            aria-describedby={
+              text.length >= COUNT_FROM ? "queue-assistant-count" : undefined
+            }
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {

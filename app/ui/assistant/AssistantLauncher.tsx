@@ -20,13 +20,15 @@ export default function AssistantLauncher() {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       if (event.key.toLowerCase() !== "j") return;
       event.preventDefault();
-      if (open) closePanel();
+      // The full page has no launcher, so the shortcut must keep its panel open.
+      if (hidden) openPanel("page");
+      else if (open) closePanel();
       else openPanel("floating");
     }
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [closePanel, open, openPanel]);
+  }, [closePanel, hidden, open, openPanel]);
 
   if (hidden) return null;
 
