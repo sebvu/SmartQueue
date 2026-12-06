@@ -45,40 +45,46 @@ function status(context: AssistantContext): ModelTurn {
     return reply("You are not in a queue right now.", ["status"], context);
   }
 
-  const primary = context.entry;
-  const ordered = primary
-    ? [primary, ...context.activeEntries.filter((entry) => entry.queueId !== primary.queueId)]
-    : context.activeEntries;
+  const primary = context.entry ?? context.activeEntries[0];
+  const rest = context.activeEntries.filter((entry) => entry.queueId !== primary.queueId);
+  const head = sentence(primary);
+  if (!rest.length) return reply(head, ["status"], context);
 
-  return reply(ordered.map(sentence).join(" "), ["status"], context);
+  return reply(
+    `${head} You are also waiting in ${rest.length} more ${rest.length === 1 ? "queue" : "queues"}.`,
+    ["status"],
+    context
+  );
 }
 
 function availableQueues(context: AssistantContext) {
   return context.openQueues.filter((queue) => queue.isOpen && !queue.isFull);
 }
 
+function shortest(queueList: AssistantContext["openQueues"]) {
+  return queueList.reduce((best, queue) => (queue.waitMinutes < best.waitMinutes ? queue : best));
+}
+
 function queues(context: AssistantContext): ModelTurn {
   const available = availableQueues(context);
   if (!available.length) {
-    return reply("No queue is open right now.", ["queues"], context);
+    return reply("No queue is open for joining right now.", ["queues"], context);
   }
 
-  const shortest = available.reduce((best, queue) =>
-    queue.waitMinutes < best.waitMinutes ? queue : best
-  );
-  const open = context.openQueues.filter((queue) => queue.isOpen).length;
+  const quickest = shortest(available);
   return reply(
-    `The shortest wait is ${shortest.name}, ${waitText(shortest.waitMinutes)}. ${open} ${open === 1 ? "queue is" : "queues are"} open.`,
+    `The shortest wait is ${quickest.name}, ${waitText(quickest.waitMinutes)}. ${available.length} ${available.length === 1 ? "queue is" : "queues are"} open.`,
     ["queues"],
     context
   );
 }
 
 function join(context: AssistantContext): ModelTurn {
-  const target = availableQueues(context)[0];
-  if (!target) {
-    return reply("No queue is open right now, so there is nothing to join.", ["queues"], context);
+  const available = availableQueues(context);
+  if (!available.length) {
+    return reply("No queue is open for joining right now.", ["queues"], context);
   }
+  const target = shortest(available);
   return reply(
     `Joining ${target.name}, ${waitText(target.waitMinutes)}.`,
     ["queues"],
@@ -92,7 +98,9 @@ function leave(context: AssistantContext): ModelTurn {
   if (!entry) return reply("You are not in a queue right now.", ["status"], context);
 
   const queueIndex = context.openQueues.findIndex((queue) => queue.queueId === entry.queueId);
-  if (queueIndex === -1) return reply(`Leaving ${entry.queueName} now.`, ["status"], context);
+  if (queueIndex === -1) {
+    return reply("Your queue is not in the current list. Open Queue status to leave it.", ["status"], context);
+  }
 
   return reply(`Leaving ${entry.queueName} now.`, ["status"], context, [{ type: "leave", queueIndex }]);
 }
@@ -249,9 +257,19 @@ export function fallbackTurn(message: string, context: AssistantContext): ModelT
 
   if (SCREEN_FOLLOW_UP.test(text)) return screenFollowUp(context);
   if (/^(please )?join\b/i.test(text) || /\bjoin (?:the )?(?:shortest|any)\b/i.test(text)) return join(context);
-  if (/\b(leave|cancel|exit)\b/i.test(text)) return leave(context);
+  if (/\b(leave|cancel|exit)\b/i.test(text)) {
+    const imperative =
+      /^(please )?(leave|cancel|exit)\b/i.test(text) || /\bleave (my|the) queue\b/i.test(text);
+    if (imperative) return leave(context);
+    if (context.entry) {
+      return reply(`You can leave ${context.entry.queueName} from Queue status.`, ["status"], context);
+    }
+    return status(context);
+  }
   if (/\bmark (all|them)? ?(as )?read\b|\bclear (my )?(unread|alerts)\b/i.test(text)) return markRead(context);
-  if (/\b(approve|decline)\b/i.test(text)) return decide(text, context);
+  if (/^(please )?(approve|decline)\b/i.test(text) && approvalTarget(text, context)) {
+    return decide(text, context);
+  }
   if (DOWNLOAD.test(text)) return download(text, context);
 
   if (/\b(status|position|spot|place|people ahead|where am i|in line|my queue|my turn|serv\w*|up yet|how long|wait|minutes|eta)\b/i.test(text)) {

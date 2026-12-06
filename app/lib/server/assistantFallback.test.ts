@@ -21,10 +21,32 @@ describe("fallbackTurn", () => {
 
     expect(turn.blocks).toEqual(["status"]);
     expect(turn.reply).toContain("#2");
-    expect(turn.reply).toContain("General Advising");
     expect(turn.reply).toContain("Equipment Checkout");
     expect(turn.reply).toContain("waiting in line");
+    expect(turn.reply).toContain("also waiting in 1 more queue");
     expect(turn.reply.startsWith(context.entry!.queueName)).toBe(true);
+  });
+
+  it("keeps the status reply to two sentences with many entries", async () => {
+    for (const queueId of ["q4", "q5", "q7"]) {
+      await repo.insertEntry({
+        entryId: `e-extra-${queueId}`,
+        userId: "u3",
+        queueId,
+        joinedAt: "2026-10-05T12:00:00",
+        endedAt: null,
+        status: "WAITING",
+        roleIds: [],
+      });
+    }
+    const context = await contextFor("u3");
+
+    const turn = fallbackTurn("what is my status?", context);
+
+    expect(context.activeEntries).toHaveLength(5);
+    expect(turn.reply.startsWith(context.entry!.queueName)).toBe(true);
+    expect(turn.reply).toContain("also waiting in 4 more queues");
+    expect(turn.reply.match(/\. /g)).toHaveLength(1);
   });
 
   it("returns sorted queue cards without joining for 'which queue is shortest'", async () => {
@@ -47,16 +69,68 @@ describe("fallbackTurn", () => {
     expect(turn.reply).toContain(target.name);
   });
 
+  it("joins the shortest queue even when the list is unsorted", async () => {
+    const context = await contextFor("u3");
+    const shuffled = [...context.openQueues].reverse();
+    shuffled.push(shuffled.shift()!);
+    const quickest = shuffled
+      .filter((queue) => queue.isOpen && !queue.isFull)
+      .reduce((best, queue) => (queue.waitMinutes < best.waitMinutes ? queue : best));
+
+    const turn = fallbackTurn("join the shortest queue", { ...context, openQueues: shuffled });
+
+    expect(turn.actions).toEqual([{ type: "join", queueIndex: quickest.index }]);
+    expect(turn.reply).toContain(quickest.name);
+  });
+
+  it("says no queue is open for joining when every open queue is full", async () => {
+    const context = await contextFor("u3");
+    const full = { ...context, openQueues: context.openQueues.map((queue) => ({ ...queue, isFull: true })) };
+
+    const asked = fallbackTurn("which queue is shortest?", full);
+    const imperative = fallbackTurn("join the shortest queue", full);
+
+    expect(asked.blocks).toEqual(["queues"]);
+    expect(asked.actions).toEqual([]);
+    expect(asked.reply).toBe("No queue is open for joining right now.");
+    expect(imperative.actions).toEqual([]);
+    expect(imperative.reply).toBe("No queue is open for joining right now.");
+  });
+
   it("offers leave only when the person asks to leave and is in an entry", async () => {
     const withEntry = await contextFor("u3");
     const leave = fallbackTurn("leave my queue", withEntry);
-    const queueIndex = withEntry.openQueues.findIndex((queue) => queue.queueId === withEntry.entry!.queueId);
+    const queueIndex = withEntry.openQueues.find((queue) => queue.queueId === withEntry.entry!.queueId)!.index;
 
     expect(leave.actions).toEqual([{ type: "leave", queueIndex }]);
 
     const withoutEntry = await contextFor("u6");
     expect(fallbackTurn("leave my queue", withoutEntry).actions).toEqual([]);
     expect(fallbackTurn("leave my queue", withoutEntry).reply).toContain("not in a queue");
+  });
+
+  it("does not claim an action for a pure leave question", async () => {
+    const context = await contextFor("u3");
+
+    const turn = fallbackTurn("how do I leave?", context);
+
+    expect(turn.blocks).toEqual(["status"]);
+    expect(turn.actions).toEqual([]);
+    expect(turn.reply).toContain("Queue status");
+  });
+
+  it("warns when the entry's queue is missing from the list", async () => {
+    const context = await contextFor("u3");
+    const stripped = {
+      ...context,
+      openQueues: context.openQueues.filter((queue) => queue.queueId !== context.entry!.queueId),
+    };
+
+    const turn = fallbackTurn("leave my queue", stripped);
+
+    expect(turn.blocks).toEqual(["status"]);
+    expect(turn.actions).toEqual([]);
+    expect(turn.reply).toContain("not in the current list");
   });
 
   it("answers 'what did I miss' with unread notifications and no mark-read action", async () => {
@@ -115,7 +189,7 @@ describe("fallbackTurn", () => {
 
     const turn = fallbackTurn("which queue is shortest?", context);
 
-    expect(turn.reply).toBe("No queue is open right now.");
+    expect(turn.reply).toBe("No queue is open for joining right now.");
     expect(turn.blocks).toEqual(["queues"]);
   });
 
@@ -135,6 +209,60 @@ describe("fallbackTurn", () => {
     const turn = fallbackTurn("approve Riley Student", context);
 
     expect(turn.actions).toEqual([{ type: "approve", approvalIndex: approval.index }]);
+  });
+
+  it("answers 'how do I approve someone' with the card, not an action", async () => {
+    const context = await contextFor("u1", "admin");
+
+    const turn = fallbackTurn("how do I approve someone?", context);
+
+    expect(turn.blocks).toEqual(["approvals"]);
+    expect(turn.actions).toEqual([]);
+  });
+
+  it("approves the first pending person", async () => {
+    await repo.insertEntry({
+      entryId: "ap-first",
+      userId: "u10",
+      queueId: "q1",
+      joinedAt: "2026-10-05T12:00:00",
+      endedAt: null,
+      status: "PENDING_APPROVAL",
+      roleIds: [],
+    });
+    const context = await contextFor("u1", "admin");
+
+    const turn = fallbackTurn("approve the first", context);
+
+    expect(turn.actions).toEqual([{ type: "approve", approvalIndex: 0 }]);
+  });
+
+  it("declines a named pending person", async () => {
+    await repo.insertEntry({
+      entryId: "ap-decline",
+      userId: "u10",
+      queueId: "q1",
+      joinedAt: "2026-10-05T12:00:00",
+      endedAt: null,
+      status: "PENDING_APPROVAL",
+      roleIds: [],
+    });
+    const context = await contextFor("u1", "admin");
+    const approval = context.approvals.find((item) => item.personName === "Riley Student")!;
+
+    const turn = fallbackTurn("decline Riley Student", context);
+
+    expect(turn.actions).toEqual([{ type: "decline", approvalIndex: approval.index }]);
+  });
+
+  it("does not act when a manager has no pending approvals", async () => {
+    const context = await contextFor("u1", "admin");
+    expect(context.approvals).toEqual([]);
+
+    const turn = fallbackTurn("approve the first", context);
+
+    expect(turn.actions).toEqual([]);
+    expect(turn.blocks).toEqual(["approvals"]);
   });
 
   it("explains approvals to a non-manager without an action", async () => {
