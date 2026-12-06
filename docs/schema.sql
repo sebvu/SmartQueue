@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS session (
 
 CREATE TABLE IF NOT EXISTS assistant_turn (
   turn_id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL REFERENCES user_credentials(user_id),
+  user_id TEXT NOT NULL REFERENCES user_credentials(user_id) ON DELETE CASCADE,
   created_at TEXT NOT NULL
 );
 
@@ -155,7 +155,7 @@ CREATE INDEX IF NOT EXISTS idx_assistant_turn_user_created
 
 CREATE TABLE IF NOT EXISTS assistant_feedback (
   feedback_id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL REFERENCES user_credentials(user_id),
+  user_id TEXT NOT NULL REFERENCES user_credentials(user_id) ON DELETE CASCADE,
   question TEXT NOT NULL,
   answer TEXT NOT NULL,
   helpful INTEGER NOT NULL CHECK (helpful IN (0, 1)),
