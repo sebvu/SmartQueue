@@ -61,7 +61,7 @@ const activeTx = new AsyncLocalStorage<Exec>();
 // Which database to open, in priority order: tests/dev override, hosted Turso, local file.
 export function databaseConfig(): DatabaseConfig {
   const configured = process.env.SMARTQUEUE_DB;
-  if (configured === ":memory:" || configured.startsWith("file:")) return { url: configured };
+  if (configured && (configured === ":memory:" || configured.startsWith("file:"))) return { url: configured };
   if (configured) return { url: `file:${path.resolve(configured)}` };
   if (process.env.TURSO_DATABASE_URL) {
     return { url: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN };

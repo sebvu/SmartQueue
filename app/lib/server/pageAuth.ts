@@ -7,7 +7,7 @@ import type { User } from "./types";
 
 export async function getUserFromCookies(): Promise<User | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return token ? repo.findUserBySession(token) : null;
+  return token ? await repo.findUserBySession(token) : null;
 }
 
 export async function ensureSession(): Promise<User> {

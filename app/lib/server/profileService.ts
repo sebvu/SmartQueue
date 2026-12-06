@@ -10,14 +10,14 @@ export type ProfileChanges = {
   preferences?: Record<string, unknown> | null;
 };
 
-export function getMyProfile(userId: string): UserProfile {
-  const profile = repo.getProfile(userId);
+export async function getMyProfile(userId: string): Promise<UserProfile> {
+  const profile = await repo.getProfile(userId);
   if (!profile) throw new ApiError(404, "NOT_FOUND", "Profile not found.");
   return profile;
 }
 
-export function updateMyProfile(userId: string, changes: ProfileChanges): UserProfile {
-  const updated = repo.updateProfile(userId, changes);
+export async function updateMyProfile(userId: string, changes: ProfileChanges): Promise<UserProfile> {
+  const updated = await repo.updateProfile(userId, changes);
   if (!updated) throw new ApiError(404, "NOT_FOUND", "Profile not found.");
   return updated;
 }

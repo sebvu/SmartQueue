@@ -195,7 +195,7 @@ export async function answerQueueQuestion(user: User, question: string, previous
   const screen = screenForIntent(intent) ?? previousScreen ?? null;
 
   if (intent === "status" || intent === "position" || intent === "wait") {
-    const entries = getMyCurrentEntries(user.userId);
+    const entries = await getMyCurrentEntries(user.userId);
     const answer = entries.length
       ? entries.map((entry) => describeEntry(entry, intent)).join("\n")
       : "You’re not currently in a queue. Open Join queue to choose a service.";
@@ -203,7 +203,7 @@ export async function answerQueueQuestion(user: User, question: string, previous
     return { answer, source, link, screen };
   }
 
-  if ((intent === "reports" || intent === "report_download") && user.role !== "ADMIN" && !reportableQueues(user).length) {
+  if ((intent === "reports" || intent === "report_download") && user.role !== "ADMIN" && !(await reportableQueues(user)).length) {
     return { answer: "Reports is available to queue admins and organization owners. Ask an owner for access if you need to use it.", source, link: null, screen };
   }
   return { ...HELP[intent], source, screen };
