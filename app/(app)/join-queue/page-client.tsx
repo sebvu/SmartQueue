@@ -46,6 +46,17 @@ export default function JoinQueuePage() {
     };
   }, []);
 
+  // Assistant links carry ?service=<id>; preselect it once the list is available.
+  useEffect(() => {
+    if (loadingServices) return;
+
+    const wanted = new URLSearchParams(window.location.search).get("service");
+    if (wanted && services.some((service) => service.id === wanted)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preselect from the URL
+      setSelectedServiceId(wanted);
+    }
+  }, [loadingServices, services]);
+
   const selectedService = services.find(
     (service) => service.id === selectedServiceId
   );

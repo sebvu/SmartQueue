@@ -181,6 +181,17 @@ export default function Page() {
     }
   }, [selectedQueueId]);
 
+  // An assistant action can change queues or entries, so reload what is on screen.
+  useEffect(() => {
+    const onAssistantDataChanged = () => {
+      void fetchQueues();
+      if (selectedQueueId) void fetchQueueEntries(selectedQueueId);
+    };
+    window.addEventListener("sq:assistant-data-changed", onAssistantDataChanged);
+    return () =>
+      window.removeEventListener("sq:assistant-data-changed", onAssistantDataChanged);
+  }, [selectedQueueId]);
+
   // ------------------------------------------------------------
   // Create queue
   // ------------------------------------------------------------

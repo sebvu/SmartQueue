@@ -70,6 +70,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("focus", onFocus);
   }, [loadNotifications]);
 
+  // An assistant action can mark everything read, so reload the rows when one finishes.
+  useEffect(() => {
+    const onAssistantDataChanged = () => void loadNotifications();
+    window.addEventListener("sq:assistant-data-changed", onAssistantDataChanged);
+    return () =>
+      window.removeEventListener("sq:assistant-data-changed", onAssistantDataChanged);
+  }, [loadNotifications]);
+
   // Hide the toast automatically a few seconds after it appears.
   useEffect(() => {
     if (!toast) return;
