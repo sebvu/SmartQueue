@@ -344,6 +344,6 @@ Against a local `npm run build && npm start` with the Turso env: login as `sam@e
 
 After deploy, repeat the same three requests against the production URL with `curl`; then wait for a cold start and log in as the registered probe account again.
 
-- [ ] **Step 5: Commit any fixes, then report**
+- [x] **Step 5: Commit any fixes, then report**
 
 Report: each command's result, the probe account's login working after restart, and the production URL.
