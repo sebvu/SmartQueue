@@ -244,6 +244,7 @@ export function AssistantProvider({
       mounted.current = false;
       try {
         sessionStorage.removeItem(STORAGE_KEY);
+        sessionStorage.removeItem(SCREEN_KEY);
       } catch {
         // Storage can be unavailable; the conversation is still fine in memory.
       }
