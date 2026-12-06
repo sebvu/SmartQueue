@@ -948,7 +948,7 @@ Expected: all assistant tests pass, 225+ full suite passes, lint baseline only, 
 
 - [x] **Step 4: Local smoke, no key**
 
-Run `GEMINI_API_KEY="" GEMINI_MODEL="" npx next dev -p 3101`. Sign in as `sam@example.com`. Confirm the bubble, open it on each screen, ask status, ask for queues, join one, leave via Undo, mark alerts read, open the page, navigate while it is open. Confirm `Basic help` appears only when the key is blank. Smoke also covered the approval/decline/undo cycle as `owner@example.com`, notifications, history, profile, reports, keyboard shortcuts, 390x844, 844x390, and a 320px width; the two mobile-panel layout defects found were fixed in `912235e`.
+Run `GEMINI_API_KEY="" GEMINI_MODEL="" npx next dev -p 3101`. Sign in as `sam@example.com`. Confirm the bubble, open it on each screen, ask status, ask for queues, join one, leave via Undo, mark alerts read, open the page, navigate while it is open. Confirm `Basic help` appears only when the key is blank. Smoke also covered the approval/decline/undo cycle as `owner@example.com`, notifications, history, profile, report cards with a real `summary` CSV and PDF download as `priya@example.com`, keyboard shortcuts, 390x844, 844x390, and a 320px width; the two mobile-panel layout defects found were fixed in `912235e`.
 
 - [ ] **Step 5: Local smoke with the key**
 
