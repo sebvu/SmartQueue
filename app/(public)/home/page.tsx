@@ -19,7 +19,7 @@ export default function Page() {
         </p>
 
         <div className={styles["home__actions"]}>
-          <Link href="/registration" className={styles["home__cta"]}>
+          <Link href="/registration?mode=register" className={styles["home__cta"]}>
             <svg
               className={styles["home__cta-icon"]}
               xmlns="http://www.w3.org/2000/svg"
@@ -31,7 +31,7 @@ export default function Page() {
             Create an account
           </Link>
 
-          <Link href="/registration" className={styles["home__sign-in"]}>
+          <Link href="/registration?mode=login" className={styles["home__sign-in"]}>
             Already have an account? Sign in
           </Link>
         </div>
