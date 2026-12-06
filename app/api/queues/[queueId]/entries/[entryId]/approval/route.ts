@@ -7,5 +7,5 @@ type Context = { params: Promise<{ queueId: string; entryId: string }> };
 // The owner, or an admin allowed to approve people for this queue.
 export const POST = handle(async (request: Request, ctx: Context) => {
   const { queueId, entryId } = await ctx.params;
-  return ok(decideApproval(request, queueId, entryId, await readJson(request)));
+  return ok(await decideApproval(request, queueId, entryId, await readJson(request)));
 });

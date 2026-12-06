@@ -5,13 +5,13 @@ import { getMyProfile, updateMyProfile, type ProfileChanges } from "@/app/lib/se
 import { parseBody } from "@/app/lib/server/validation";
 
 export const GET = handle(async (request: Request) => {
-  const user = requireUser(request);
-  return ok(getMyProfile(user.userId));
+  const user = await requireUser(request);
+  return ok(await getMyProfile(user.userId));
 });
 
 // Body (every field is optional): { "fullName": "Sam S", "phone": "713-555-0100", "preferences": { "emailAlerts": true } }
 export const PATCH = handle(async (request: Request) => {
-  const user = requireUser(request);
+  const user = await requireUser(request);
   const raw = (await readJson(request)) as Record<string, unknown>;
   const body = parseBody<{ fullName?: string; phone?: string }>(raw, {
     fullName: { type: "string", required: false, minLength: 1, maxLength: LIMITS.nameMax },
@@ -32,5 +32,5 @@ export const PATCH = handle(async (request: Request) => {
     }
     changes.preferences = p as Record<string, unknown> | null;
   }
-  return ok(updateMyProfile(user.userId, changes));
+  return ok(await updateMyProfile(user.userId, changes));
 });

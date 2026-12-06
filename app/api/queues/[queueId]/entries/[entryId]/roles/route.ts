@@ -7,5 +7,5 @@ type Context = { params: Promise<{ queueId: string; entryId: string }> };
 // The owner, or an admin allowed to set priorities for this queue.
 export const PUT = handle(async (request: Request, ctx: Context) => {
   const { queueId, entryId } = await ctx.params;
-  return ok(setPersonRoles(request, queueId, entryId, await readJson(request)));
+  return ok(await setPersonRoles(request, queueId, entryId, await readJson(request)));
 });

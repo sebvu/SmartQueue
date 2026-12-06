@@ -10,7 +10,7 @@ import type { Queue } from "@/app/lib/server/types";
 
 export async function POST(request: Request) {
   try {
-    const user = requireUser(request);
+    const user = await requireUser(request);
     const body = await request.json();
 
     const {
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const organization = findOrganization(orgId);
+    const organization = await findOrganization(orgId);
 
     if (!organization || organization.ownerId !== user.userId) {
       return NextResponse.json(
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       createdAt: new Date().toISOString(),
     };
 
-    insertQueue(newQueue);
+    await insertQueue(newQueue);
 
     return NextResponse.json(newQueue, { status: 201 });
   } catch (error) {

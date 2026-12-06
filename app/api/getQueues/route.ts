@@ -5,12 +5,12 @@ import { ApiError } from "@/app/lib/server/http";
 
 export async function GET(request: Request) {
   try {
-    const user = requireUser(request);
+    const user = await requireUser(request);
 
-    const ownedOrgIds = new Set(listOwnedOrgIds(user.userId));
-    const adminQueueIds = new Set(listAdminQueueIds(user.userId));
+    const ownedOrgIds = new Set(await listOwnedOrgIds(user.userId));
+    const adminQueueIds = new Set(await listAdminQueueIds(user.userId));
 
-    const queues = listQueues().filter(
+    const queues = (await listQueues()).filter(
       (queue) =>
         ownedOrgIds.has(queue.orgId) ||
         adminQueueIds.has(queue.queueId)

@@ -10,6 +10,6 @@ export const POST = handle(async (request: Request) => {
     email: { type: "string", email: true, maxLength: LIMITS.emailMax },
     password: { type: "string", maxLength: LIMITS.passwordMax },
   });
-  const { token, user } = loginWithPassword(body.email, body.password);
+  const { token, user } = await loginWithPassword(body.email, body.password);
   return ok(user, { headers: { "Set-Cookie": sessionCookie(token) } });
 });

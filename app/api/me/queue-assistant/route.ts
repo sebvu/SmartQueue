@@ -5,7 +5,7 @@ import { answerQueueQuestion, ASSISTANT_SCREENS, type AssistantScreen } from "@/
 import { parseBody } from "@/app/lib/server/validation";
 
 export const POST = handle(async (request: Request) => {
-  const user = requireUser(request);
+  const user = await requireUser(request);
   const { question, screen } = parseBody<{ question: string; screen?: AssistantScreen }>(await readJson(request), {
     question: { type: "string", maxLength: LIMITS.queueQuestionMax },
     screen: { type: "enum", values: ASSISTANT_SCREENS, required: false },

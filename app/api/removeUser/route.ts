@@ -19,15 +19,15 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "queueId and userId are required" }, { status: 400 });
     }
 
-    requireLinePermission(request, queueId, "remove");
+    await requireLinePermission(request, queueId, "remove");
 
-    const entry = findActiveEntry(userId, queueId, ACTIVE_STATUSES);
+    const entry = await findActiveEntry(userId, queueId, ACTIVE_STATUSES);
     if (!entry) {
       return NextResponse.json({ error: "That person is not in this queue" }, { status: 404 });
     }
 
-    const removed = setEntryStatus(entry.entryId, "REMOVED", new Date().toISOString());
-    addNotification(entry.userId, entry.entryId, "STATUS_CHANGE", "You were removed from the queue by staff.");
+    const removed = await setEntryStatus(entry.entryId, "REMOVED", new Date().toISOString());
+    await addNotification(entry.userId, entry.entryId, "STATUS_CHANGE", "You were removed from the queue by staff.");
 
     return NextResponse.json({ message: "Removed from queue", entry: removed }, { status: 200 });
   } catch (error) {

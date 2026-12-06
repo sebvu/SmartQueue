@@ -7,10 +7,10 @@ type Context = { params: Promise<{ id: string }> };
 
 // Body: { "isRead": true }
 export const PATCH = handle(async (request: Request, ctx: Context) => {
-  const user = requireUser(request);
+  const user = await requireUser(request);
   const { id } = await ctx.params;
   const body = parseBody<{ isRead: boolean }>(await readJson(request), {
     isRead: { type: "boolean" },
   });
-  return ok(setNotificationRead(user.userId, id, body.isRead));
+  return ok(await setNotificationRead(user.userId, id, body.isRead));
 });
