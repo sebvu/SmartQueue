@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/app/lib/api";
 import styles from "@/app/ui/reports/reports.module.css";
@@ -52,6 +52,8 @@ export default function PageClient() {
   const [organizationOptions, setOrganizationOptions] = useState<ReportData["organizations"]>([]);
   const [queueId, setQueueId] = useState("");
   const [queueOptions, setQueueOptions] = useState<ReportData["queues"]>([]);
+  // The first response may pick the only organization once; later responses leave the choice alone.
+  const autoSelectedOrganization = useRef(false);
   // The answer is stored together with the query it belongs to. While the stored query
   // differs from the current one, a newer request is still on its way, so we show "loading".
   const [answer, setAnswer] = useState<{
@@ -61,33 +63,48 @@ export default function PageClient() {
     message?: string;
   } | null>(null);
 
+  // A selected organization that vanished from the option list falls back to "All organizations".
+  const activeOrganizationId =
+    organizationId && organizationOptions.some((o) => o.orgId === organizationId) ? organizationId : "";
+
   // The same filters build both the on-screen request and the CSV download link.
   const query = useMemo(() => {
     const params = new URLSearchParams({ type });
     if (from) params.set("from", from);
     if (to) params.set("to", to);
-    if (organizationId) params.set("orgId", organizationId);
+    if (activeOrganizationId) params.set("orgId", activeOrganizationId);
     if (queueId) params.set("queueId", queueId);
     return params.toString();
-  }, [type, from, to, organizationId, queueId]);
+  }, [type, from, to, activeOrganizationId, queueId]);
 
   useEffect(() => {
     let cancelled = false;
     apiRequest<ReportData>(`/api/admin/reports?${query}`, "GET").then((result) => {
       if (cancelled) return;
       if (result.ok && result.data) {
-        setOrganizationOptions(result.data.organizations);
+        const returnedOrganizations = result.data.organizations;
+        const selectedOrgReturned = returnedOrganizations.some((o) => o.orgId === organizationId);
+        // A report scoped to one organization only returns that organization. Merge it into the
+        // known options instead of replacing them, so a multi-organization admin keeps the rest.
+        setOrganizationOptions((prev) => {
+          // Unscoped responses carry the authoritative full list, so they replace it; scoped ones
+          // only carry the chosen organization, so they merge into what is already known.
+          const merged = new Map(organizationId ? prev.map((o) => [o.orgId, o]) : []);
+          for (const organization of returnedOrganizations) merged.set(organization.orgId, organization);
+          // The selected organization is gone from the allowed set (an empty scoped response).
+          if (organizationId && !selectedOrgReturned) merged.delete(organizationId);
+          return [...merged.values()];
+        });
         setQueueOptions(result.data.queues);
-        // A report scoped to one organization only returns that organization. Keep it selected
-        // so the option list does not collapse to a blank select, and pick it automatically when
-        // it is the only one there is.
-        if (result.data.organizations.length === 1) {
-          setOrganizationId(result.data.organizations[0].orgId);
+        if (organizationId && !selectedOrgReturned) setOrganizationId("");
+        if (!autoSelectedOrganization.current && returnedOrganizations.length === 1) {
+          autoSelectedOrganization.current = true;
+          setOrganizationId(returnedOrganizations[0].orgId);
         }
         setAnswer({ query, status: "ready", report: result.data });
       } else if (result.status === 401) {
         setAnswer({ query, status: "login" });
-      } else if (result.status === 403 && !queueId) {
+      } else if (result.status === 403 && !queueId && !activeOrganizationId) {
         setAnswer({ query, status: "forbidden" });
       } else {
         setAnswer({ query, status: "error", message: result.message ?? "Could not load the report." });
@@ -96,7 +113,7 @@ export default function PageClient() {
     return () => {
       cancelled = true;
     };
-  }, [query, queueId]);
+  }, [query, organizationId, queueId, activeOrganizationId]);
 
   const current = answer && answer.query === query ? answer : null;
   const status = current ? current.status : "loading";
@@ -104,7 +121,7 @@ export default function PageClient() {
   const message = current?.message ?? "";
 
   const dateOrderWrong = from !== "" && to !== "" && from > to;
-  const visibleQueues = organizationId ? queueOptions.filter((q) => q.orgId === organizationId) : queueOptions;
+  const visibleQueues = activeOrganizationId ? queueOptions.filter((q) => q.orgId === activeOrganizationId) : queueOptions;
   const noQueuesOrOrganizations = report !== null && report.queues.length === 0 && report.organizations.length === 0;
 
   return (
@@ -134,14 +151,14 @@ export default function PageClient() {
           <span className={styles["reports__label"]}>Organization</span>
           <select
             className={styles["reports__input"]}
-            value={organizationId}
+            value={activeOrganizationId}
             disabled={organizationOptions.length === 0}
             onChange={(e) => {
               setOrganizationId(e.target.value);
               setQueueId("");
             }}
           >
-            <option value="">All organizations</option>
+            <option value="">All my organizations</option>
             {organizationOptions.map((o) => (
               <option key={o.orgId} value={o.orgId}>
                 {o.name}
@@ -157,7 +174,7 @@ export default function PageClient() {
             disabled={visibleQueues.length === 0}
             onChange={(e) => setQueueId(e.target.value)}
           >
-            <option value="">All my queues</option>
+            <option value="">{activeOrganizationId ? "All queues" : "All my queues"}</option>
             {visibleQueues.map((q) => (
               <option key={q.queueId} value={q.queueId}>
                 {q.name}
