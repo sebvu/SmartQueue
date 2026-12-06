@@ -7,7 +7,7 @@ import QueueAdmins from "@/app/ui/QueueAdmins";
 import EditQueueDetails from "@/app/ui/EditQueueDetails";
 import JoinLinks from "@/app/ui/JoinLinks";
 import { useSession } from "@/app/lib/SessionContext";
-import type { CustomRole, Queue, QueueEntry } from "@/app/lib/server/types";
+import type { CustomRole, Organization, Queue, QueueEntry } from "@/app/lib/server/types";
 import PriorityRoles from "@/app/ui/PriorityRoles";
 import { apiRequest } from "@/app/lib/api";
 import toolStyles from "@/app/ui/queue-tools/queue-tools.module.css";
@@ -54,11 +54,13 @@ export default function Page() {
   }, [selectedQueueId]);
 
   // Organizations this person owns. Only owners can create, edit, open, close or delete queues.
-  const { session } = useSession();
+  const { session, refresh } = useSession();
   const ownedOrgs = session.organizations.filter((org) => org.role === "OWNER");
   const isOwnerOf = (queue: Queue) => ownedOrgs.some((org) => org.orgId === queue.orgId);
   const createOrgId = orgId || ownedOrgs[0]?.orgId || "";
 
+  const [creatingOrg, setCreatingOrg] = useState(false);
+  const [orgName, setOrgName] = useState("");
   const [creatingQueue, setCreatingQueue] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingEntries, setLoadingEntries] = useState(false);
@@ -191,6 +193,41 @@ export default function Page() {
     return () =>
       window.removeEventListener("sq:assistant-data-changed", onAssistantDataChanged);
   }, [selectedQueueId]);
+
+  // ------------------------------------------------------------
+  // Create organization
+  // ------------------------------------------------------------
+
+  async function createOrganization(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    try {
+      setSaving(true);
+      setError(null);
+
+      const result = await apiRequest<Organization>("/api/organizations", "POST", {
+        name: orgName.trim(),
+      });
+
+      // Keep the form open so the name can be fixed without retyping it.
+      if (!result.ok || !result.data) {
+        setError(result.message ?? "Failed to create organization.");
+        return;
+      }
+
+      // The new organization is owned by this person; refresh so it and its role arrive,
+      // then preselect it for the queue that is created next.
+      await refresh();
+      setOrgId(result.data.orgId);
+      setOrgName("");
+      setCreatingOrg(false);
+    } catch (err) {
+      console.error("Error creating organization:", err);
+      setError(err instanceof Error ? err.message : "Failed to create organization.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   // ------------------------------------------------------------
   // Create queue
@@ -479,6 +516,76 @@ export default function Page() {
           Queue list
         </h1>
 
+        <section
+          className={styles["admin-dashboard__orgs"]}
+          aria-labelledby="admin-dashboard-orgs-title"
+        >
+          <h2
+            id="admin-dashboard-orgs-title"
+            className={styles["admin-dashboard__orgs-title"]}
+          >
+            Your organizations
+          </h2>
+
+          {ownedOrgs.length === 0 ? (
+            <p className={styles["admin-dashboard__orgs-empty"]}>
+              Create an organization to start a queue. You will be its owner and
+              can invite queue admins.
+            </p>
+          ) : (
+            <ul className={styles["admin-dashboard__orgs-list"]}>
+              {ownedOrgs.map((org) => (
+                <li key={org.orgId} className={styles["admin-dashboard__org-item"]}>
+                  {org.name}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {creatingOrg ? (
+            <form
+              className={styles["admin-dashboard__create-form"]}
+              onSubmit={createOrganization}
+            >
+              <input
+                className={styles["admin-dashboard__field"]}
+                type="text"
+                placeholder="Organization name"
+                value={orgName}
+                onChange={(e) => setOrgName(e.target.value)}
+                maxLength={100}
+                required
+              />
+
+              <div className={styles["admin-dashboard__form-actions"]}>
+                <button
+                  className={styles["admin-dashboard__create-button"]}
+                  type="submit"
+                  disabled={saving}
+                >
+                  {saving ? "Creating..." : "Create"}
+                </button>
+
+                <button
+                  className={styles["admin-dashboard__cancel-button"]}
+                  type="button"
+                  onClick={() => setCreatingOrg(false)}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              className={styles["admin-dashboard__quiet-button"]}
+              onClick={() => setCreatingOrg(true)}
+            >
+              + New organization
+            </button>
+          )}
+        </section>
+
         {creatingQueue ? (
           <form
             className={styles["admin-dashboard__create-form"]}
@@ -606,7 +713,7 @@ export default function Page() {
         </div>
 
         {queues.length === 0 ? (
-          <p>No queues have been created yet.</p>
+          <p>No queues yet. Create one to manage it here.</p>
         ) : (
           <ul className={styles["admin-dashboard__panel"]}>
             {queues.map((queue) => (
