@@ -26,9 +26,7 @@ import type { User } from "./types";
 
 export type { AssistantAsk, AssistantActionRequest };
 export type AssistantRequest = AssistantAsk | AssistantActionRequest;
-export type AssistantScreen = AssistantContextScreen | "assistant";
 
-// The old page still imports the screen alias until the widget replaces it.
 const SUGGESTION_CAP = 4;
 const ACTION_CAP = 4;
 const UNAVAILABLE = "That action is not available right now.";

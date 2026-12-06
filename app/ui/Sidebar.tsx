@@ -27,7 +27,7 @@ const PRIMARY_LINKS = [
 const SECONDARY_LINKS = [
   {
     href: "/queue-assistant",
-    label: "Queue assistant",
+    label: "Queue assistant (Ctrl+J)",
     path: "M3 3h18v14H9l-6 4V3Zm4 5v2h10V8H7Zm0 4v2h7v-2H7Z",
   },
   {
@@ -81,6 +81,8 @@ export default function Sidebar({ onNavigate, open, collapsed }: SidebarProps) {
           href={href}
           className={styles["sidebar__link"]}
           aria-current={active ? "page" : undefined}
+          title={label}
+          aria-label={label}
           onClick={onNavigate}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">

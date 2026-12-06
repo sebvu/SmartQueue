@@ -5,6 +5,7 @@ import { NotificationProvider } from "@/app/lib/NotificationContext";
 import { QueueProvider } from "@/app/lib/QueueContext";
 import { AssistantProvider } from "@/app/lib/AssistantContext";
 import AppShell from "@/app/ui/AppShell";
+import AssistantLauncher from "@/app/ui/assistant/AssistantLauncher";
 import Toast from "@/app/ui/Toast";
 
 export default async function AppLayout({
@@ -22,6 +23,7 @@ export default async function AppLayout({
         <QueueProvider>
           <AssistantProvider aiConfigured={aiConfigured}>
             <Toast />
+            <AssistantLauncher />
             <AppShell>{children}</AppShell>
           </AssistantProvider>
         </QueueProvider>
