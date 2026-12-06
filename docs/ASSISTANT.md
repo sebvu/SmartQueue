@@ -249,6 +249,26 @@ npx vitest run app/lib/assistantScreens.test.ts app/lib/server/assistantContext.
   app/lib/server/assistantFeedback.test.ts app/lib/server/queueAssistant.test.ts
 ```
 
+## Manual smoke
+
+Run the fallback path without spending model quota:
+
+```bash
+GEMINI_API_KEY="" GEMINI_MODEL="" npx next dev -p 3101
+```
+
+Sign in as `sam@example.com` / `password123`. Open the launcher on each screen and
+confirm the panel, header, focus trap, Escape-to-return, `Ctrl`/`Cmd`+`J`, and the
+screen-specific suggestion chips. Ask status, queues, notifications, history,
+profile, and reports; click each card button and its undo or follow-up chip. Open
+`/queue-assistant`, navigate while it is open, and check a narrow phone width and a
+short landscape viewport. As `owner@example.com`, approve and undo; the report
+buttons should download CSV and PDF.
+
+For the model path, set `GEMINI_API_KEY` and repeat the same questions. Replies
+should come from the model, the header should not say `Basic help`, and the footer
+should mention Gemini. A blank or failing key must always fall back, never 500.
+
 ## Troubleshooting
 
 | Symptom | Check |

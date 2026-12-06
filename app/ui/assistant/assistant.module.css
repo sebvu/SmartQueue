@@ -74,6 +74,7 @@
   width: 24rem;
   max-width: calc(100vw - 2.5rem);
   max-height: min(34rem, calc(100svh - 7rem));
+  max-height: min(34rem, calc(100dvh - 7rem));
   overflow: hidden;
 
   color: var(--text-color);
@@ -91,7 +92,7 @@
   width: min(100%, 48rem);
   max-width: 100%;
   max-height: none;
-  min-height: 70svh;
+  min-height: min(70svh, calc(100dvh - 9rem));
   margin-inline: auto;
 }
 
@@ -662,6 +663,10 @@
 
   .panel:not(.panel--page) .panel__body {
     padding-bottom: 0.75rem;
+  }
+
+  .launcher[aria-expanded="true"] {
+    display: none;
   }
 }
 

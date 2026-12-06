@@ -61,7 +61,10 @@ describe("fallbackTurn", () => {
 
   it("joins only the shortest queue for 'join the shortest queue'", async () => {
     const context = await contextFor("u3");
-    const target = context.openQueues.find((queue) => queue.isOpen && !queue.isFull)!;
+    const joined = new Set(context.activeEntries.map((entry) => entry.queueId));
+    const target = context.openQueues
+      .filter((queue) => queue.isOpen && !queue.isFull && !joined.has(queue.queueId))
+      .reduce((best, queue) => (queue.waitMinutes < best.waitMinutes ? queue : best));
 
     const turn = fallbackTurn("join the shortest queue", context);
 
@@ -73,14 +76,55 @@ describe("fallbackTurn", () => {
     const context = await contextFor("u3");
     const shuffled = [...context.openQueues].reverse();
     shuffled.push(shuffled.shift()!);
+    const joined = new Set(context.activeEntries.map((entry) => entry.queueId));
     const quickest = shuffled
-      .filter((queue) => queue.isOpen && !queue.isFull)
+      .filter((queue) => queue.isOpen && !queue.isFull && !joined.has(queue.queueId))
       .reduce((best, queue) => (queue.waitMinutes < best.waitMinutes ? queue : best));
 
     const turn = fallbackTurn("join the shortest queue", { ...context, openQueues: shuffled });
 
     expect(turn.actions).toEqual([{ type: "join", queueIndex: quickest.index }]);
     expect(turn.reply).toContain(quickest.name);
+  });
+
+  it("skips a queue the person is already waiting in", async () => {
+    const context = await contextFor("u3");
+    const joined = new Set(context.activeEntries.map((entry) => entry.queueId));
+    const quickest = context.openQueues
+      .filter((queue) => queue.isOpen && !queue.isFull)
+      .reduce((best, queue) => (queue.waitMinutes < best.waitMinutes ? queue : best));
+    const next = context.openQueues
+      .filter((queue) => queue.isOpen && !queue.isFull && queue.queueId !== quickest.queueId)
+      .reduce((best, queue) => (queue.waitMinutes < best.waitMinutes ? queue : best));
+
+    const turn = fallbackTurn("join the shortest queue", {
+      ...context,
+      activeEntries: [...context.activeEntries, { ...context.activeEntries[0], queueId: quickest.queueId }],
+    });
+
+    expect(joined.size).toBeGreaterThan(0);
+    expect(turn.actions).toEqual([{ type: "join", queueIndex: next.index }]);
+  });
+
+  it("says the person is already in every available queue", async () => {
+    const context = await contextFor("u3");
+    const available = context.openQueues.filter((queue) => queue.isOpen && !queue.isFull);
+    const entries = available.map((queue, index) => ({
+      ...context.activeEntries[0],
+      queueId: queue.queueId,
+      queueName: queue.name,
+      position: index + 1,
+    }));
+
+    const turn = fallbackTurn("join the shortest queue", {
+      ...context,
+      activeEntries: entries,
+      entry: entries[0],
+    });
+
+    expect(available.length).toBeGreaterThan(0);
+    expect(turn.actions).toEqual([]);
+    expect(turn.reply).toBe("You are already in every available queue.");
   });
 
   it("says no queue is open for joining when every open queue is full", async () => {

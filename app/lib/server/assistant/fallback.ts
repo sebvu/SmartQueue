@@ -84,7 +84,15 @@ function join(context: AssistantContext): ModelTurn {
   if (!available.length) {
     return reply("No queue is open for joining right now.", ["queues"], context);
   }
-  const target = shortest(available);
+
+  const joined = new Set(context.activeEntries.map((entry) => entry.queueId));
+  if (context.entry) joined.add(context.entry.queueId);
+  const candidates = available.filter((queue) => !joined.has(queue.queueId));
+  if (!candidates.length) {
+    return reply("You are already in every available queue.", ["status"], context);
+  }
+
+  const target = shortest(candidates);
   return reply(
     `Joining ${target.name}, ${waitText(target.waitMinutes)}.`,
     ["queues"],
@@ -277,7 +285,7 @@ export function fallbackTurn(message: string, context: AssistantContext): ModelT
   }
   if (/\b(queues?|join\w*|shortest|where can i go|services?|browse)\b/i.test(text)) return queues(context);
   if (/\b(notif\w*|alert\w*|miss(?:ed)?)\b/i.test(text)) return notifications(context);
-  if (/\b(history|past visits?|old visits?|previous (?:queues?|visits?))\b/i.test(text)) return history(context);
+  if (/\b(history|last visits?|past visits?|old visits?|previous (?:queues?|visits?))\b/i.test(text)) return history(context);
   if (/\b(profile|account|sign out|log out|provider)\b/i.test(text)) return profile(context);
   if (/\b(reports?|metrics|usage|export)\b/i.test(text)) return reports(context);
   if (/\b(approv\w*|pending|needs? approval)\b/i.test(text)) return approvals(context);

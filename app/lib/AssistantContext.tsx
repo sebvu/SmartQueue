@@ -221,7 +221,12 @@ export function AssistantProvider({
             const stored = parsed.suggestions
               .filter((suggestion): suggestion is string => typeof suggestion === "string")
               .slice(0, MAX_SUGGESTIONS);
-            if (stored.length) setSuggestions(stored);
+            const currentScreen = screenFromPath(pathnameRef.current);
+            if (currentScreen !== "assistant" && stored.length) {
+              setSuggestions(defaultSuggestions(currentScreen));
+            } else if (stored.length) {
+              setSuggestions(stored);
+            }
           }
 
           const storedMode: AssistantMode = parsed.mode === "page" ? "page" : "floating";
@@ -287,8 +292,8 @@ export function AssistantProvider({
       }
     }
 
-    if (previousScreen.current !== null && previousScreen.current !== screen) {
-      setSuggestions(defaultSuggestions(contextScreen(screen, lastScreen.current)));
+    if (screen !== "assistant" && previousScreen.current !== screen) {
+      setSuggestions(defaultSuggestions(screen));
     }
     previousScreen.current = screen;
   }, [pathname, rememberScreen]);
