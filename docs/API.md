@@ -59,6 +59,7 @@ Position is 1-based among `WAITING` entries, ordered by highest role `priorityWe
 | POST `/api/auth/login` | - | email, password; sets cookie |
 | POST `/api/auth/logout` | U | clears session |
 | GET `/api/auth/me` | U | current user and their role summary |
+| POST `/api/organizations` | U | create an organization the caller owns |
 | GET `/api/queues` | U | active queues, with `isOpen`, current size |
 | GET `/api/queues/:queueId` | U | one queue, with the caller's position if in it |
 | POST `/api/queues` | O | create queue |
@@ -251,12 +252,13 @@ else { /* json.error.message, and json.error.fields.email / .username / .passwor
 
 Account objects from `/api/auth/*` now include `role` (`USER` or `ADMIN`), and queue objects include `serviceId`.
 
-## 15. Reports (Final Project, admins only)
+## 15. Reports (owners and queue admins)
 
 `GET /api/admin/reports`
 
-Who can use it: logged-in users whose role is ADMIN. Everyone else gets 401 (not logged in) or 403 (not an admin).
-An admin only sees data for queues they own (through their organization) or have admin permission on.
+Who can use it: any signed-in account. You only see data for queues of organizations you own or that you
+administer. An owner sees every queue in their organization; a queue admin sees only the queues they administer,
+not the whole organization. An account with neither gets a 200 and an empty report.
 
 Query parameters (all optional):
 
@@ -264,14 +266,16 @@ Query parameters (all optional):
 |---|---|---|
 | type | summary (default), queues, users, history | Which report |
 | from, to | YYYY-MM-DD | Only visits that joined on or between these dates |
-| queueId | a queue id | Only this queue (must be one the admin can see) |
+| orgId | an organization id | Only this organization (must be one you own or administer) |
+| queueId | a queue id | Only this queue (must be one you can see) |
 | format | json (default), csv, pdf | csv and pdf download a file |
 
 JSON answer: `{ data: { type, title, description, generatedAt, filters, columns, rows, queues } }`.
 CSV answer: a file named `queuesmart-<type>-<date>.csv` (opens in Excel; dangerous cells such as `=1+1` are neutralized).
 PDF answer: a file named `queuesmart-<type>-<date>.pdf` (landscape pages with the same columns and rows, built with pdf-lib in `pdf.ts`).
 
-Errors use the usual shape: 400 VALIDATION_ERROR (bad type, bad date, from after to, bad format), 403 FORBIDDEN, 404 NOT_FOUND.
+Errors use the usual shape: 400 VALIDATION_ERROR (bad type, bad date, from after to, bad format), 403 FORBIDDEN
+(including a foreign organization or a queue outside the selected organization), 404 NOT_FOUND (unknown queue or organization).
 
 The page for this is `/reports`.
 
@@ -342,3 +346,13 @@ people with the same weight keep their place by join time.
 **Who may do what.** The owner can always do all of this. An admin of the queue needs the matching permission, which the
 owner sets in the Admins panel: approve people (`canApproveEntries`), set priorities (`canAssignRoles`) and manage roles
 (`canCreateRoles`, which always comes with `canAssignRoles`).
+
+## 20. Organizations (any signed-in user)
+
+`POST /api/organizations` with `{ "name" }` creates an organization owned by the caller and returns 201 with it.
+Any signed-in account may create one; the name is 1 to 100 characters. Errors: 400 VALIDATION_ERROR (blank or
+long name), 401 not signed in.
+
+The owner is the only account that may create queues in the organization (through `POST /api/addQueue`, which
+needs its `orgId`) and the only one that may appoint queue admins. Other people work in it by being made a queue
+admin. Use `GET /api/auth/me` to read the caller's `organizations` entries and their role in each.

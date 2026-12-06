@@ -76,7 +76,7 @@ can’t join a queue, or where to find alerts, past visits, and account details.
 assistant links to the relevant screen. Try asking for your status again after an
 admin advances the queue to see the updated answer.
 
-On Reports, an admin can ask how to filter or export a report. The assistant
+On Reports, anyone who can see a report can ask how to filter or export it. The assistant
 remembers the last topic during the current chat for follow-ups like “How do I
 download it?”
 

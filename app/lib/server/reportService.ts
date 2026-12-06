@@ -5,7 +5,7 @@ import * as repo from "./repo";
 import * as queries from "./reportQueries";
 import type { Queue, User } from "./types";
 
-// Reports for administrators (Final Project). Who can see what:
+// Reports for owners and queue admins (Final Project). Who can see what:
 //   - queues of organizations they own or administer a queue in
 //   - admins of a queue see only their own queues, not the whole organization
 //   - accounts with no organization get an empty report
