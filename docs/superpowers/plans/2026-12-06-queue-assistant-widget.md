@@ -950,11 +950,11 @@ Expected: all assistant tests pass, 225+ full suite passes, lint baseline only, 
 
 Run `GEMINI_API_KEY="" GEMINI_MODEL="" npx next dev -p 3101`. Sign in as `sam@example.com`. Confirm the bubble, open it on each screen, ask status, ask for queues, join one, leave via Undo, mark alerts read, open the page, navigate while it is open. Confirm `Basic help` appears only when the key is blank. Smoke also covered the approval/decline/undo cycle as `owner@example.com`, notifications, history, profile, report cards with a real `summary` CSV and PDF download as `priya@example.com`, keyboard shortcuts, 390x844, 844x390, and a 320px width; the two mobile-panel layout defects found were fixed in `912235e`.
 
-- [ ] **Step 5: Local smoke with the key**
+- [x] **Step 5: Local smoke with the key**
 
 Pull Production to a temp env file (`npx vercel env pull /tmp/opencode/prod.env --environment=production`) and start with it sourced. Repeat the status, queue, notification, approval, report CSV/PDF, and "why is the sky blue" questions. Confirm model-written replies, real cards, and no "basic help" tag.
 
-Blocked: the Production `GEMINI_API_KEY` is a Vercel Secret and cannot be decrypted into a local pull (`vercel env run` loads a blank value), and Preview has no copy. Add it to Development and Preview, then rerun.
+The Production `GEMINI_API_KEY` is a Vercel Secret that a local pull cannot decrypt, so the model path was verified on Production instead (branch deployed after #52 merged). Production HTTP smoke: status → AI reply plus status cards, general knowledge → real answer, queue question → queue cards with Join, click Join → write plus Undo chip, approval question → card with no write, "approve them" → one write per person plus Undo. Header read `AI`, no `Basic help`, zero 500s. Two defects surfaced and were fixed in `8526417`: a pure question executed an approval, and an approve+decline pair for one entry threw "already handled".
 
 - [x] **Step 6: Preview smoke**
 

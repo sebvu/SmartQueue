@@ -4,8 +4,9 @@ The queue assistant is the floating helper in the signed-in app. It answers
 questions from live queue data and can carry out a small, fixed set of actions
 that the person explicitly chooses. It is grounded: the model sees a server-built
 snapshot, speaks in list indexes, and the server resolves those indexes back to
-real records. It is not a general chatbot and it cannot create, edit, or delete
-queues.
+real records. SmartQueue facts always come from that snapshot; general knowledge
+questions get a one- or two-sentence answer from the model, falling back to a
+short notice offline. It cannot create, edit, or delete queues.
 
 The full-page view lives at `/queue-assistant`.
 
@@ -143,7 +144,11 @@ Actions are a closed union. Nothing else can be executed.
 | `refresh` | none | refreshes session data |
 
 The model returns indexes, not IDs: `queueIndex` is zero-based into `openQueues`,
-and `approvalIndex` is zero-based into `approvals`. `resolveActions` looks each
+and `approvalIndex` is zero-based into `approvals`. A question about state is
+answered without acting — "who is waiting for approval?" shows the rows and
+changes nothing; an imperative on the same screen ("approve them") writes. The
+model sends at most one decision per approval, and `resolveActions` keeps only the
+first if it sends both approve and decline. `resolveActions` looks each
 index up in the fresh context, drops an action whose target is missing, closed,
 full, already joined, or outside the person's permissions, and caps the list at
 three. Clicked actions are checked again by `normalizeAction`: IDs must still exist
