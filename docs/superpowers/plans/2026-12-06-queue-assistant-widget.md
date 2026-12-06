@@ -948,15 +948,19 @@ Expected: all assistant tests pass, 225+ full suite passes, lint baseline only, 
 
 - [x] **Step 4: Local smoke, no key**
 
-Run `npx next start -p 3101`. Sign in as `sam@example.com`. Confirm the bubble, open it on each screen, ask status, ask for queues, join one, leave via Undo, mark alerts read, open the page, navigate while it is open. Confirm `Basic help` appears only when the key is blank.
+Run `GEMINI_API_KEY="" GEMINI_MODEL="" npx next dev -p 3101`. Sign in as `sam@example.com`. Confirm the bubble, open it on each screen, ask status, ask for queues, join one, leave via Undo, mark alerts read, open the page, navigate while it is open. Confirm `Basic help` appears only when the key is blank. Smoke also covered the approval/decline/undo cycle as `owner@example.com`, notifications, history, profile, reports, keyboard shortcuts, 390x844, 844x390, and a 320px width; the two mobile-panel layout defects found were fixed in `912235e`.
 
 - [ ] **Step 5: Local smoke with the key**
 
 Pull Production to a temp env file (`npx vercel env pull /tmp/opencode/prod.env --environment=production`) and start with it sourced. Repeat the status, queue, notification, approval, report CSV/PDF, and "why is the sky blue" questions. Confirm model-written replies, real cards, and no "basic help" tag.
 
-- [ ] **Step 6: Preview smoke**
+Blocked: the Production `GEMINI_API_KEY` is a Vercel Secret and cannot be decrypted into a local pull (`vercel env run` loads a blank value), and Preview has no copy. Add it to Development and Preview, then rerun.
+
+- [x] **Step 6: Preview smoke**
 
 Deploy a preview with `npx vercel deploy`. Run health, sign-in, ask status, join/leave, open every screen with the widget, and the mobile width. Confirm no 500s in `npx vercel logs <url>`.
+
+Preview `https://smart-queue-bra0vzyrn-ffs-projects-3352f058.vercel.app`: `/home` returned 200; sign-in, status, queue cards, join and Undo join, mark all read, the page, every screen, 390x760 and 844x390 all passed with zero 500s. It also ran the fallback path because the key is Production-only. `Basic help` and the no-Gemini footer are the expected result there.
 
 - [x] **Step 7: Commit and report**
 
