@@ -15,9 +15,11 @@ SmartQueue is a Next.js 16 App Router / React 19 / TypeScript project backed by 
 
 ## Database
 
+- The data layer is async `@libsql/client` behind a sync-shaped adapter in `db.ts`. **Always `await`** repo/service calls; a missing `await` compiles and silently skips the write.
+- Connection order: `SMARTQUEUE_DB` → `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` → local `data/smartqueue.db`. Production (Vercel) uses Turso because its filesystem is read-only.
 - `data/smartqueue.db` is gitignored and seeded from `app/lib/server/mockData.ts` on first access. Delete `data/smartqueue.db*` to reset.
-- `SMARTQUEUE_DB` overrides the path. Vitest sets it to `:memory:`; call `resetStore()` in `beforeEach`.
-- SQL belongs in `app/lib/server/repo.ts`; routes and services never write SQL. Use `db.transaction(...)` for multi-table changes and `generateId()` for UUIDs.
+- Vitest sets `SMARTQUEUE_DB=:memory:`; call `await resetStore()` in an async `beforeEach`.
+- SQL belongs in `app/lib/server/repo.ts`; routes and services never write SQL. Use `await db.transaction(async () => { ... })` for multi-table changes and `generateId()` for UUIDs. Turso may not enforce foreign-key cascades, so delete child rows explicitly.
 - `app/lib/server/schema.ts` is the schema source; `docs/schema.sql` must stay equal to it (a test compares them after normalizing line endings).
 - Seeded GENERAL accounts use password `password123` (for example `owner@example.com`, `sam@example.com`); seeded GOOGLE/APPLE accounts have no password.
 
@@ -28,7 +30,7 @@ SmartQueue is a Next.js 16 App Router / React 19 / TypeScript project backed by 
 - Read bodies with `readJson()` and validate with `parseBody(..., rules)` from `validation.ts`.
 - Auth helpers: `requireUser`, `requireQueueAdmin`, `requireOrgOwner`. Tokens come from the `sq_session` cookie or `Authorization: Bearer`. Never return a `User` directly; use `toPublicUser()`.
 - Dynamic route params are a Promise: type context as `{ params: Promise<{ ... }> }` and `await ctx.params`.
-- `better-sqlite3` is a native module. Keep it in `serverExternalPackages` in `next.config.ts`.
+- `@libsql/client` and its `libsql` binding are native-adjacent; keep both in `serverExternalPackages` in `next.config.ts`.
 
 ## Frontend and data shapes
 
