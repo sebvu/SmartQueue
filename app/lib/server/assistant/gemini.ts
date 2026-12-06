@@ -12,14 +12,14 @@ import { MODEL_BLOCK_KINDS, type ModelAction, type ModelBlockKind, type ModelTur
 
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 const SUGGESTION_MAX = 60;
-const SUGGESTION_COUNT = 4;
+const SUGGESTION_COUNT = 3;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value);
+function isIndex(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
@@ -32,10 +32,10 @@ function parseAction(value: unknown): ModelAction | null {
   switch (value.type) {
     case "join":
     case "leave":
-      return isInteger(value.queueIndex) ? { type: value.type, queueIndex: value.queueIndex } : null;
+      return isIndex(value.queueIndex) ? { type: value.type, queueIndex: value.queueIndex } : null;
     case "approve":
     case "decline":
-      return isInteger(value.approvalIndex) ? { type: value.type, approvalIndex: value.approvalIndex } : null;
+      return isIndex(value.approvalIndex) ? { type: value.type, approvalIndex: value.approvalIndex } : null;
     case "go":
       return oneOf(value.screen, ASSISTANT_CONTEXT_SCREENS) ? { type: "go", screen: value.screen } : null;
     case "download_report":
@@ -57,7 +57,14 @@ export function parseModelTurn(raw: string): ModelTurn | null {
   try {
     value = JSON.parse(text);
   } catch {
-    return null;
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start === -1 || end <= start) return null;
+    try {
+      value = JSON.parse(text.slice(start, end + 1));
+    } catch {
+      return null;
+    }
   }
   if (!isRecord(value)) return null;
 
@@ -90,14 +97,17 @@ export function parseModelTurn(raw: string): ModelTurn | null {
 export async function askGemini(
   context: AssistantContext,
   message: string,
-  history: AssistantHistoryTurn[]
+  history: AssistantHistoryTurn[],
+  signal?: AbortSignal
 ): Promise<ModelTurn | null> {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return null;
 
   try {
     const { system, contents, schema } = buildPrompt(context, message, history);
-    const response = await fetch(`${ENDPOINT}/${encodeURIComponent(ASSISTANT.model)}:generateContent`, {
+    const timeout = AbortSignal.timeout(ASSISTANT.timeoutMs);
+    const model = encodeURIComponent(ASSISTANT.model).replace(/^models%2F/i, "models/");
+    const response = await fetch(`${ENDPOINT}/${model}:generateContent`, {
       method: "POST",
       headers: { "x-goog-api-key": key, "content-type": "application/json" },
       body: JSON.stringify({
@@ -110,7 +120,7 @@ export async function askGemini(
           maxOutputTokens: ASSISTANT.maxOutputTokens,
         },
       }),
-      signal: AbortSignal.timeout(ASSISTANT.timeoutMs),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
 
     if (!response.ok) {

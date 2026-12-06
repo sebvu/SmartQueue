@@ -7,6 +7,7 @@ import * as repo from "./repo";
 import { resetStore } from "./store";
 
 const ORIGINAL_KEY = process.env.GEMINI_API_KEY;
+const ORIGINAL_MODEL = ASSISTANT.model;
 
 function stubFetch(body: unknown = {}) {
   const fetchMock = vi.fn<typeof fetch>(async () => ({
@@ -59,6 +60,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  (ASSISTANT as { model: string }).model = ORIGINAL_MODEL;
   if (ORIGINAL_KEY === undefined) delete process.env.GEMINI_API_KEY;
   else process.env.GEMINI_API_KEY = ORIGINAL_KEY;
 });
@@ -100,7 +102,10 @@ describe("askGemini", () => {
     expect((sent.approvals as Record<string, unknown>[])[0].personName).toBe("Riley Student");
 
     const body = sentBody(fetchMock);
-    expect(JSON.stringify(body.systemInstruction)).toContain(context.now.slice(0, 10));
+    const system = JSON.stringify(body.systemInstruction);
+    expect(system).toContain(context.now.slice(0, 10));
+    expect(system).toContain("zero-based position in openQueues");
+    expect(system).toContain("<<< and >>> markers");
     expect(body.generationConfig.responseSchema).toBeTruthy();
   });
 
@@ -116,6 +121,15 @@ describe("askGemini", () => {
     expect(body.generationConfig.responseMimeType).toBe("application/json");
     expect(body.generationConfig.temperature).toBe(0.2);
     expect(body.generationConfig.maxOutputTokens).toBe(ASSISTANT.maxOutputTokens);
+    const schema = body.generationConfig.responseSchema as {
+      properties: {
+        suggestions: { maxItems: number };
+        actions: { items: { properties: Record<string, { minimum?: number }> } };
+      };
+    };
+    expect(schema.properties.actions.items.properties.queueIndex.minimum).toBe(0);
+    expect(schema.properties.actions.items.properties.approvalIndex.minimum).toBe(0);
+    expect(schema.properties.suggestions.maxItems).toBe(3);
     expect(init!.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -187,6 +201,84 @@ describe("askGemini", () => {
     const text = contextText(fetchMock);
     expect(text).toContain(braces);
     expect((contextJson(text).openQueues as Record<string, unknown>[])[0].name).toBe(braces);
+  });
+
+  it("strips an email address from notification text in CONTEXT", async () => {
+    const context = await contextFor("u3");
+    const withEmail: AssistantContext = {
+      ...context,
+      notifications: [
+        {
+          index: 0,
+          message: "Write to sam@example.com about the pickup",
+          type: "QUEUE_UPDATE",
+          read: false,
+          createdAt: "2026-10-05T11:00:00",
+        },
+      ],
+    };
+    const fetchMock = stubFetch(geminiBody({ reply: "Hi.", blocks: [], actions: [], suggestions: [] }));
+
+    await askGemini(withEmail, "any news?", []);
+
+    const text = contextText(fetchMock);
+    expect(text).toContain("[email]");
+    expect(text).not.toContain("sam@example.com");
+    expect((contextJson(text).notifications as Record<string, unknown>[])[0].message).toContain("[email]");
+  });
+
+  it("tolerates context arrays being absent", async () => {
+    const context = await contextFor("u3");
+    const bare = {
+      ...context,
+      activeEntries: undefined,
+      openQueues: undefined,
+      approvals: undefined,
+    } as unknown as AssistantContext;
+    const fetchMock = stubFetch(geminiBody({ reply: "Hi.", blocks: [], actions: [], suggestions: [] }));
+
+    await askGemini(bare, "hello", []);
+
+    const sent = contextJson(contextText(fetchMock));
+    expect(sent.activeEntries).toEqual([]);
+    expect(sent.openQueues).toEqual([]);
+    expect(sent.approvals).toEqual([]);
+  });
+
+  it("delimits and caps the question", async () => {
+    const fetchMock = stubFetch(geminiBody({ reply: "Hi.", blocks: [], actions: [], suggestions: [] }));
+
+    await askGemini(await contextFor("u3"), "q".repeat(800), []);
+
+    const text = contextText(fetchMock);
+    const question = text.slice(text.indexOf("QUESTION:\n") + "QUESTION:\n".length);
+    expect(question.startsWith("<<<\n")).toBe(true);
+    expect(question.endsWith("\n>>>")).toBe(true);
+    expect(question.slice(4, -4)).toHaveLength(LIMITS.assistantMessageMax);
+  });
+
+  it("returns null when the caller's signal aborts", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const controller = new AbortController();
+    controller.abort();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_url, init) => {
+        if (init?.signal?.aborted) throw Object.assign(new Error("aborted"), { name: "AbortError" });
+        return { ok: true, status: 200, json: async () => geminiBody({ reply: "Hi." }) } as Response;
+      })
+    );
+
+    await expect(askGemini(await contextFor("u3"), "hello", [], controller.signal)).resolves.toBeNull();
+  });
+
+  it("keeps a models/ prefix in the model URL", async () => {
+    (ASSISTANT as { model: string }).model = "models/gemini-x";
+    const fetchMock = stubFetch(geminiBody({ reply: "Hi.", blocks: [], actions: [], suggestions: [] }));
+
+    await askGemini(await contextFor("u3"), "hello", []);
+
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/models/gemini-x:generateContent");
   });
 
   it("accepts fenced JSON from the model", async () => {
@@ -262,6 +354,32 @@ describe("parseModelTurn", () => {
     );
   });
 
+  it("drops negative queue and approval indexes", () => {
+    const turn = parseModelTurn(
+      JSON.stringify({
+        reply: "Hi.",
+        blocks: [],
+        actions: [
+          { type: "join", queueIndex: -1 },
+          { type: "approve", approvalIndex: -2 },
+          { type: "leave", queueIndex: 0 },
+        ],
+        suggestions: [],
+      })
+    );
+
+    expect(turn!.actions).toEqual([{ type: "leave", queueIndex: 0 }]);
+  });
+
+  it("parses fenced JSON behind a preamble and before trailing prose", () => {
+    const payload = JSON.stringify({ reply: "Hi.", blocks: ["status"], actions: [], suggestions: [] });
+    const preamble = parseModelTurn("Sure, here you go:\n```json\n" + payload + "\n```");
+    const trailing = parseModelTurn("```json\n" + payload + "\n```\nHope that helps.");
+
+    expect(preamble!.reply).toBe("Hi.");
+    expect(trailing!.blocks).toEqual(["status"]);
+  });
+
   it("caps the reply and suggestions, trims and dedupes suggestions", () => {
     const turn = parseModelTurn(
       JSON.stringify({
@@ -273,7 +391,7 @@ describe("parseModelTurn", () => {
     );
 
     expect(turn!.reply).toHaveLength(LIMITS.assistantReplyMax);
-    expect(turn!.suggestions).toEqual(["one", "two", "three", "four"]);
+    expect(turn!.suggestions).toEqual(["one", "two", "three"]);
   });
 
   it("caps each suggestion at 60 characters", () => {
