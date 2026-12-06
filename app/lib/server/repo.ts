@@ -154,6 +154,15 @@ export async function findOrganization(orgId: string): Promise<Organization | nu
     : null;
 }
 
+export async function insertOrganization(org: Organization): Promise<void> {
+  await getDb()
+    .prepare(
+      `INSERT INTO organization (org_id, owner_id, name, total_capacity_limit, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    )
+    .run(org.orgId, org.ownerId, org.name, org.totalCapacityLimit, org.createdAt);
+}
+
 export async function listOwnedOrgIds(userId: string): Promise<string[]> {
   const rows = await getDb().prepare("SELECT org_id FROM organization WHERE owner_id = ?").all(userId) as { org_id: string }[];
   return rows.map((r) => r.org_id);
