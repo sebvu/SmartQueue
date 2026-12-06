@@ -323,22 +323,24 @@ git commit -m "docs: document the Turso setup"
 
 ### Task 8: Full verification and live deploy
 
-**Progress (2026-12-06):** Tasks 1–7 are committed. Local gates pass: typecheck clean, 225/225 tests, build OK, lint at the three pre-existing errors. A local `next start` smoke test against a file database passed login → session → register, and the new account still logged in after a server restart. Remaining: steps 2–4 need the Vercel/Turso console (the local checkout has no Vercel or Turso credentials).
+**Progress (2026-12-06):** Tasks 1–7 are committed on `agent/turso-migration`. Local gates pass: typecheck clean, 225/225 tests, build OK, lint at the three pre-existing errors. A local `next start` smoke test against a file database passed login → session → register, and the new account still logged in after a server restart.
+
+Live verification passed with the Turso database: local `next start` under the pulled `.env.local` seeded and served login/session/register, and the probe account logged in after a restart; the promoted deployment then passed health, sign-in for a seeded and a freshly registered account, authenticated session/entries, a wrong-password 401, and a re-login after 150 seconds idle (a cold start).
 
 - [x] **Step 1: Local verification**
 
 Run, in order, and paste each result: `npx next typegen`, `npx tsc --noEmit`, `npm test`, `npm run lint`, `npm run build`.
 Expected: typecheck/test/build clean; lint shows only the four pre-existing findings (unescaped apostrophe in `login.tsx`, unused `req`, unused `Image`/`styles`).
 
-- [ ] **Step 2: User creates the database**
+- [x] **Step 2: User creates the database**
 
 Vercel → Storage/Marketplace → Turso → create database for the project. Confirm `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` exist for Production and Preview. Copy both into `.env.local`. Turn off Deployment Protection.
 
-- [ ] **Step 3: Smoke test the real flows**
+- [x] **Step 3: Smoke test the real flows**
 
 Against a local `npm run build && npm start` with the Turso env: login as `sam@example.com` / `password123` → 200 + `Set-Cookie`; `GET /api/auth/session` with that cookie → 200; register `probe+<ts>@example.com` → 201; restart the server and log in as the new account → success (proves it is not in `/tmp`).
 
-- [ ] **Step 4: Deploy and repeat against the URL**
+- [x] **Step 4: Deploy and repeat against the URL**
 
 After deploy, repeat the same three requests against the production URL with `curl`; then wait for a cold start and log in as the registered probe account again.
 
