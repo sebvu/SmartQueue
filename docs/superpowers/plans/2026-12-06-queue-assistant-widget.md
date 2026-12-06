@@ -57,13 +57,13 @@
 - Produces repo: `countAssistantTurns(userId, since): Promise<number>`, `insertAssistantTurn(userId, turnId, createdAt): Promise<void>`, `deleteAssistantTurnsBefore(before): Promise<void>`, `insertAssistantFeedback(row): Promise<void>`.
 - Produces schema: `assistant_turn`, `assistant_feedback`.
 
-- [ ] **Step 1: Create the stacked branch**
+- [x] **Step 1: Create the stacked branch**
 
 ```bash
 git switch -c feat/queue-assistant-widget
 ```
 
-- [ ] **Step 2: Write the shared types**
+- [x] **Step 2: Write the shared types**
 
 `app/lib/assistantTypes.ts`:
 
@@ -164,7 +164,7 @@ export type ModelTurn = {
 };
 ```
 
-- [ ] **Step 3: Add limits and quota values**
+- [x] **Step 3: Add limits and quota values**
 
 In `app/lib/server/config.ts`, extend `LIMITS`:
 
@@ -193,7 +193,7 @@ export const ASSISTANT = {
 } as const;
 ```
 
-- [ ] **Step 4: Write the failing quota test**
+- [x] **Step 4: Write the failing quota test**
 
 `app/lib/server/assistantRateLimit.test.ts`:
 
@@ -230,12 +230,12 @@ describe("assistant quota", () => {
 });
 ```
 
-- [ ] **Step 5: Run the test to verify it fails**
+- [x] **Step 5: Run the test to verify it fails**
 
 Run: `npx vitest run app/lib/server/assistantRateLimit.test.ts`
 Expected: FAIL because `./assistant/rateLimit` does not exist.
 
-- [ ] **Step 6: Add the two tables**
+- [x] **Step 6: Add the two tables**
 
 Append to `SCHEMA_SQL` in `app/lib/server/schema.ts` and to `docs/schema.sql` at the same position:
 
@@ -262,7 +262,7 @@ CREATE TABLE IF NOT EXISTS assistant_feedback (
 
 Prepend `assistant_turn` and `assistant_feedback` to `TABLES_IN_DROP_ORDER`. Raise the `CREATE TABLE` count in `app/lib/server/database.test.ts` from 12 to 14.
 
-- [ ] **Step 7: Add the repo functions**
+- [x] **Step 7: Add the repo functions**
 
 In `app/lib/server/repo.ts`:
 
@@ -295,7 +295,7 @@ export async function insertAssistantFeedback(row: AssistantFeedbackRow): Promis
 }
 ```
 
-- [ ] **Step 8: Implement the quota**
+- [x] **Step 8: Implement the quota**
 
 `app/lib/server/assistant/rateLimit.ts`:
 
@@ -330,12 +330,12 @@ export async function recordAssistantTurn(userId: string): Promise<void> {
 }
 ```
 
-- [ ] **Step 9: Run the quota and schema tests**
+- [x] **Step 9: Run the quota and schema tests**
 
 Run: `npx vitest run app/lib/server/assistantRateLimit.test.ts app/lib/server/database.test.ts`
 Expected: PASS, including the `docs/schema.sql` equality case.
 
-- [ ] **Step 10: Typecheck and commit**
+- [x] **Step 10: Typecheck and commit**
 
 Run: `npx next typegen && npx tsc --noEmit`
 Expected: clean.
@@ -379,7 +379,7 @@ export type AssistantContext = {
 };
 ```
 
-- [ ] **Step 1: Write the failing screen test**
+- [x] **Step 1: Write the failing screen test**
 
 ```ts
 import { describe, expect, it } from "vitest";
@@ -400,16 +400,16 @@ describe("assistant screens", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `npx vitest run app/lib/assistantScreens.test.ts`
 Expected: FAIL, module missing.
 
-- [ ] **Step 3: Implement the mapping**
+- [x] **Step 3: Implement the mapping**
 
 `app/lib/assistantScreens.ts` uses an exact map plus `startsWith("/join-link/")`. `contextScreen` returns `last` only for `assistant`.
 
-- [ ] **Step 4: Write the failing context test**
+- [x] **Step 4: Write the failing context test**
 
 Cover the review focus:
 
@@ -427,12 +427,12 @@ Use `repo.insertEntry`, `repo.updateQueue("q6", { name })`/direct SQL to rename,
 
 Assertions check `context.openQueues[0].index === 0`, sequential indexes, and no `@`.
 
-- [ ] **Step 5: Run it to verify it fails**
+- [x] **Step 5: Run it to verify it fails**
 
 Run: `npx vitest run app/lib/server/assistantContext.test.ts`
 Expected: FAIL, module missing.
 
-- [ ] **Step 6: Implement the context builder**
+- [x] **Step 6: Implement the context builder**
 
 Rules:
 
@@ -450,12 +450,12 @@ Rules:
 - `ENTRY_STATUS_LABELS` is the old `STATUS_LABELS` map moved here, used by the cards and the fallback reply.
 - `SCREEN_LABELS`: "Dashboard", "Join a queue", "Queue status", "Notifications", "History", "Profile", "Reports", "Admin dashboard", "Join link", "SmartQueue", used by `go` chips.
 
-- [ ] **Step 7: Run both tests**
+- [x] **Step 7: Run both tests**
 
 Run: `npx vitest run app/lib/assistantScreens.test.ts app/lib/server/assistantContext.test.ts`
 Expected: PASS.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add app/lib/assistantScreens.ts app/lib/assistantScreens.test.ts app/lib/server/assistant/context.ts app/lib/server/assistantContext.test.ts
@@ -475,11 +475,11 @@ git commit -m "feat(assistant): build screen context from live data"
 - Produces: `fallbackTurn(message: string, context: AssistantContext): ModelTurn`.
 - Produces: `defaultSuggestions(screen: AssistantContextScreen): string[]` (shared with the client through a server-safe re-export is not needed; put it in `app/lib/assistantScreens.ts` instead and consume it here).
 
-- [ ] **Step 1: Confirm the screen defaults**
+- [x] **Step 1: Confirm the screen defaults**
 
 `defaultSuggestions` and `SCREEN_PATHS` were added in Task 2. Read them before writing the fallback so the copy matches.
 
-- [ ] **Step 2: Write the failing fallback test**
+- [x] **Step 2: Write the failing fallback test**
 
 ```ts
 it("answers status from live data, not canned copy", () => { /* build context for u3; expect blocks [status], reply contains #2 and Equipment Checkout */ });
@@ -494,12 +494,12 @@ it("gives an empty status card for a new account", () => { /* expect blocks [sta
 it("never invents a queue name", () => { /* reply uses context only */ });
 ```
 
-- [ ] **Step 3: Run it to verify it fails**
+- [x] **Step 3: Run it to verify it fails**
 
 Run: `npx vitest run app/lib/server/assistantFallback.test.ts`
 Expected: FAIL, module missing.
 
-- [ ] **Step 4: Implement the fallback**
+- [x] **Step 4: Implement the fallback**
 
 Reuse the old regex vocabulary, but return the new shape. Keep replies one to two sentences. Status copy takes an `AssistantEntryCard` (adapt the current `describeEntry`). Screen fallbacks win only when the question is a "what now / what is this" follow-up. For `other`, ask which screen and list capabilities. Always return `defaultSuggestions(context.screen)` when fewer than three suggestions.
 
@@ -527,12 +527,12 @@ Status, queue, notification, history, profile, report and approval questions oth
 
 Replies quote only values already in the context; when a list is empty, say so instead of inventing an example (for example "You are not in a queue right now.").
 
-- [ ] **Step 5: Run the test**
+- [x] **Step 5: Run the test**
 
 Run: `npx vitest run app/lib/server/assistantFallback.test.ts`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add app/lib/assistantScreens.ts app/lib/server/assistant/fallback.ts app/lib/server/assistantFallback.test.ts
@@ -554,7 +554,7 @@ git commit -m "feat(assistant): add a rule-based fallback for every screen"
 - Produces: `parseModelTurn(raw: string): ModelTurn | null`.
 - Produces: `askGemini(context, message, history): Promise<ModelTurn | null>`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 it("sends context facts and the schema, and keeps out contact details and entry ids", async () => { /* stub fetch; body has Equipment Checkout, no sam@example.com, no e15 */ });
@@ -566,12 +566,12 @@ it("caps the reply and suggestions", () => { /* parse 2000-char reply -> 1200, s
 it("keeps a 200-char queue name with braces as valid JSON", async () => { /* parse body succeeds */ });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `npx vitest run app/lib/server/assistantGemini.test.ts`
 Expected: FAIL, modules missing.
 
-- [ ] **Step 3: Implement the prompt**
+- [x] **Step 3: Implement the prompt**
 
 System text:
 
@@ -590,18 +590,18 @@ Return at most three actions and three suggestions of six words or fewer.
 
 Build contents: history turns, then one user part containing `CONTEXT:\n<json>\n\nQUESTION:\n<message>`. Strip `entryId` from approvals and any internal ids before serialising; the model only needs the indexes. The schema is the object from the spec, with every property in `required` and `propertyOrdering` set for Gemini.
 
-- [ ] **Step 4: Implement the parser and caller**
+- [x] **Step 4: Implement the parser and caller**
 
 - `parseModelTurn`: strip ```` ```json ```` fences, `JSON.parse`, verify array shapes, keep known block kinds, keep valid action types with integer indexes or known enums, require a non-empty reply after trimming, clamp reply to `LIMITS.assistantReplyMax`, suggestions to four and 60 chars.
 - `askGemini`: no key → null. POST to `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, header `x-goog-api-key`, `AbortSignal.timeout(ASSISTANT.timeoutMs)`, `responseMimeType`, `responseSchema`, temperature 0.2, `maxOutputTokens`.
 - non-OK, non-STOP finish reason, parse failure → `console.warn("assistant gemini <reason>")`, return null. Never throw.
 
-- [ ] **Step 5: Run the test**
+- [x] **Step 5: Run the test**
 
 Run: `npx vitest run app/lib/server/assistantGemini.test.ts`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add app/lib/server/assistant/prompt.ts app/lib/server/assistant/gemini.ts app/lib/server/assistantGemini.test.ts
@@ -639,7 +639,7 @@ export type ActionOutcome = {
 };
 ```
 
-- [ ] **Step 1: Write the failing action tests**
+- [x] **Step 1: Write the failing action tests**
 
 ```ts
 it("joins the indexed queue and offers leave as the follow-up", async () => { /* context with q2 at index 0 (u3 is not active there); expect repo entry + followUps has leave */ });
@@ -653,12 +653,12 @@ it("turns a stale action into an error outcome without throwing", async () => { 
 it("caps three actions", async () => { /* four resolves -> three */ });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `npx vitest run app/lib/server/assistantActions.test.ts`
 Expected: FAIL, module missing.
 
-- [ ] **Step 3: Implement resolution and execution**
+- [x] **Step 3: Implement resolution and execution**
 
 Resolution:
 
@@ -689,7 +689,7 @@ Follow-ups:
 
 `clientActions` labels `go` as `Open ${SCREEN_LABELS[screen]}`, `download_report` as "Download <type> <format>", and `refresh` as "Refresh", all as ghost chips.
 
-- [ ] **Step 4: Write the failing block tests**
+- [x] **Step 4: Write the failing block tests**
 
 ```ts
 it("builds a status card from the person's entries", () => { /* expect entries[0].position 2 */ });
@@ -701,21 +701,21 @@ it("renders report types only with access, else an explanation notice", () => { 
 it("renders profile without email or phone value", () => { /* name, role, provider, hasPhone */ });
 ```
 
-- [ ] **Step 5: Run it to verify it fails**
+- [x] **Step 5: Run it to verify it fails**
 
 Run: `npx vitest run app/lib/server/assistantBlocks.test.ts`
 Expected: FAIL, module missing.
 
-- [ ] **Step 6: Implement the block builders**
+- [x] **Step 6: Implement the block builders**
 
 Pure functions over `AssistantContext`; no database calls. Return only requested kinds, ordered as requested, deduped, with caps already applied by the context. A requested `reports` block without `canReport` becomes an info notice: "Reports is available to queue admins and organization owners." A requested `approvals` block without `canManage` becomes "Approvals are for queue staff." Profile uses `context.user.hasPhone`; the number itself never enters the context. Lowercase the stored notification type (`QUEUE_UPDATE` → `queue_update`) when building the block. `buildNotices` maps each outcome to a success or error notice.
 
-- [ ] **Step 7: Run both tests**
+- [x] **Step 7: Run both tests**
 
 Run: `npx vitest run app/lib/server/assistantActions.test.ts app/lib/server/assistantBlocks.test.ts`
 Expected: PASS.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add app/lib/server/assistant/actions.ts app/lib/server/assistant/blocks.ts app/lib/server/assistantActions.test.ts app/lib/server/assistantBlocks.test.ts
@@ -739,7 +739,7 @@ git commit -m "feat(assistant): execute actions and build data cards"
 - Produces: `answerAssistant(request: Request, user: User, input: AssistantRequest): Promise<AssistantReply>`.
 - Produces: `POST` on both routes.
 
-- [ ] **Step 1: Write the failing route tests**
+- [x] **Step 1: Write the failing route tests**
 
 Cover auth, validation, ask on key/no key, action click, and fallback:
 
@@ -757,12 +757,12 @@ it("refuses a report download for a non-admin", async () => { /* action dropped,
 
 `assistantFeedback.test.ts`: auth, helpful boolean required, row stored.
 
-- [ ] **Step 2: Run them to verify they fail**
+- [x] **Step 2: Run them to verify they fail**
 
 Run: `npx vitest run app/lib/server/assistantRoute.test.ts app/lib/server/assistantFeedback.test.ts`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement `answerAssistant`**
+- [x] **Step 3: Implement `answerAssistant`**
 
 Order:
 
@@ -776,22 +776,22 @@ Order:
 
 Template `go` actions: if sources mention reports → `{ type:"go", screen:"reports", label:"Open Reports", tone:"ghost" }` when `canReport`; if approvals block and `canManage` → admin. A `download_report` stays as returned.
 
-- [ ] **Step 4: Implement the route**
+- [x] **Step 4: Implement the route**
 
 Read the raw body once (reject non-objects with `ValidationError` wording). `kind` defaults to `"ask"` and must be `ask` or `action`. Run `parseBody` for `screen` (required enum `ASSISTANT_CONTEXT_SCREENS`), `queueId` (optional, max 50) and, only for ask, `message` (1..500). Read `action` and `history` from the raw body and validate them in the service, because `parseBody` has no object rule: history is at most 8 entries with a `user`/`assistant` role and text capped at 500; for action require `action.type` in the union, `queueId` for join/leave/approve/decline/restore, `entryId` for approve/decline/restore, `personName` (max 100) for restore, and `screen`/`report`/`format` for the rest. Reject any unknown extra action fields by copying only known fields. Call `requireUser`. Return `ok(turn, { headers: { "Cache-Control": "private, no-store" } })`. Wrap in `handle`.
 
-- [ ] **Step 5: Implement feedback**
+- [x] **Step 5: Implement feedback**
 
 Body `{ question, answer, helpful, screen }`; string caps 500/1200, boolean, screen enum. Insert with `generateId`, user id, ISO time. Return `created({ saved: true })`.
 
-- [ ] **Step 6: Run all assistant tests**
+- [x] **Step 6: Run all assistant tests**
 
 Run: `npx vitest run app/lib/server/assistantRoute.test.ts app/lib/server/assistantFeedback.test.ts app/lib/server/queueAssistant.test.ts`
 Expected: PASS. Delete old expectations that assert classifier labels.
 
 Keep `export type AssistantScreen = AssistantContextScreen | "assistant"` in `queueAssistant.ts` so the old page client still typechecks until Task 8 replaces it.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add app/lib/server/queueAssistant.ts app/api/me/queue-assistant/route.ts app/api/me/queue-assistant/feedback/route.ts app/lib/server/queueAssistant.test.ts app/lib/server/assistantRoute.test.ts app/lib/server/assistantFeedback.test.ts
@@ -813,23 +813,23 @@ git commit -m "feat(assistant): orchestrate grounded answers and safe actions"
 - Consumes: `AssistantReply`, `AssistantAction`, screens, route contract.
 - Produces: `AssistantProvider({ aiConfigured, children })`, `useAssistant()` with `{ open, mode, openPanel(mode), closePanel, messages, pending, suggestions, nudge, ask, runAction, retryLast, sendFeedback, aiConfigured }`.
 
-- [ ] **Step 1: Implement the provider**
+- [x] **Step 1: Implement the provider**
 
 State: open, mode (`"floating" | "page"`), messages (`{ id, role, text, question?, reply?, action?, error?, feedback? }`), pending, suggestions, lastScreen. `usePathname` → `screenFromPath`, keep a ref of the last non-assistant screen. Hydrate/persist `sessionStorage` key `sq_assistant` capped at 40. `ask` appends the user turn, posts `{kind:"ask", message, screen: contextScreen(screen, last), queueId: session.activeEntries[0]?.entry.queueId, history: last 8}`, appends the reply or an error with a retry payload. `runAction` posts `{kind:"action", action, screen: contextScreen(...)}`. On success call `session.refresh()` and dispatch `new CustomEvent("sq:assistant-data-changed")`. `sendFeedback(messageId, helpful)` finds the reply and the user question before it, sets the local flag, and posts `/api/me/queue-assistant/feedback`; failure keeps the optimistic flag. `nudge` is `SERVING/FIRST_IN_LINE → "Your turn"`, `PENDING_APPROVAL → "Awaiting approval"`, else unread count. `openPanel(mode)` captures the current screen. An effect closes a page-mode panel when the path leaves `/queue-assistant`. Clear on provider unmount.
 
-- [ ] **Step 2: Wire the layout**
+- [x] **Step 2: Wire the layout**
 
 `(app)/layout.tsx`: read `const aiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim())`, nest `<AssistantProvider aiConfigured>` inside `QueueProvider`, before `Toast` and `AppShell`.
 
-- [ ] **Step 3: Add the data-changed listeners**
+- [x] **Step 3: Add the data-changed listeners**
 
 `NotificationContext`: add a `useEffect` for `sq:assistant-data-changed` that calls `loadNotifications`. In `admin-dashboard/page-client.tsx`, add a listener that calls `fetchQueues()` and, when `selectedQueueId` is set, `fetchQueueEntries(selectedQueueId)`.
 
-- [ ] **Step 4: Preselect `?service=` in Join queue**
+- [x] **Step 4: Preselect `?service=` in Join queue**
 
 Read the query with `new URLSearchParams(window.location.search)` in an effect after services load and set the selection when the id exists. This makes assistant links land on the right service.
 
-- [ ] **Step 5: Typecheck and commit**
+- [x] **Step 5: Typecheck and commit**
 
 Run: `npx next typegen && npx tsc --noEmit`
 Expected: clean.
@@ -856,21 +856,21 @@ git commit -m "feat(assistant): share conversation state and refresh data after 
 **Interfaces:**
 - Consumes: `useAssistant`, block/action types, `apiRequest` for feedback.
 
-- [ ] **Step 1: Build the launcher**
+- [x] **Step 1: Build the launcher**
 
 Fixed button with a chat glyph, 3.5rem, `bottom: calc(1.25rem + env(safe-area-inset-bottom))`, `right: 1.25rem`, z-index below the toast. Badge from `nudge`. `aria-expanded`, `aria-controls="queue-assistant-panel"`, accessible name includes the reason. `Ctrl/Cmd+J` toggles. Hidden on `/queue-assistant`.
 
-- [ ] **Step 2: Build the panel**
+- [x] **Step 2: Build the panel**
 
 `role="dialog"`, `aria-modal="true"`, labelled header, close/minimise. Focus first control on open; trap Tab between first and last focusable; Escape closes; restore focus to the launcher. Floating variant 24rem wide, max 34rem tall; mobile full-height sheet with grabber. Page variant max 48rem, full width, "Back to page"; its close control calls `router.back()` (falling back to `/user-dashboard`). Header meta shows `AI` or `Basic help`. Footer note "Answers can be wrong — check the queue screen." and "Questions may go to Google Gemini. No email is sent."
 
-- [ ] **Step 3: Build the transcript and empty state**
+- [x] **Step 3: Build the transcript and empty state**
 
 `role="log"`, ordered list, user bubble right, assistant left. Pending row with three dots and `role="status"`. Error row with Retry. Thumbs per reply calling `sendFeedback`; optimistic selected state.
 
 Empty state: live summary from `session.activeEntries`, unread count, and an "Approvals waiting" prompt when `canManage`, then three prompt pills. On the admin screen, swap the admin prompts out when `!session.canManage`. After every reply, render up to four suggestion pills above the composer. Scroll the transcript to the end on each new turn.
 
-- [ ] **Step 4: Build the cards and actions**
+- [x] **Step 4: Build the cards and actions**
 
 `AssistantBlocks` renders each block:
 
@@ -885,26 +885,26 @@ Empty state: live summary from `session.activeEntries`, unread count, and an "Ap
 
 Action chips: primary/ghost/danger; `join`, `leave`, `approve`, `decline`, `mark_read_all` call `runAction`; `go` uses `router.push(screenPath)`; `download_report` is an anchor with `download`; `refresh` calls `session.refresh`.
 
-- [ ] **Step 5: Composer**
+- [x] **Step 5: Composer**
 
 Auto-growing textarea 1–4 rows, max 500, Enter sends, Shift+Enter newline, count at 450+, disabled while pending, `enterKeyHint="send"`, labelled "Ask about this screen". Focus does not steal on navigation.
 
-- [ ] **Step 6: Page and shell wiring**
+- [x] **Step 6: Page and shell wiring**
 
 `page-client.tsx` exports `AssistantPage`, which calls `openPanel("page")` on mount and renders the panel in page variant, always open while the route is `/queue-assistant`, with a Back control. `page.tsx` renders it. `(app)/layout.tsx` renders `<AssistantLauncher />` above `<AppShell>`. Delete the old `app/ui/queue-assistant/QueueAssistant.tsx` and `queue-assistant.module.css`, and the temporary `AssistantScreen` alias. Sidebar title becomes "Queue assistant (Ctrl+J)".
 
-- [ ] **Step 7: Styles**
+- [x] **Step 7: Styles**
 
 Tokens only. Bubble: `--mauve-color` on `--secondary-pane1`, surface border, z-index 900. Panel: glass `--secondary-pane1`, `--surface1-color`, `--radius-md`, shadow like the toast, z-index 950 (toast stays 1000). Status/almost-ready use `--warning-color`/`--success-color`. Cards `--surface0-color`. Danger `--red-color`. Reduced-motion block. 40rem breakpoint switches to the sheet. Ensure the bubble clears the bottom-centre toast and mobile safe area: under 34rem, lift the bubble to `bottom: calc(5.5rem + env(safe-area-inset-bottom))` because the toast goes full width there.
 
-- [ ] **Step 8: Typecheck, lint, build**
+- [x] **Step 8: Typecheck, lint, build**
 
 Run: `npx next typegen && npx tsc --noEmit`
 Run: `npm run lint`
 Run: `npm run build`
 Expected: clean typecheck and build; lint only the three known errors and two warnings.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add app/ui/assistant app/ui/queue-assistant "app/(app)/queue-assistant/page-client.tsx" "app/(app)/queue-assistant/page.tsx" "app/(app)/layout.tsx" app/ui/Sidebar.tsx
@@ -923,17 +923,17 @@ git commit -m "feat(assistant): add the floating widget, cards and full page"
 - Modify: `docs/superpowers/plans/2026-12-06-queue-assistant-widget.md` (checkboxes/progress)
 - Modify: `AGENTS.md` (one line on the assistant modules and fallback rule)
 
-- [ ] **Step 1: Write the docs**
+- [x] **Step 1: Write the docs**
 
 `docs/ASSISTANT.md`: architecture, screen context, context/privacy list, action set and Undo, fallback, rate limit, env setup, how to add a block or action, tests.
 
 `.env.example`: add `GEMINI_API_KEY=` and `GEMINI_MODEL=`. `docs/API.md`: document both POST routes and the error codes. `README`: one setup line and link.
 
-- [ ] **Step 2: Add the key to local and preview**
+- [x] **Step 2: Add the key to local and preview**
 
 Tell the person to add `GEMINI_API_KEY` to Development and Preview in Vercel (copy the Production value), then re-run `npx vercel env pull`. Until then, verify fallback only.
 
-- [ ] **Step 3: Run the full gates**
+- [x] **Step 3: Run the full gates**
 
 ```bash
 npx next typegen
@@ -946,7 +946,7 @@ npm run build
 
 Expected: all assistant tests pass, 225+ full suite passes, lint baseline only, build OK.
 
-- [ ] **Step 4: Local smoke, no key**
+- [x] **Step 4: Local smoke, no key**
 
 Run `npx next start -p 3101`. Sign in as `sam@example.com`. Confirm the bubble, open it on each screen, ask status, ask for queues, join one, leave via Undo, mark alerts read, open the page, navigate while it is open. Confirm `Basic help` appears only when the key is blank.
 
@@ -958,7 +958,7 @@ Pull Production to a temp env file (`npx vercel env pull /tmp/opencode/prod.env 
 
 Deploy a preview with `npx vercel deploy`. Run health, sign-in, ask status, join/leave, open every screen with the widget, and the mobile width. Confirm no 500s in `npx vercel logs <url>`.
 
-- [ ] **Step 7: Commit and report**
+- [x] **Step 7: Commit and report**
 
 Mark the plan checkboxes, commit docs, summarise results, and tell the person to push `feat/queue-assistant-widget` (this shell has no GitHub key). The PR waits for #52 to merge; rebase onto `main` first.
 

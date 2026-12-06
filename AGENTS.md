@@ -31,6 +31,7 @@ SmartQueue is a Next.js 16 App Router / React 19 / TypeScript project backed by 
 - Auth helpers: `requireUser`, `requireQueueAdmin`, `requireOrgOwner`. Tokens come from the `sq_session` cookie or `Authorization: Bearer`. Never return a `User` directly; use `toPublicUser()`.
 - Dynamic route params are a Promise: type context as `{ params: Promise<{ ... }> }` and `await ctx.params`.
 - `@libsql/client` and its `libsql` binding are native-adjacent; keep both in `serverExternalPackages` in `next.config.ts`.
+- Assistant server logic lives in `app/lib/server/assistant/` behind `queueAssistant.ts`; any Gemini failure must return `null` and fall back to `assistant/fallback.ts`, never throw to the route.
 
 ## Frontend and data shapes
 

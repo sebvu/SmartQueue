@@ -124,7 +124,84 @@ All need login (401 otherwise). Files: `notificationService.ts`, `myEntriesServi
 
 For other modules: call `addNotification(userId, entryId, type, message)` from `notificationService.ts` when something happens to a user (joined, almost ready, served, removed).
 
-## 10. Temporary login (so /api/me can be tried in the browser)
+## 10. Queue assistant (signed-in users)
+
+The assistant answers from a server-built snapshot and can run a closed set of actions. Errors use the envelope in §1; action failures are normally folded into a 200 reply as a notice. See `docs/ASSISTANT.md` for the flow, context, and UI.
+
+`POST /api/me/queue-assistant`
+
+Requires login (401 otherwise). `kind` defaults to `ask`. `screen` is required and must be one of `dashboard`, `join`, `status`, `notifications`, `history`, `profile`, `reports`, `admin`, `join_link`, `other`. `queueId` is optional (max 50) and only highlights a queue for the snapshot.
+
+An ask body:
+
+```json
+{
+  "kind": "ask",
+  "message": "How long is my wait?",
+  "screen": "status",
+  "queueId": "q6",
+  "history": [
+    { "role": "user", "text": "am I in a queue?" },
+    { "role": "assistant", "text": "You are second in line at Equipment Checkout." }
+  ]
+}
+```
+
+`message` is 1 to 500 characters. `history` is optional. At most 8 turns; each `role` is `user` or `assistant`; each `text` is 1 to 500 characters.
+
+An action body sends a shape from this closed union in `action` instead of `message`:
+
+| `action.type` | Required fields |
+|---|---|
+| `join`, `leave` | `queueId` |
+| `approve`, `decline` | `queueId`, `entryId` |
+| `restore` | `queueId`, `entryId`, `personName` (max 100) |
+| `go` | `screen` |
+| `download_report` | `report` (`summary`, `queues`, `users`, `history`), `format` (`csv`, `pdf`) |
+| `mark_read_all`, `refresh` | none |
+
+Action bodies do not use `history`. Unknown extra action fields are ignored. `personName` is only needed for `restore`.
+
+Success is 200 `{ data }`, with `Cache-Control: private, no-store`:
+
+```json
+{
+  "data": {
+    "reply": "You are second in line at Equipment Checkout.",
+    "blocks": [{ "kind": "status", "entries": [] }],
+    "actions": [],
+    "suggestions": ["Leave my queue"],
+    "source": "ai",
+    "screen": "status"
+  }
+}
+```
+
+`source` is `ai`, `basic` (fallback, including a missing/failed key), or `action`. `blocks` can be `status`, `queues`, `notifications`, `history`, `approvals`, `reports`, `profile`, or `notice` with `tone` `success`, `error`, or `info`. `actions` are full actions plus `label` and `tone` (`primary`, `ghost`, `danger`), ready to post back. A no-op, stale, or unauthorized action still answers 200, with an error notice in `blocks`.
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | bad or missing field; `error.fields` names it, including `action.*` and `history.*` |
+| 400 | `INVALID_JSON` | body is not JSON |
+| 401 | `UNAUTHENTICATED` | no session |
+| 403 | `FORBIDDEN` | reserved for a permission guard that rejects before the action layer turns the failure into a notice |
+| 429 | `RATE_LIMITED` | more than 6 turns in a minute or 150 in a day for that user |
+| 500 | `INTERNAL_ERROR` | unexpected crash; Gemini failures fall back instead |
+
+`POST /api/me/queue-assistant/feedback`
+
+Requires login. Stores one thumbs result for manual review; there is no read endpoint.
+
+| Field | Rule |
+|---|---|
+| `question` | 1 to 500 characters |
+| `answer` | the assistant reply text, 1 to 1200 characters |
+| `helpful` | boolean, required |
+| `screen` | one of the screen ids above |
+
+Success is 201 `{ "data": { "saved": true } }`. Errors: 400 `VALIDATION_ERROR` with `error.fields`, 401 `UNAUTHENTICATED`, 500.
+
+## 11. Temporary login (so /api/me can be tried in the browser)
 
 `POST /api/auth/login` with `{ "email": "sam@example.com", "password": "password123" }` sets the session cookie. `POST /api/auth/logout` clears it. `GET /api/auth/me` returns the current user. These are in `tempAuthService.ts` and `app/api/auth/*`. Jester's real auth can replace them (same paths and same response shape).
 
@@ -132,7 +209,7 @@ To try it in the browser, open the app, open DevTools console, and run:
 `fetch("/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:"sam@example.com",password:"password123"})}).then(r=>r.json()).then(console.log)`
 Then visit `/api/me/entries`, `/api/me/history`, and `/api/me/notifications`.
 
-## 11. Queues for users (list, details, join, leave)
+## 12. Queues for users (list, details, join, leave)
 
 All need login. Files: `queueUserService.ts`, `app/api/queues/*`, tests in `queueUser.test.ts`. These replace the older `/api/userQueue` route, which wrote to `mockData.ts` directly and trusted a userId from the body.
 
@@ -145,7 +222,7 @@ All need login. Files: `queueUserService.ts`, `app/api/queues/*`, tests in `queu
 
 Admin actions (create, edit, open/close, serve next, remove) should go in new files such as `app/api/queues/[queueId]/serve-next/route.ts`. Put a POST for creating queues in `app/api/queues/route.ts` next to the GET.
 
-## 12. Register (and how the forms call the auth API)
+## 13. Register (and how the forms call the auth API)
 
 `POST /api/auth/register` with `{ "username", "email", "password" }`. Username 3 to 100 characters, valid email, password 8 to 128 characters. Returns 201 with the new user (no password) and sets the session cookie, so the person is signed in. Errors: 400 `VALIDATION_ERROR` (with `error.fields` naming each bad field), 409 `EMAIL_TAKEN` (with `error.fields.email`).
 
@@ -165,7 +242,7 @@ else { /* json.error.message, and json.error.fields.email / .username / .passwor
 `/api/userAuth` stores plain-text passwords and does not keep the person signed in, so the forms should not use it.
 
 
-## 13. Profile (A4)
+## 14. Profile (A4)
 
 `GET /api/me/profile` returns `{ data: { userId, fullName, email, phone, preferences } }` for the signed-in user.
 
@@ -174,7 +251,7 @@ else { /* json.error.message, and json.error.fields.email / .username / .passwor
 
 Account objects from `/api/auth/*` now include `role` (`USER` or `ADMIN`), and queue objects include `serviceId`.
 
-## 14. Reports (Final Project, admins only)
+## 15. Reports (Final Project, admins only)
 
 `GET /api/admin/reports`
 
@@ -198,7 +275,7 @@ Errors use the usual shape: 400 VALIDATION_ERROR (bad type, bad date, from after
 
 The page for this is `/reports`.
 
-## 15. Queue admins and their permissions (owners only)
+## 16. Queue admins and their permissions (owners only)
 
 The owner of an organization chooses who helps run each queue and what each helper may do.
 The panel for this is in the admin dashboard: open a queue with Manage queue and scroll to "Admins for this queue".
@@ -217,7 +294,7 @@ The checks: `PATCH /api/serveUser` needs `canServeEntries` and `PATCH /api/remov
 (see `requireLinePermission` in access.ts). The owner can always do both. Reports are open to owners and to anyone
 who is an admin of at least one queue, for their own queues only.
 
-## 16. Join links and QR codes (owners and queue admins)
+## 17. Join links and QR codes (owners and queue admins)
 
 Staff share a link (or its QR code) that joins one queue. The panel is in the admin dashboard: Manage queue, then "Join links and QR codes".
 
@@ -235,14 +312,14 @@ A stopped link answers 410 with code LINK_EXPIRED, LINK_USED_UP or LINK_REVOKED.
 The shared address is `/join/:token`. Logged-out people are sent to sign in and brought back; logged-in people see the
 join screen at `/join-link/:token`. QR codes are drawn in the browser with the `qrcode` package.
 
-## 17. Deleting and editing a queue (owner only)
+## 18. Deleting and editing a queue (owner only)
 
 - DELETE `/api/queues/:queueId` removes the queue for good. Its visits, admins and join links go with it (so they also leave
   the reports). The dashboard asks for confirmation and suggests Deactivate instead.
 - The dashboard's "Edit details" form uses the existing PATCH `/api/editQueue` for name, description, expected duration,
   capacity and priority level. The create form now also asks for the priority level and the organization.
 
-## 18. Approval and priority roles (staff of a queue)
+## 19. Approval and priority roles (staff of a queue)
 
 **Approval.** A queue can require approval (`requiresApproval`, set in the dashboard's Edit details, or through PATCH `/api/editQueue`).
 People who join such a queue get the status PENDING_APPROVAL and no place in line until staff decide.
