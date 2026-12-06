@@ -81,6 +81,22 @@ describe("resolveActions", () => {
     expect(resolved).toHaveLength(3);
     expect(resolved.every((action) => action.type === "join")).toBe(true);
   });
+
+  it("keeps only the first decision for one approval", async () => {
+    await repo.insertEntry(pending("ap-both", "u10", "2026-10-05T12:00:00"));
+    const context = await buildAssistantContext(await user("u1"), "admin");
+    const index = context.approvals.findIndex((approval) => approval.entryId === "ap-both");
+
+    expect(
+      resolveActions(
+        [
+          { type: "approve", approvalIndex: index },
+          { type: "decline", approvalIndex: index },
+        ],
+        context
+      )
+    ).toEqual([{ type: "approve", queueId: "q1", entryId: "ap-both" }]);
+  });
 });
 
 describe("normalizeAction", () => {

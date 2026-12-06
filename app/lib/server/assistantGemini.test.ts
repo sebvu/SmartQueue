@@ -106,6 +106,8 @@ describe("askGemini", () => {
     expect(system).toContain(context.now.slice(0, 10));
     expect(system).toContain("zero-based position in openQueues");
     expect(system).toContain("<<< and >>> markers");
+    expect(system).toContain("A question about state is answered, not acted on");
+    expect(system).toContain("general knowledge");
     expect(body.generationConfig.responseSchema).toBeTruthy();
   });
 

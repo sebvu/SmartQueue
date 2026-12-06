@@ -59,8 +59,10 @@ function downloadAllowed(report: AssistantReportType, context: AssistantContext)
 }
 
 function dedupeKey(action: AssistantAction): string {
+  // Approve and decline answer the same request, so a model that sends both keeps only the first.
+  const type = action.type === "approve" || action.type === "decline" ? "decision" : action.type;
   return [
-    action.type,
+    type,
     "queueId" in action ? action.queueId : "",
     "entryId" in action ? action.entryId : "",
     "screen" in action ? action.screen : "",
