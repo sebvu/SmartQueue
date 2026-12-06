@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
-  serverExternalPackages: ["better-sqlite3"], // native module, must not be bundled
+  serverExternalPackages: ["@libsql/client", "libsql"], // native binding / traced server packages
   redirects() {
     return [
       {
