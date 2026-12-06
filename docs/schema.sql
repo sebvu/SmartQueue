@@ -143,3 +143,22 @@ CREATE TABLE IF NOT EXISTS session (
   created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS assistant_turn (
+  turn_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES user_credentials(user_id),
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_assistant_turn_user_created
+  ON assistant_turn (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS assistant_feedback (
+  feedback_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES user_credentials(user_id),
+  question TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  helpful INTEGER NOT NULL CHECK (helpful IN (0, 1)),
+  screen TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);

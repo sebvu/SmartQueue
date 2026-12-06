@@ -27,4 +27,22 @@ export const LIMITS = {
   capacityMax: 10000,
   notificationMessageMax: 500,
   queueQuestionMax: 400,
+  assistantMessageMax: 500,
+  assistantHistoryTurns: 8,
+  assistantReplyMax: 1200,
+  assistantQueueNameMax: 200,
+  assistantApprovalMax: 8,
+  assistantQueueContextMax: 12,
+  assistantNotifyContextMax: 6,
+  assistantHistoryContextMax: 4,
+} as const;
+
+export const ASSISTANT = {
+  model: process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
+  timeoutMs: 15_000,
+  maxOutputTokens: 700,
+  perMinute: 6,
+  perDay: 150,
+  maxActions: 3,
+  turnRetentionHours: 48,
 } as const;

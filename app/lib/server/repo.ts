@@ -787,3 +787,32 @@ export async function setEntryRoles(entryId: string, roleIds: readonly string[])
   });
   return findEntry(entryId);
 }
+
+// ---------------------------------------------------------------- assistant
+
+export async function countAssistantTurns(userId: string, since: string): Promise<number> {
+  const row = await getDb().prepare(
+    "SELECT COUNT(*) AS n FROM assistant_turn WHERE user_id = ? AND created_at >= ?"
+  ).get(userId, since) as { n: number };
+  return row.n;
+}
+
+export async function insertAssistantTurn(userId: string, turnId: string, createdAt: string): Promise<void> {
+  await getDb().prepare("INSERT INTO assistant_turn (turn_id, user_id, created_at) VALUES (?, ?, ?)")
+    .run(turnId, userId, createdAt);
+}
+
+export async function deleteAssistantTurnsBefore(before: string): Promise<void> {
+  await getDb().prepare("DELETE FROM assistant_turn WHERE created_at < ?").run(before);
+}
+
+export type AssistantFeedbackRow = {
+  feedbackId: string; userId: string; question: string; answer: string;
+  helpful: boolean; screen: string; createdAt: string;
+};
+
+export async function insertAssistantFeedback(row: AssistantFeedbackRow): Promise<void> {
+  await getDb().prepare(
+    "INSERT INTO assistant_feedback (feedback_id, user_id, question, answer, helpful, screen, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+  ).run(row.feedbackId, row.userId, row.question, row.answer, row.helpful ? 1 : 0, row.screen, row.createdAt);
+}

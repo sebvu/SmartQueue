@@ -38,7 +38,7 @@ describe("schema file", () => {
     const statements = schemaStatements();
     expect(statements.length).toBeGreaterThan(15);
     expect(statements.every((s) => !s.includes("--"))).toBe(true);
-    expect(statements.filter((s) => s.startsWith("CREATE TABLE"))).toHaveLength(12);
+    expect(statements.filter((s) => s.startsWith("CREATE TABLE"))).toHaveLength(14);
   });
   it("keeps data after the database is closed and opened again", async () => {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sq-")), "test.db");
