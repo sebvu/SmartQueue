@@ -107,6 +107,26 @@ describe("organization scope", () => {
     expect(data.organizations).toEqual([{ orgId: "o2", name: "Campus Recreation" }]);
     expect(data.queues.map((q) => q.queueId)).toEqual(["q7"]);
   });
+  it("lists an organization once when the person owns it and administers a queue in it, owned first", async () => {
+    await repo.insertOrganization({
+      orgId: "zz-owned", ownerId: USER, name: "ZZ Owned", totalCapacityLimit: 100, createdAt: "2026-12-01T00:00:00Z",
+    });
+    await repo.insertQueue({
+      queueId: "zq1", serviceId: "zs1", orgId: "zz-owned", name: "ZZ queue", description: "",
+      expectedDurationMinutes: 5, priorityLevel: "MEDIUM", isActive: true, isOpen: true, maxCapacity: 10,
+      createdAt: "2026-12-01T00:00:00Z",
+    });
+    const permission = {
+      canApproveEntries: false, canAssignRoles: false, canCreateRoles: false,
+      canCreateLinks: false, canOverrideMessages: false,
+    };
+    await repo.insertAdminPermission({ permissionId: "p-own-zq1", userId: USER, queueId: "zq1", ...permission });
+    await repo.insertAdminPermission({ permissionId: "p-own-q7", userId: USER, queueId: "q7", ...permission });
+
+    const organizations = await reportableOrganizations((await repo.findUserById(USER))!);
+    expect(organizations.map((o) => o.orgId)).toEqual(["zz-owned", "o2"]);
+    expect(organizations.filter((o) => o.orgId === "zz-owned")).toHaveLength(1);
+  });
   it("refuses a foreign organization (403) and reports a missing one (404)", async () => {
     await expect(report(ADMIN, { orgId: "o2" })).rejects.toThrow(expect.objectContaining({ status: 403 }));
     await expect(report(ADMIN, { orgId: "nope" })).rejects.toThrow(expect.objectContaining({ status: 404 }));

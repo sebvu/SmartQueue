@@ -103,11 +103,17 @@ export default function PageClient() {
       } else if (result.status === 403 && !queueId && !activeOrganizationId) {
         setAnswer({ query, status: "forbidden" });
       } else {
-        // A scoped request answers 403 when the organization is no longer reportable and 404 when
-        // it is gone. Drop the dead scope, and pair the message with the unscoped query so it
-        // stays on screen while the retry runs; the state change re-runs the effect unscoped.
+        // A scoped request answers 403 when the scope is no longer reportable and 404 when it is
+        // gone. Drop the dead part and pair the message with the retry query so it stays on screen
+        // while the retry runs: a dead queue falls back to the organization, and a dead organization
+        // falls back to the unscoped report. The state change re-runs the effect.
         let answerQuery = query;
-        if ((result.status === 403 || result.status === 404) && activeOrganizationId) {
+        if ((result.status === 403 || result.status === 404) && queueId) {
+          const retry = new URLSearchParams(query);
+          retry.delete("queueId");
+          setQueueId("");
+          answerQuery = retry.toString();
+        } else if ((result.status === 403 || result.status === 404) && activeOrganizationId) {
           const retry = new URLSearchParams(query);
           retry.delete("orgId");
           retry.delete("queueId");
@@ -131,7 +137,7 @@ export default function PageClient() {
 
   const dateOrderWrong = from !== "" && to !== "" && from > to;
   const visibleQueues = activeOrganizationId ? queueOptions.filter((q) => q.orgId === activeOrganizationId) : queueOptions;
-  const noQueuesOrOrganizations = report !== null && report.queues.length === 0 && report.organizations.length === 0;
+  const noQueues = report !== null && report.queues.length === 0;
 
   return (
     <main className={styles["reports"]}>
@@ -247,14 +253,23 @@ export default function PageClient() {
         {status === "error" && !dateOrderWrong && <p className={styles["reports__notice"]}>{message}</p>}
       </div>
 
-      {status === "ready" && noQueuesOrOrganizations && (
+      {status === "ready" && report && noQueues && (
         <p className={styles["reports__notice"]}>
-          You do not manage any queues yet.{" "}
-          <Link href="/admin-dashboard">Create an organization and a queue</Link> to start reporting.
+          {report.organizations.length === 0 ? (
+            <>
+              You do not have an organization yet.{" "}
+              <Link href="/admin-dashboard">Create an organization and a queue</Link> to start reporting.
+            </>
+          ) : (
+            <>
+              This organization has no queues yet.{" "}
+              <Link href="/admin-dashboard">Create a queue</Link> to start reporting.
+            </>
+          )}
         </p>
       )}
 
-      {status === "ready" && report && !noQueuesOrOrganizations && (
+      {status === "ready" && report && !noQueues && (
         <section className={styles["reports__result"]}>
           <h2 className={styles["reports__result-title"]}>{report.title}</h2>
           <p className={styles["reports__result-text"]}>{report.description}</p>

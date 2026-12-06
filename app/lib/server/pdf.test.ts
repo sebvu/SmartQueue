@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { PDFDocument } from "pdf-lib";
+import { PDFArray, PDFDocument, PDFRawStream } from "pdf-lib";
+import { decodePDFRawStream } from "pdf-lib/cjs/core/streams/decode";
 import { resetStore } from "./store";
 import * as repo from "./repo";
 import { generateReport, type Report } from "./reportService";
@@ -10,6 +11,24 @@ import { DEMO_PASSWORD } from "./config";
 
 const text = (bytes: Uint8Array) => Buffer.from(bytes.slice(0, 5)).toString("latin1");
 const pages = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).getPageCount();
+
+// Decompresses the page content streams so a test can read the drawn text.
+async function extractedText(bytes: Uint8Array): Promise<string> {
+  const doc = await PDFDocument.load(bytes);
+  const chunks: string[] = [];
+  for (const page of doc.getPages()) {
+    const contents = page.node.Contents();
+    const refs = contents instanceof PDFArray ? contents.asArray() : contents ? [contents] : [];
+    for (const ref of refs) {
+      const stream = doc.context.lookup(ref);
+      if (stream instanceof PDFRawStream) {
+        const raw = Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1");
+        chunks.push(raw.replace(/<([0-9A-Fa-f]*)>/g, (_, hex: string) => Buffer.from(hex, "hex").toString("latin1")));
+      }
+    }
+  }
+  return chunks.join("\n");
+}
 
 function sampleReport(rows: number, overrides: Partial<Report> = {}): Report {
   return {
@@ -71,6 +90,15 @@ describe("reportToPdf", () => {
     const unknown = sampleReport(1, { filters: { from: null, to: null, queueId: "zz", orgId: null } });
     expect(text((await reportToPdf(known)).bytes)).toBe("%PDF-");
     expect(text((await reportToPdf(unknown)).bytes)).toBe("%PDF-");
+  });
+  it("names the organization in the filter line instead of claiming all queues", async () => {
+    const scoped = sampleReport(1, { filters: { from: null, to: null, queueId: null, orgId: "o1" } });
+    const content = await extractedText((await reportToPdf(scoped)).bytes);
+    expect(content).toContain("Organization: University Student Services");
+    expect(content).not.toContain("Queue: All queues");
+
+    const unknown = sampleReport(1, { filters: { from: null, to: null, queueId: null, orgId: "zz" } });
+    expect(await extractedText((await reportToPdf(unknown)).bytes)).toContain("Organization: zz");
   });
   it("turns every real report type into a PDF", async () => {
     await resetStore();

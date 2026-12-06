@@ -44,11 +44,15 @@
   border-bottom: 1px solid var(--surface0-color);
 }
 
-.admin-dashboard__orgs-title {
-  color: var(--subtext0-color);
+.admin-dashboard__org-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.admin-dashboard__org-name-label {
+  color: var(--subtext1-color);
   font-size: var(--size-xxs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .admin-dashboard__orgs-empty {

@@ -270,7 +270,8 @@ Query parameters (all optional):
 | queueId | a queue id | Only this queue (must be one you can see) |
 | format | json (default), csv, pdf | csv and pdf download a file |
 
-JSON answer: `{ data: { type, title, description, generatedAt, filters, columns, rows, queues } }`.
+JSON answer: `{ data: { type, title, description, generatedAt, filters: { from, to, orgId, queueId }, columns, rows, queues, organizations: [{ orgId, name }] } }`.
+`queues` and `organizations` list what you may filter by. A response scoped with `orgId` collapses `organizations` to the selected organization only.
 CSV answer: a file named `queuesmart-<type>-<date>.csv` (opens in Excel; dangerous cells such as `=1+1` are neutralized).
 PDF answer: a file named `queuesmart-<type>-<date>.pdf` (landscape pages with the same columns and rows, built with pdf-lib in `pdf.ts`).
 

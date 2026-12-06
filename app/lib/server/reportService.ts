@@ -29,8 +29,8 @@ export type Report = {
   filters: { from: string | null; to: string | null; queueId: string | null; orgId: string | null };
   columns: CsvColumn[];
   rows: Record<string, CsvCell>[];
-  queues: { queueId: string; name: string; orgId: string }[]; // the queues this admin can filter by
-  organizations: { orgId: string; name: string }[]; // the organizations this admin can filter by
+  queues: { queueId: string; name: string; orgId: string }[]; // the queues the person can filter by
+  organizations: { orgId: string; name: string }[]; // the organizations the person can filter by
 };
 
 export const TITLES: Record<ReportType, { title: string; description: string }> = {
@@ -100,7 +100,7 @@ const SUMMARY_COLUMNS: CsvColumn[] = [
   { key: "value", label: "Value" },
 ];
 
-// Queues this admin may report on: queues of organizations they own, plus queues they have admin permission for.
+// Queues the person may report on: queues of organizations they own, plus queues they have admin permission for.
 export async function reportableQueues(user: User): Promise<Queue[]> {
   const ownedOrgs = await getOwnedOrgIds(user.userId);
   const adminQueues = new Set(await getAdminQueueIds(user.userId));
@@ -108,13 +108,16 @@ export async function reportableQueues(user: User): Promise<Queue[]> {
   return queues.filter((q) => ownedOrgs.includes(q.orgId) || adminQueues.has(q.queueId));
 }
 
-// Organizations this admin may report on: ones they own, plus ones they administer a queue in.
+// Organizations this person may report on: ones they own, plus ones they administer a queue in.
+// Owned organizations stay first; an organization reached both ways appears once.
 export async function reportableOrganizations(user: User): Promise<{ orgId: string; name: string }[]> {
   const ownedOrgs = await getOwnedOrgIds(user.userId);
   const adminQueues = new Set(await getAdminQueueIds(user.userId));
   const adminOrgs = (await repo.listQueues()).filter((q) => adminQueues.has(q.queueId)).map((q) => q.orgId);
   const orgIds = [...new Set([...ownedOrgs, ...adminOrgs])];
-  return repo.listOrganizationsByIds(orgIds);
+  const order = new Map(orgIds.map((orgId, index) => [orgId, index]));
+  const organizations = await repo.listOrganizationsByIds(orgIds);
+  return organizations.sort((a, b) => (order.get(a.orgId) ?? 0) - (order.get(b.orgId) ?? 0));
 }
 
 function isRealDate(text: string): boolean {

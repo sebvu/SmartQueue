@@ -38,6 +38,9 @@ describe("createOrganization", () => {
     const second = await createOrganization("u3", "Second");
 
     expect(second.orgId).not.toBe(first.orgId);
+    expect(await repo.findOrganization(first.orgId)).toEqual(first);
+    expect(await repo.findOrganization(second.orgId)).toEqual(second);
+    expect((await buildSession("u3")).organizations).toHaveLength(2);
   });
 
   it("rejects a blank name", async () => {
@@ -52,6 +55,12 @@ describe("createOrganization", () => {
 
     expect(err.status).toBe(400);
     expect(err.fields?.name).toBeTruthy();
+  });
+
+  it("accepts a name that is at the limit before trimming", async () => {
+    const org = await createOrganization("u3", `${"x".repeat(LIMITS.nameMax)}  `);
+
+    expect(org.name).toHaveLength(LIMITS.nameMax);
   });
 
   it("makes the new organization manageable in the session", async () => {

@@ -61,6 +61,7 @@ export default function Page() {
 
   const [creatingOrg, setCreatingOrg] = useState(false);
   const [orgName, setOrgName] = useState("");
+  const [orgSaving, setOrgSaving] = useState(false);
   const [creatingQueue, setCreatingQueue] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingEntries, setLoadingEntries] = useState(false);
@@ -202,7 +203,7 @@ export default function Page() {
     e.preventDefault();
 
     try {
-      setSaving(true);
+      setOrgSaving(true);
       setError(null);
 
       const result = await apiRequest<Organization>("/api/organizations", "POST", {
@@ -216,8 +217,13 @@ export default function Page() {
       }
 
       // The new organization is owned by this person; refresh so it and its role arrive,
-      // then preselect it for the queue that is created next.
-      await refresh();
+      // then preselect it for the queue that is created next. If the refresh fails, keep the
+      // form open with the name and leave the selection alone: nothing knows the new org yet.
+      const refreshed = await refresh();
+      if (!refreshed) {
+        setError("Organization created, but the page could not refresh. Reload to continue.");
+        return;
+      }
       setOrgId(result.data.orgId);
       setOrgName("");
       setCreatingOrg(false);
@@ -225,7 +231,7 @@ export default function Page() {
       console.error("Error creating organization:", err);
       setError(err instanceof Error ? err.message : "Failed to create organization.");
     } finally {
-      setSaving(false);
+      setOrgSaving(false);
     }
   }
 
@@ -522,7 +528,7 @@ export default function Page() {
         >
           <h2
             id="admin-dashboard-orgs-title"
-            className={styles["admin-dashboard__orgs-title"]}
+            className={styles["admin-dashboard__eyebrow"]}
           >
             Your organizations
           </h2>
@@ -547,30 +553,37 @@ export default function Page() {
               className={styles["admin-dashboard__create-form"]}
               onSubmit={createOrganization}
             >
-              <input
-                className={styles["admin-dashboard__field"]}
-                type="text"
-                placeholder="Organization name"
-                value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
-                maxLength={100}
-                required
-              />
+              <label className={styles["admin-dashboard__org-name"]}>
+                <span className={styles["admin-dashboard__org-name-label"]}>Organization name</span>
+                <input
+                  className={styles["admin-dashboard__field"]}
+                  type="text"
+                  placeholder="Organization name"
+                  value={orgName}
+                  onChange={(e) => setOrgName(e.target.value)}
+                  maxLength={100}
+                  required
+                />
+              </label>
 
               <div className={styles["admin-dashboard__form-actions"]}>
                 <button
                   className={styles["admin-dashboard__create-button"]}
                   type="submit"
-                  disabled={saving}
+                  disabled={orgSaving}
                 >
-                  {saving ? "Creating..." : "Create"}
+                  {orgSaving ? "Creating..." : "Create"}
                 </button>
 
                 <button
                   className={styles["admin-dashboard__cancel-button"]}
                   type="button"
-                  onClick={() => setCreatingOrg(false)}
-                  disabled={saving}
+                  onClick={() => {
+                    setCreatingOrg(false);
+                    setOrgName("");
+                    setError(null);
+                  }}
+                  disabled={orgSaving}
                 >
                   Cancel
                 </button>
