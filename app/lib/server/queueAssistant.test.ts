@@ -4,9 +4,9 @@ import { createSession } from "./auth";
 import { advanceQueue } from "./repo";
 import { resetStore } from "./store";
 
-function ask(question: string, userId?: string, screen?: string) {
+async function ask(question: string, userId?: string, screen?: string) {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (userId) headers.Authorization = "Bearer " + createSession(userId);
+  if (userId) headers.Authorization = "Bearer " + (await createSession(userId));
   return POST(new Request("http://localhost/api/me/queue-assistant", {
     method: "POST",
     headers,
@@ -14,8 +14,8 @@ function ask(question: string, userId?: string, screen?: string) {
   }));
 }
 
-beforeEach(() => {
-  resetStore();
+beforeEach(async () => {
+  await resetStore();
   vi.stubEnv("GEMINI_API_KEY", "");
   vi.stubEnv("GEMINI_MODEL", "");
 });
@@ -37,8 +37,8 @@ describe("queue assistant", () => {
     expect(before.data).toMatchObject({ source: "basic", answer: expect.stringContaining("Equipment Checkout") });
     expect(before.data.answer).toContain("You’re #2 in line.");
 
-    advanceQueue("q6");
-    advanceQueue("q6");
+    await advanceQueue("q6");
+    await advanceQueue("q6");
     const after = await (await ask("Is it my turn?", "u3")).json();
     expect(after.data.answer).toContain("Equipment Checkout: It’s your turn now.");
     const anotherUser = await (await ask("What’s my queue status?", "u2")).json();

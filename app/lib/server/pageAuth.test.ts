@@ -15,10 +15,13 @@ vi.mock("next/navigation", () => ({
 
 import { getUserFromCookies, ensureSession, requireUserFromCookies } from "./pageAuth";
 
-beforeEach(() => { resetStore(); jar.clear(); });
+beforeEach(async () => {
+  await resetStore();
+  jar.clear();
+});
 
 it("returns the user behind a valid cookie", async () => {
-  jar.set(SESSION_COOKIE, createSession("u3"));
+  jar.set(SESSION_COOKIE, await createSession("u3"));
   expect((await getUserFromCookies())?.userId).toBe("u3");
 });
 
@@ -34,6 +37,6 @@ it("rejects with 401 when there is no session", async () => {
     status: 401,
     code: "UNAUTHENTICATED",
   });
-  jar.set(SESSION_COOKIE, createSession("u3"));
+  jar.set(SESSION_COOKIE, await createSession("u3"));
   expect((await requireUserFromCookies()).userId).toBe("u3");
 });

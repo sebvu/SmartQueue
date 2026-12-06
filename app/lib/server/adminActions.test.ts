@@ -7,16 +7,18 @@ import * as repo from "./repo";
 import { resetStore } from "./store";
 
 // Demo users: u1 owns organization o1 (queues q1 to q5), u2 is an admin on q1, q2 and q4, u3 is a regular user.
-const patch = (handler: (request: Request) => Promise<Response>, body: unknown, userId?: string) =>
+const patch = async (handler: (request: Request) => Promise<Response>, body: unknown, userId?: string) =>
   handler(
     new Request("http://x/api", {
       method: "PATCH",
-      headers: { "content-type": "application/json", ...(userId ? { authorization: `Bearer ${createSession(userId)}` } : {}) },
+      headers: { "content-type": "application/json", ...(userId ? { authorization: `Bearer ${await createSession(userId)}` } : {}) },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
 
-beforeEach(() => resetStore());
+beforeEach(async () => {
+  await resetStore();
+});
 
 describe("serve next (owner or admin of the queue)", () => {
   it("lets the organization owner serve the next person", async () => {
@@ -34,32 +36,32 @@ describe("serve next (owner or admin of the queue)", () => {
 });
 
 describe("remove a person from the line (owner or admin of the queue)", () => {
-  const waitingPerson = () => repo.listEntriesByQueue("q1", ["WAITING"])[0];
+  const waitingPerson = async () => (await repo.listEntriesByQueue("q1", ["WAITING"]))[0];
 
   it("lets an admin remove a waiting person, who is told about it", async () => {
-    const entry = waitingPerson();
+    const entry = await waitingPerson();
     const res = await patch(removeUser, { queueId: "q1", userId: entry.userId }, "u2");
     expect(res.status).toBe(200);
-    const after = repo.findEntry(entry.entryId)!;
+    const after = (await repo.findEntry(entry.entryId))!;
     expect(after.status).toBe("REMOVED");
     expect(after.endedAt).not.toBeNull();
-    expect(listNotifications(entry.userId).some((n) => n.entryId === entry.entryId && n.message.includes("removed"))).toBe(true);
+    expect((await listNotifications(entry.userId)).some((n) => n.entryId === entry.entryId && n.message.includes("removed"))).toBe(true);
   });
   it("lets the owner remove a person", async () => {
-    expect((await patch(removeUser, { queueId: "q1", userId: waitingPerson().userId }, "u1")).status).toBe(200);
+    expect((await patch(removeUser, { queueId: "q1", userId: (await waitingPerson()).userId }, "u1")).status).toBe(200);
   });
   it("404s when that person is not in the queue, or the queue does not exist", async () => {
     expect((await patch(removeUser, { queueId: "q1", userId: "u7" }, "u1")).status).toBe(404);
     expect((await patch(removeUser, { queueId: "nope", userId: "u7" }, "u1")).status).toBe(404);
   });
   it("refuses regular users, other queues, logged out visitors and bad input", async () => {
-    const entry = waitingPerson();
+    const entry = await waitingPerson();
     const body = { queueId: "q1", userId: entry.userId };
     expect((await patch(removeUser, body, "u3")).status).toBe(403);
     expect((await patch(removeUser, { ...body, queueId: "q3" }, "u2")).status).toBe(403);
     expect((await patch(removeUser, body)).status).toBe(401);
     expect((await patch(removeUser, { queueId: "q1" }, "u1")).status).toBe(400);
     expect((await patch(removeUser, "{", "u1")).status).toBe(500);
-    expect(repo.findEntry(entry.entryId)?.status).toBe("WAITING");
+    expect((await repo.findEntry(entry.entryId))?.status).toBe("WAITING");
   });
 });

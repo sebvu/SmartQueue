@@ -9,7 +9,9 @@ import { loginWithPassword } from "./tempAuthService";
 const post = (body: unknown, raw = false) =>
   new Request("http://x/api", { method: "POST", body: raw ? (body as string) : JSON.stringify(body) });
 
-beforeEach(() => resetStore());
+beforeEach(async () => {
+  await resetStore();
+});
 
 describe("temporary login", () => {
   it("logs in, sets a cookie, and the cookie works on other endpoints", async () => {
@@ -34,7 +36,7 @@ describe("temporary login", () => {
       expect(res.status).toBe(401);
       expect((await res.json()).error.message).toBe("Incorrect email or password.");
     }
-    expect(() => loginWithPassword("x@y.co", "p")).toThrowError(/Incorrect/);
+    await expect(loginWithPassword("x@y.co", "p")).rejects.toThrowError(/Incorrect/);
   });
   it("validates the body", async () => {
     const res = await loginPost(post({ email: "bad", password: "" }));

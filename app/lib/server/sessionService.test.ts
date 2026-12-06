@@ -3,11 +3,13 @@ import * as repo from "./repo";
 import { buildSession } from "./sessionService";
 import { resetStore, generateId } from "./store";
 
-beforeEach(() => resetStore());
+beforeEach(async () => {
+  await resetStore();
+});
 
 describe("sessionService", () => {
-  it("composes identity, profile, entries, unread count, and affiliations", () => {
-    const snap = buildSession("u3");
+  it("composes identity, profile, entries, unread count, and affiliations", async () => {
+    const snap = await buildSession("u3");
     expect(snap.user.email).toBe("sam@example.com");
     expect(snap.profile.fullName).toBe("Sam Student");
     expect(snap.activeEntries.every((e) => e.entry.userId === "u3")).toBe(true);
@@ -16,18 +18,18 @@ describe("sessionService", () => {
     expect(snap.organizations).toEqual([]);
   });
 
-  it("reports management only for owned orgs and administered queues", () => {
-    const owner = buildSession("u1");
+  it("reports management only for owned orgs and administered queues", async () => {
+    const owner = await buildSession("u1");
     expect(owner.canManage).toBe(true);
     expect(owner.organizations[0]).toMatchObject({ orgId: "o1", role: "OWNER" });
-    const admin = buildSession("u2");
+    const admin = await buildSession("u2");
     expect(admin.canManage).toBe(true);
     expect(admin.organizations.every((o) => o.role === "ADMIN")).toBe(true);
     expect(admin.organizations.flatMap((o) => o.adminQueueIds).sort()).toEqual(["q1", "q2", "q4"]);
   });
 
-  it("keeps one entry per org when the owner also administers one of its queues", () => {
-    repo.insertAdminPermission({
+  it("keeps one entry per org when the owner also administers one of its queues", async () => {
+    await repo.insertAdminPermission({
       permissionId: generateId(),
       userId: "u1",
       queueId: "q1",
@@ -38,12 +40,12 @@ describe("sessionService", () => {
       canOverrideMessages: false,
     });
 
-    expect(buildSession("u1").organizations).toEqual([
+    expect((await buildSession("u1")).organizations).toEqual([
       { orgId: "o1", name: "University Student Services", role: "OWNER", adminQueueIds: ["q1"] },
     ]);
   });
 
-  it("orders entries by serving, next in line, position, then join time, with nulls last", () => {
+  it("orders entries by serving, next in line, position, then join time, with nulls last", async () => {
     const joined = "2026-10-06T";
     const rows = [
       { queueId: "q1", status: "SERVING", at: "12:00:00" },
@@ -56,7 +58,7 @@ describe("sessionService", () => {
     ] as const;
 
     for (const row of rows) {
-      repo.insertEntry({
+      await repo.insertEntry({
         entryId: generateId(),
         userId: "u2",
         queueId: row.queueId,
@@ -67,7 +69,7 @@ describe("sessionService", () => {
       });
     }
 
-    const order = buildSession("u2").activeEntries.map((e) => e.queue?.queueId);
+    const order = (await buildSession("u2")).activeEntries.map((e) => e.queue?.queueId);
     expect(order).toEqual(["q1", "q3", "q2", "q7", "q5", "q6", "q4"]);
   });
 });

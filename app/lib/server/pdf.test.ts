@@ -72,17 +72,19 @@ describe("reportToPdf", () => {
     expect(text((await reportToPdf(unknown)).bytes)).toBe("%PDF-");
   });
   it("turns every real report type into a PDF", async () => {
-    resetStore();
-    const admin = repo.findUserByEmail("admin@example.com")!;
+    await resetStore();
+    const admin = (await repo.findUserByEmail("admin@example.com"))!;
     for (const type of ["summary", "queues", "users", "history"]) {
-      const { bytes } = await reportToPdf(generateReport(admin, { type }));
+      const { bytes } = await reportToPdf(await generateReport(admin, { type }));
       expect(text(bytes)).toBe("%PDF-");
     }
   });
 });
 
 describe("GET /api/admin/reports?format=pdf", () => {
-  beforeEach(() => resetStore());
+  beforeEach(async () => {
+    await resetStore();
+  });
   async function cookieFor(email: string) {
     const res = await login(
       new Request("http://localhost/api/auth/login", {
