@@ -45,7 +45,7 @@
   height: 1.35rem;
   padding-inline: 0.25rem;
 
-  color: var(--cross-dark-text);
+  color: var(--secondary-pane1);
   background-color: var(--red-color);
   border: 2px solid var(--secondary-pane1);
   border-radius: var(--radius-pill);
@@ -73,7 +73,7 @@
 
   width: 24rem;
   max-width: calc(100vw - 2.5rem);
-  max-height: 34rem;
+  max-height: min(34rem, calc(100svh - 7rem));
   overflow: hidden;
 
   color: var(--text-color);

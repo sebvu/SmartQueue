@@ -51,10 +51,9 @@ export default function AssistantPanel({ variant }: { variant: "floating" | "pag
   const router = useRouter();
 
   const [text, setText] = useState("");
-  const [feedback, setFeedback] = useState<Record<string, boolean>>({});
 
   const panelRef = useRef<HTMLDivElement>(null);
-  const transcriptRef = useRef<HTMLOListElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const launcherRef = useRef<HTMLElement | null>(null);
@@ -69,7 +68,8 @@ export default function AssistantPanel({ variant }: { variant: "floating" | "pag
 
   const back = useCallback(() => {
     if (variant === "page") {
-      if (window.history.length > 1) router.back();
+      const idx = (window.history.state as { idx?: number } | null)?.idx;
+      if (typeof idx === "number" && idx > 0) router.back();
       else router.push("/user-dashboard");
       return;
     }
@@ -89,8 +89,8 @@ export default function AssistantPanel({ variant }: { variant: "floating" | "pag
 
   // Keep the newest turn in view.
   useEffect(() => {
-    const transcript = transcriptRef.current;
-    if (transcript) transcript.scrollTop = transcript.scrollHeight;
+    const body = bodyRef.current;
+    if (body) body.scrollTop = body.scrollHeight;
   }, [messages.length, pending]);
 
   // Grow the textarea by rows, capped at four.
@@ -256,12 +256,9 @@ export default function AssistantPanel({ variant }: { variant: "floating" | "pag
               type="button"
               className={styles["thumbs"]}
               aria-label="Helpful"
-              aria-pressed={feedback[message.id] === true}
+              aria-pressed={message.feedback === "up"}
               disabled={Boolean(message.feedback)}
-              onClick={() => {
-                setFeedback((previous) => ({ ...previous, [message.id]: true }));
-                void sendFeedback(message.id, true);
-              }}
+              onClick={() => void sendFeedback(message.id, true)}
             >
               <span aria-hidden="true">👍</span>
             </button>
@@ -269,12 +266,9 @@ export default function AssistantPanel({ variant }: { variant: "floating" | "pag
               type="button"
               className={`${styles["thumbs"]} ${styles["thumbs--down"]}`}
               aria-label="Not helpful"
-              aria-pressed={feedback[message.id] === false}
+              aria-pressed={message.feedback === "down"}
               disabled={Boolean(message.feedback)}
-              onClick={() => {
-                setFeedback((previous) => ({ ...previous, [message.id]: false }));
-                void sendFeedback(message.id, false);
-              }}
+              onClick={() => void sendFeedback(message.id, false)}
             >
               <span aria-hidden="true">👎</span>
             </button>
@@ -318,7 +312,7 @@ export default function AssistantPanel({ variant }: { variant: "floating" | "pag
         </button>
       </header>
 
-      <div className={styles["panel__body"]}>
+      <div ref={bodyRef} className={styles["panel__body"]}>
         {empty ? (
           <div className={styles["empty"]}>
             <p className={styles["empty__summary"]} role="status">
@@ -363,7 +357,6 @@ export default function AssistantPanel({ variant }: { variant: "floating" | "pag
         ) : (
           <>
             <ol
-              ref={transcriptRef}
               className={styles["transcript"]}
               role="log"
               aria-label="Queue conversation"

@@ -209,16 +209,14 @@ export default function AssistantBlocks({ block }: { block: AssistantBlock }) {
     }
 
     return (
-      <ul className={styles["card"]} aria-label="Queue history">
+      <ul className={styles["cards"]} aria-label="Queue history">
         {block.items.map((item, index) => (
-          <li key={`${item.queueName}-${item.endedAt}-${index}`} className={styles["list__row"]}>
-            <span className={styles["list__body"]}>
-              <span className={styles["list__message"]}>{item.queueName}</span>
-              <span className={styles["list__meta"]}>
-                {OUTCOME_LABELS[item.outcome]}
-                <span aria-hidden="true"> · </span>
-                <time dateTime={item.endedAt}>{formatDate(item.endedAt)}</time>
-              </span>
+          <li key={`${item.queueName}-${item.endedAt}-${index}`} className={styles["card"]}>
+            <span className={styles["list__message"]}>{item.queueName}</span>
+            <span className={styles["list__meta"]}>
+              {OUTCOME_LABELS[item.outcome]}
+              <span aria-hidden="true"> · </span>
+              <time dateTime={item.endedAt}>{formatDate(item.endedAt)}</time>
             </span>
           </li>
         ))}

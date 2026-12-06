@@ -52,7 +52,7 @@ export type AssistantMessage = {
   retry?:
     | { kind: "ask"; message: string }
     | { kind: "action"; action: AssistantAction; actionView?: AssistantActionView };
-  feedback?: boolean;
+  feedback?: "up" | "down";
 };
 
 type AssistantContextValue = {
@@ -86,7 +86,7 @@ function isStoredMessage(value: unknown): value is AssistantMessage {
   if (typeof value.text !== "string") return false;
   if (value.question !== undefined && typeof value.question !== "string") return false;
   if (value.error !== undefined && typeof value.error !== "boolean") return false;
-  if (value.feedback !== undefined && typeof value.feedback !== "boolean") return false;
+  if (value.feedback !== undefined && value.feedback !== "up" && value.feedback !== "down") return false;
   if (value.reply !== undefined && !isRecord(value.reply)) return false;
   if (value.action !== undefined && !isRecord(value.action)) return false;
   if (value.retry !== undefined && !isRecord(value.retry)) return false;
@@ -484,9 +484,10 @@ export function AssistantProvider({
       if (!question.trim()) return;
 
       // Optimistic: the mark stays even if the report cannot be sent.
+      const direction = helpful ? "up" : "down";
       commitMessages((previous) =>
         previous.map((entry) =>
-          entry.id === messageId ? { ...entry, feedback: true } : entry
+          entry.id === messageId ? { ...entry, feedback: direction } : entry
         )
       );
 
