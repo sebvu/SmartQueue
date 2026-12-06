@@ -18,6 +18,7 @@ import {
   defaultSuggestions,
   screenFromPath,
 } from "./assistantScreens";
+import { ASSISTANT_CONTEXT_SCREENS } from "./assistantTypes";
 import type {
   AssistantAction,
   AssistantActionView,
@@ -32,6 +33,7 @@ import { useSession } from "./SessionContext";
 // Only the screen id and the turn text ever leave the browser.
 
 const STORAGE_KEY = "sq_assistant";
+const SCREEN_KEY = "sq_assistant_screen";
 const MAX_STORED_MESSAGES = 40;
 const MAX_HISTORY_TURNS = 8;
 const MAX_MESSAGE_LENGTH = 500;
@@ -47,7 +49,9 @@ export type AssistantMessage = {
   reply?: AssistantReply;
   action?: AssistantActionView;
   error?: boolean;
-  retry?: { kind: "ask"; message: string } | { kind: "action"; action: AssistantAction };
+  retry?:
+    | { kind: "ask"; message: string }
+    | { kind: "action"; action: AssistantAction; actionView?: AssistantActionView };
   feedback?: boolean;
 };
 
@@ -89,11 +93,22 @@ function isStoredMessage(value: unknown): value is AssistantMessage {
   return true;
 }
 
+// Cap each turn so a long answer cannot push the request over the route's 500-char limit.
 function recentHistory(messages: AssistantMessage[]): AssistantHistoryTurn[] {
   return messages
     .filter((message) => message.text.trim() && !message.error)
     .slice(-MAX_HISTORY_TURNS)
-    .map((message) => ({ role: message.role, text: message.text }));
+    .map((message) => ({
+      role: message.role,
+      text: message.text.slice(0, MAX_MESSAGE_LENGTH),
+    }));
+}
+
+function isContextScreen(value: unknown): value is AssistantContextScreen {
+  return (
+    typeof value === "string" &&
+    (ASSISTANT_CONTEXT_SCREENS as readonly string[]).includes(value)
+  );
 }
 
 function newId(): string {
@@ -157,10 +172,27 @@ export function AssistantProvider({
     []
   );
 
+  const rememberScreen = useCallback((screen: AssistantContextScreen) => {
+    lastScreen.current = screen;
+    try {
+      sessionStorage.setItem(SCREEN_KEY, screen);
+    } catch {
+      // Storage can be unavailable; the ref still carries the screen.
+    }
+  }, []);
+
   // Hydrate once, then persist while open state or the transcript changes. The captured
   // raw value keeps StrictMode's second mount from finding an already-cleared storage.
   useEffect(() => {
     mounted.current = true;
+
+    let storedScreen: string | null = null;
+    try {
+      storedScreen = sessionStorage.getItem(SCREEN_KEY);
+    } catch {
+      storedScreen = null;
+    }
+    if (isContextScreen(storedScreen)) lastScreen.current = storedScreen;
 
     let raw: string | null = storageSnapshot.current ?? null;
     if (storageSnapshot.current === undefined) {
@@ -246,7 +278,7 @@ export function AssistantProvider({
       setMode("page");
       setOpen(true);
     } else {
-      lastScreen.current = screen;
+      rememberScreen(screen);
       if (modeRef.current === "page") {
         modeRef.current = "floating";
         setMode("floating");
@@ -258,15 +290,15 @@ export function AssistantProvider({
       setSuggestions(defaultSuggestions(contextScreen(screen, lastScreen.current)));
     }
     previousScreen.current = screen;
-  }, [pathname]);
+  }, [pathname, rememberScreen]);
 
   const openPanel = useCallback((nextMode: AssistantMode) => {
     const screen = screenFromPath(pathnameRef.current);
-    if (screen !== "assistant") lastScreen.current = screen;
+    if (screen !== "assistant") rememberScreen(screen);
     modeRef.current = nextMode;
     setMode(nextMode);
     setOpen(true);
-  }, []);
+  }, [rememberScreen]);
 
   const closePanel = useCallback(() => setOpen(false), []);
 
@@ -303,7 +335,9 @@ export function AssistantProvider({
     (
       id: string,
       text: string,
-      retry: { kind: "ask"; message: string } | { kind: "action"; action: AssistantAction }
+      retry:
+        | { kind: "ask"; message: string }
+        | { kind: "action"; action: AssistantAction; actionView?: AssistantActionView }
     ) => {
       commitMessages((previous) =>
         previous.map((message) =>
@@ -328,8 +362,8 @@ export function AssistantProvider({
         queueId,
         history,
       });
-      finishPending();
       if (!mounted.current) return;
+      finishPending();
 
       if (result.ok && result.data) {
         settleReply(id, text, result.data);
@@ -355,6 +389,7 @@ export function AssistantProvider({
         screen,
         queueId,
       });
+      if (!mounted.current) return;
       finishPending();
 
       if (result.ok && result.data) {
@@ -367,6 +402,7 @@ export function AssistantProvider({
         settleError(id, result.message ?? "The action could not be completed. Try again.", {
           kind: "action",
           action,
+          actionView,
         });
       }
     },
@@ -424,7 +460,7 @@ export function AssistantProvider({
     if (retry.kind === "ask") {
       await executeAsk(retry.message);
     } else {
-      await executeAction(retry.action, question || "Run action");
+      await executeAction(retry.action, question || "Run action", retry.actionView);
     }
   }, [commitMessages, executeAction, executeAsk]);
 
@@ -464,9 +500,16 @@ export function AssistantProvider({
   );
 
   const nudge: string | number = (() => {
-    const status = session.activeEntries[0]?.entry.status;
-    if (status === "SERVING" || status === "FIRST_IN_LINE") return "Your turn";
-    if (status === "PENDING_APPROVAL") return "Awaiting approval";
+    if (
+      session.activeEntries.some(
+        ({ entry }) => entry.status === "SERVING" || entry.status === "FIRST_IN_LINE"
+      )
+    ) {
+      return "Your turn";
+    }
+    if (session.activeEntries.some(({ entry }) => entry.status === "PENDING_APPROVAL")) {
+      return "Awaiting approval";
+    }
     return session.unreadCount;
   })();
 
