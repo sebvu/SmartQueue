@@ -156,13 +156,14 @@ async function askTurn(
   const source: AssistantReply["source"] = model ? "ai" : "basic";
   const effective = model ?? fallbackTurn(input.message, context);
 
-  const requested = model?.actions.length ?? 0;
+  const requested = new Set((model?.actions ?? []).map((action) => JSON.stringify(action))).size;
   const resolved = resolveActions(effective.actions, context);
   const dropped = requested > resolved.length;
   const outcomes = await executeActions(request, user, resolved, context);
   const fresh = await buildAssistantContext(user, input.screen, input.queueId);
 
-  const blocks: AssistantBlock[] = buildBlocks(effective.blocks as ModelBlockKind[], context);
+  // Cards show the state after any actions so a join or mark-read is reflected immediately.
+  const blocks: AssistantBlock[] = buildBlocks(effective.blocks as ModelBlockKind[], fresh);
   if (dropped) {
     blocks.push({
       kind: "notice",

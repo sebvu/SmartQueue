@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/me/queue-assistant/route";
+import { buildAssistantContext } from "./assistant/context";
 import { createSession } from "./auth";
 import * as repo from "./repo";
 import { resetStore } from "./store";
@@ -157,6 +158,102 @@ describe("POST /api/me/queue-assistant", () => {
     expect(data.reply).toContain("not available");
     expect(data.blocks.some((block: { tone?: string }) => block.tone === "error")).toBe(true);
     expect(data.actions.some((action: { type: string }) => action.type === "download_report")).toBe(false);
+  });
+
+  it("undoes an approval in an inactive managed queue", async () => {
+    await repo.insertEntry({
+      entryId: "ap-inactive",
+      userId: "u10",
+      queueId: "q3",
+      joinedAt: "2026-10-05T12:00:00",
+      endedAt: null,
+      status: "PENDING_APPROVAL",
+      roleIds: [],
+    });
+
+    const approved = await post(
+      {
+        kind: "action",
+        action: { type: "approve", queueId: "q3", entryId: "ap-inactive" },
+        screen: "admin",
+      },
+      "u1"
+    );
+    const approvedData = (await approved.json()).data;
+
+    expect(approved.status).toBe(200);
+    expect((await repo.findEntry("ap-inactive"))?.status).toBe("WAITING");
+    const restore = approvedData.actions.find((action: { type: string }) => action.type === "restore");
+    expect(restore).toBeTruthy();
+
+    const restored = await post({ kind: "action", action: restore, screen: "admin" }, "u1");
+
+    expect(restored.status).toBe(200);
+    expect((await repo.findEntry("ap-inactive"))?.status).toBe("PENDING_APPROVAL");
+  });
+
+  it("does not report dropped actions when the model repeats one", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        modelTurn({
+          reply: "Here is the latest.",
+          blocks: [],
+          actions: [{ type: "refresh" }, { type: "refresh" }],
+          suggestions: [],
+        })
+      )
+    );
+
+    const response = await post({ kind: "ask", message: "Refresh", screen: "status" }, "u3");
+    const data = (await response.json()).data;
+
+    expect(response.status).toBe(200);
+    expect(
+      data.blocks.some(
+        (block: { kind: string; text?: string }) =>
+          block.kind === "notice" && block.text?.includes("not available")
+      )
+    ).toBe(false);
+    expect(data.actions.some((action: { type: string }) => action.type === "refresh")).toBe(true);
+  });
+
+  it("builds model blocks from the state after its actions run", async () => {
+    await repo.setEntryStatus("e1", "CANCELLED", "2026-10-05T12:00:00");
+    const context = await buildAssistantContext((await repo.findUserById("u3"))!, "status");
+    const leaveIndex = context.openQueues.findIndex((queue) => queue.queueId === "q6");
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        modelTurn({
+          reply: "You left Equipment Checkout.",
+          blocks: ["status"],
+          actions: [{ type: "leave", queueIndex: leaveIndex }],
+          suggestions: [],
+        })
+      )
+    );
+
+    const response = await post({ kind: "ask", message: "Leave the equipment queue", screen: "status" }, "u3");
+    const data = (await response.json()).data;
+
+    expect(response.status).toBe(200);
+    expect((await repo.findEntry("e15"))?.status).toBe("CANCELLED");
+    expect(data.blocks[0].kind).toBe("status");
+    expect(data.blocks[0].entries).toEqual([]);
+    expect(data.reply).toContain("Equipment Checkout");
+    expect(data.blocks.some((block: { tone?: string }) => block.tone === "success")).toBe(true);
+  });
+
+  it("reports action and screen problems together", async () => {
+    const response = await post({ kind: "action", action: { type: "explode" } }, "u3");
+    const fields = (await response.json()).error.fields;
+
+    expect(response.status).toBe(400);
+    expect(fields["action.type"]).toBeTruthy();
+    expect(fields.screen).toBeTruthy();
   });
 
   it("rejects a non-object body and an unknown action type, and drops an unknown action field", async () => {

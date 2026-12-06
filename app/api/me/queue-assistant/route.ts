@@ -161,12 +161,6 @@ export const POST = handle(async (request: Request) => {
     fields.kind = "Kind must be ask or action.";
   }
 
-  const action = kind === "action" ? readAction(raw.action, fields) : undefined;
-  const history = kind === "ask" ? readHistory(raw.history, fields) : undefined;
-  if (Object.keys(fields).length) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Some fields are invalid.", fields);
-  }
-
   const rules = {
     screen: { type: "enum" as const, values: ASSISTANT_CONTEXT_SCREENS },
     queueId: { type: "string" as const, maxLength: 50, required: false },
@@ -180,11 +174,25 @@ export const POST = handle(async (request: Request) => {
         }
       : {}),
   };
-  const value = parseBody<{
+  let value: {
     screen: AssistantContextScreen;
     queueId?: string;
     message?: string;
-  }>(raw, rules);
+  };
+  try {
+    value = parseBody(raw, rules);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    // Keep going so action/history problems are reported in the same response.
+    Object.assign(fields, error.fields ?? {});
+    value = { screen: raw.screen as AssistantContextScreen, queueId: undefined, message: undefined };
+  }
+
+  const action = kind === "action" ? readAction(raw.action, fields) : undefined;
+  const history = kind === "ask" ? readHistory(raw.history, fields) : undefined;
+  if (Object.keys(fields).length) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Some fields are invalid.", fields);
+  }
 
   const user = await requireUser(request);
 

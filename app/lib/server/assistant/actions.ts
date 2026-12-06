@@ -58,13 +58,6 @@ function downloadAllowed(report: AssistantReportType, context: AssistantContext)
   return context.canReport && context.reportTypes.includes(report);
 }
 
-function queueKnown(queueId: string, context: AssistantContext): boolean {
-  return (
-    context.openQueues.some((queue) => queue.queueId === queueId) ||
-    context.approvals.some((approval) => approval.queueId === queueId)
-  );
-}
-
 function dedupeKey(action: AssistantAction): string {
   return [
     action.type,
@@ -143,7 +136,9 @@ export function normalizeAction(
         ? action
         : null;
     case "restore":
-      return queueKnown(action.queueId, context) && action.entryId && action.personName ? action : null;
+      // The entry may sit in an inactive managed queue that is in neither context list; the
+      // execution path reloads the entry and re-checks the permission and its status.
+      return action.entryId && action.personName ? action : null;
     case "go":
       return goAllowed(action.screen, context) ? action : null;
     case "download_report":
