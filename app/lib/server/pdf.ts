@@ -64,12 +64,16 @@ function wrap(text: string, width: number, font: PDFFont, size: number): string[
 }
 
 function filterLine(report: Report): string {
+  const organization = report.filters.orgId
+    ? (report.organizations.find((o) => o.orgId === report.filters.orgId)?.name ?? report.filters.orgId)
+    : null;
   const queue = report.filters.queueId
     ? (report.queues.find((q) => q.queueId === report.filters.queueId)?.name ?? report.filters.queueId)
-    : "All queues";
+    : (organization ?? "All queues");
   const from = report.filters.from ?? "any date";
   const to = report.filters.to ?? "any date";
-  return pdfSafe(`Queue: ${queue}   Joined from: ${from}   Joined to: ${to}`);
+  const organizationPart = organization ? `Organization: ${organization}   ` : "";
+  return pdfSafe(`${organizationPart}Queue: ${queue}   Joined from: ${from}   Joined to: ${to}`);
 }
 
 export async function reportToPdf(report: Report): Promise<{ filename: string; bytes: Uint8Array }> {

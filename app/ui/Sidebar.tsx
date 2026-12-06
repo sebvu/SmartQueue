@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "@/app/lib/SessionContext";
 import Brand from "./Brand";
 import styles from "./sidebar/sidebar.module.css";
 
@@ -47,7 +46,7 @@ const SECONDARY_LINKS = [
   },
 ];
 
-// Shown only to owners and admins (session.canManage).
+// Visible to every signed-in person: admin shows your organizations and the queues you own.
 const ADMIN_LINK = {
   href: "/admin-dashboard",
   label: "Admin",
@@ -70,7 +69,6 @@ type SidebarProps = {
 
 export default function Sidebar({ onNavigate, open, collapsed }: SidebarProps) {
   const pathname = usePathname();
-  const { session } = useSession();
 
   function renderLink({ href, label, path }: NavLink) {
     const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -111,8 +109,8 @@ export default function Sidebar({ onNavigate, open, collapsed }: SidebarProps) {
           {PRIMARY_LINKS.map(renderLink)}
           <li className={styles["sidebar__separator"]} aria-hidden="true" />
           {SECONDARY_LINKS.map(renderLink)}
-          {session.canManage && renderLink(ADMIN_LINK)}
-          {session.canManage && renderLink(REPORTS_LINK)}
+          {renderLink(ADMIN_LINK)}
+          {renderLink(REPORTS_LINK)}
         </ul>
       </nav>
 

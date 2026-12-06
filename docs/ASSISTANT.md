@@ -123,8 +123,8 @@ A reply can contain these blocks, rendered by `AssistantBlocks`:
 | `profile` | name, role, provider, whether a phone is on file |
 | `notice` | success, error, or info sentence |
 
-`approvals` and `reports` become an info notice for people without the matching
-access. Cards are read-only snapshots: they change only after the person clicks a
+`approvals` needs queue staff access and `reports` needs a queue the person owns or administers; either becomes
+an info notice otherwise. Cards are read-only snapshots: they change only after the person clicks a
 button and the server rebuilds them.
 
 ## Actions

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/app/lib/api";
 import styles from "@/app/ui/reports/reports.module.css";
@@ -17,7 +17,8 @@ type ReportData = {
   generatedAt: string;
   columns: Column[];
   rows: Record<string, Cell>[];
-  queues: { queueId: string; name: string }[];
+  queues: { queueId: string; name: string; orgId: string }[];
+  organizations: { orgId: string; name: string }[];
 };
 
 const REPORT_TYPES = [
@@ -47,8 +48,12 @@ export default function PageClient() {
   const [type, setType] = useState("summary");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [organizationId, setOrganizationId] = useState("");
+  const [organizationOptions, setOrganizationOptions] = useState<ReportData["organizations"]>([]);
   const [queueId, setQueueId] = useState("");
   const [queueOptions, setQueueOptions] = useState<ReportData["queues"]>([]);
+  // The first response may pick the only organization once; later responses leave the choice alone.
+  const autoSelectedOrganization = useRef(false);
   // The answer is stored together with the query it belongs to. While the stored query
   // differs from the current one, a newer request is still on its way, so we show "loading".
   const [answer, setAnswer] = useState<{
@@ -58,34 +63,72 @@ export default function PageClient() {
     message?: string;
   } | null>(null);
 
+  // A selected organization that vanished from the option list falls back to "All organizations".
+  const activeOrganizationId =
+    organizationId && organizationOptions.some((o) => o.orgId === organizationId) ? organizationId : "";
+
   // The same filters build both the on-screen request and the CSV download link.
   const query = useMemo(() => {
     const params = new URLSearchParams({ type });
     if (from) params.set("from", from);
     if (to) params.set("to", to);
+    if (activeOrganizationId) params.set("orgId", activeOrganizationId);
     if (queueId) params.set("queueId", queueId);
     return params.toString();
-  }, [type, from, to, queueId]);
+  }, [type, from, to, activeOrganizationId, queueId]);
 
   useEffect(() => {
     let cancelled = false;
     apiRequest<ReportData>(`/api/admin/reports?${query}`, "GET").then((result) => {
       if (cancelled) return;
       if (result.ok && result.data) {
+        const returnedOrganizations = result.data.organizations;
+        // A report scoped to one organization only returns that organization. Merge it into the
+        // known options instead of replacing them, so a multi-organization admin keeps the rest.
+        setOrganizationOptions((prev) => {
+          // Unscoped responses carry the authoritative full list, so they replace it; scoped ones
+          // only carry the chosen organization, so they merge into what is already known.
+          const merged = new Map(organizationId ? prev.map((o) => [o.orgId, o]) : []);
+          for (const organization of returnedOrganizations) merged.set(organization.orgId, organization);
+          return [...merged.values()];
+        });
         setQueueOptions(result.data.queues);
+        if (!autoSelectedOrganization.current && returnedOrganizations.length === 1) {
+          autoSelectedOrganization.current = true;
+          setOrganizationId(returnedOrganizations[0].orgId);
+        }
         setAnswer({ query, status: "ready", report: result.data });
       } else if (result.status === 401) {
         setAnswer({ query, status: "login" });
-      } else if (result.status === 403 && !queueId) {
+      } else if (result.status === 403 && !queueId && !activeOrganizationId) {
         setAnswer({ query, status: "forbidden" });
       } else {
-        setAnswer({ query, status: "error", message: result.message ?? "Could not load the report." });
+        // A scoped request answers 403 when the scope is no longer reportable and 404 when it is
+        // gone. Drop the dead part and pair the message with the retry query so it stays on screen
+        // while the retry runs: a dead queue falls back to the organization, and a dead organization
+        // falls back to the unscoped report. The state change re-runs the effect.
+        let answerQuery = query;
+        if ((result.status === 403 || result.status === 404) && queueId) {
+          const retry = new URLSearchParams(query);
+          retry.delete("queueId");
+          setQueueId("");
+          answerQuery = retry.toString();
+        } else if ((result.status === 403 || result.status === 404) && activeOrganizationId) {
+          const retry = new URLSearchParams(query);
+          retry.delete("orgId");
+          retry.delete("queueId");
+          setOrganizationOptions((prev) => prev.filter((o) => o.orgId !== activeOrganizationId));
+          setOrganizationId("");
+          setQueueId("");
+          answerQuery = retry.toString();
+        }
+        setAnswer({ query: answerQuery, status: "error", message: result.message ?? "Could not load the report." });
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [query, queueId]);
+  }, [query, organizationId, queueId, activeOrganizationId]);
 
   const current = answer && answer.query === query ? answer : null;
   const status = current ? current.status : "loading";
@@ -93,6 +136,8 @@ export default function PageClient() {
   const message = current?.message ?? "";
 
   const dateOrderWrong = from !== "" && to !== "" && from > to;
+  const visibleQueues = activeOrganizationId ? queueOptions.filter((q) => q.orgId === activeOrganizationId) : queueOptions;
+  const noQueues = report !== null && report.queues.length === 0;
 
   return (
     <main className={styles["reports"]}>
@@ -102,7 +147,7 @@ export default function PageClient() {
         </Link>
         <h1 className={styles["reports__title"]}>Reports</h1>
         <p className={styles["reports__subtitle"]}>
-          See how your queues are being used and download the data as a CSV file.
+          See how one queue or a whole organization is being used and download the data as a CSV file.
         </p>
       </header>
 
@@ -118,10 +163,34 @@ export default function PageClient() {
           </select>
         </label>
         <label className={styles["reports__field"]}>
+          <span className={styles["reports__label"]}>Organization</span>
+          <select
+            className={styles["reports__input"]}
+            value={activeOrganizationId}
+            disabled={organizationOptions.length === 0}
+            onChange={(e) => {
+              setOrganizationId(e.target.value);
+              setQueueId("");
+            }}
+          >
+            <option value="">All my organizations</option>
+            {organizationOptions.map((o) => (
+              <option key={o.orgId} value={o.orgId}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={styles["reports__field"]}>
           <span className={styles["reports__label"]}>Queue</span>
-          <select className={styles["reports__input"]} value={queueId} onChange={(e) => setQueueId(e.target.value)}>
-            <option value="">All my queues</option>
-            {queueOptions.map((q) => (
+          <select
+            className={styles["reports__input"]}
+            value={queueId}
+            disabled={visibleQueues.length === 0}
+            onChange={(e) => setQueueId(e.target.value)}
+          >
+            <option value="">{activeOrganizationId ? "All queues" : "All my queues"}</option>
+            {visibleQueues.map((q) => (
               <option key={q.queueId} value={q.queueId}>
                 {q.name}
               </option>
@@ -143,6 +212,7 @@ export default function PageClient() {
             onClick={() => {
               setFrom("");
               setTo("");
+              setOrganizationId("");
               setQueueId("");
             }}
           >
@@ -176,14 +246,30 @@ export default function PageClient() {
         {status === "loading" && <p className={styles["reports__notice"]}>Loading report…</p>}
         {status === "login" && (
           <p className={styles["reports__notice"]}>
-            Please <Link href="/registration">log in</Link> with an administrator or owner account to view reports.
+            Please <Link href="/registration">log in</Link> to view reports.
           </p>
         )}
-        {status === "forbidden" && <p className={styles["reports__notice"]}>Only administrators and owners can view reports.</p>}
+        {status === "forbidden" && <p className={styles["reports__notice"]}>Reports are available to organization owners and queue admins.</p>}
         {status === "error" && !dateOrderWrong && <p className={styles["reports__notice"]}>{message}</p>}
       </div>
 
-      {status === "ready" && report && (
+      {status === "ready" && report && noQueues && (
+        <p className={styles["reports__notice"]}>
+          {report.organizations.length === 0 ? (
+            <>
+              You do not have an organization yet.{" "}
+              <Link href="/admin-dashboard">Create an organization and a queue</Link> to start reporting.
+            </>
+          ) : (
+            <>
+              This organization has no queues yet.{" "}
+              <Link href="/admin-dashboard">Create a queue</Link> to start reporting.
+            </>
+          )}
+        </p>
+      )}
+
+      {status === "ready" && report && !noQueues && (
         <section className={styles["reports__result"]}>
           <h2 className={styles["reports__result-title"]}>{report.title}</h2>
           <p className={styles["reports__result-text"]}>{report.description}</p>

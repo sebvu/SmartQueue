@@ -5,9 +5,10 @@ import * as repo from "./repo";
 import * as queries from "./reportQueries";
 import type { Queue, User } from "./types";
 
-// Reports for administrators (Final Project). Who can see what:
-//   - only accounts with the ADMIN role
-//   - only queues they own (through their organization) or have admin permission for
+// Reports for owners and queue admins (Final Project). Who can see what:
+//   - queues of organizations they own or administer a queue in
+//   - admins of a queue see only their own queues, not the whole organization
+//   - accounts with no organization get an empty report
 
 export const REPORT_TYPES = ["summary", "queues", "users", "history"] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];
@@ -17,6 +18,7 @@ export type ReportParams = {
   from?: string | null; // YYYY-MM-DD, first day to include (by join date)
   to?: string | null; // YYYY-MM-DD, last day to include
   queueId?: string | null;
+  orgId?: string | null;
 };
 
 export type Report = {
@@ -24,10 +26,11 @@ export type Report = {
   title: string;
   description: string;
   generatedAt: string;
-  filters: { from: string | null; to: string | null; queueId: string | null };
+  filters: { from: string | null; to: string | null; queueId: string | null; orgId: string | null };
   columns: CsvColumn[];
   rows: Record<string, CsvCell>[];
-  queues: { queueId: string; name: string }[]; // the queues this admin can filter by
+  queues: { queueId: string; name: string; orgId: string }[]; // the queues the person can filter by
+  organizations: { orgId: string; name: string }[]; // the organizations the person can filter by
 };
 
 export const TITLES: Record<ReportType, { title: string; description: string }> = {
@@ -97,11 +100,24 @@ const SUMMARY_COLUMNS: CsvColumn[] = [
   { key: "value", label: "Value" },
 ];
 
-// Queues this admin may report on: queues of organizations they own, plus queues they have admin permission for.
+// Queues the person may report on: queues of organizations they own, plus queues they have admin permission for.
 export async function reportableQueues(user: User): Promise<Queue[]> {
   const ownedOrgs = await getOwnedOrgIds(user.userId);
-  const adminQueues = await getAdminQueueIds(user.userId);
-  return (await repo.listQueues()).filter((q) => ownedOrgs.includes(q.orgId) || adminQueues.includes(q.queueId));
+  const adminQueues = new Set(await getAdminQueueIds(user.userId));
+  const queues = await repo.listQueues();
+  return queues.filter((q) => ownedOrgs.includes(q.orgId) || adminQueues.has(q.queueId));
+}
+
+// Organizations this person may report on: ones they own, plus ones they administer a queue in.
+// Owned organizations stay first; an organization reached both ways appears once.
+export async function reportableOrganizations(user: User): Promise<{ orgId: string; name: string }[]> {
+  const ownedOrgs = await getOwnedOrgIds(user.userId);
+  const adminQueues = new Set(await getAdminQueueIds(user.userId));
+  const adminOrgs = (await repo.listQueues()).filter((q) => adminQueues.has(q.queueId)).map((q) => q.orgId);
+  const orgIds = [...new Set([...ownedOrgs, ...adminOrgs])];
+  const order = new Map(orgIds.map((orgId, index) => [orgId, index]));
+  const organizations = await repo.listOrganizationsByIds(orgIds);
+  return organizations.sort((a, b) => (order.get(a.orgId) ?? 0) - (order.get(b.orgId) ?? 0));
 }
 
 function isRealDate(text: string): boolean {
@@ -140,10 +156,7 @@ function summaryRows(
 }
 
 export async function generateReport(user: User, params: ReportParams): Promise<Report> {
-  // Owners and queue admins can see reports for their queues (accounts with the ADMIN role too).
-  if (user.role !== "ADMIN" && (await reportableQueues(user)).length === 0) {
-    throw new ApiError(403, "FORBIDDEN", "Only administrators and owners can view reports.");
-  }
+  const allowedOrganizations = await reportableOrganizations(user);
 
   const fields: Record<string, string> = {};
   const type = (params.type || "summary") as ReportType;
@@ -157,13 +170,20 @@ export async function generateReport(user: User, params: ReportParams): Promise<
     throw new ApiError(400, "VALIDATION_ERROR", "Some fields are invalid.", fields);
   }
 
-  const allowed = await reportableQueues(user);
+  const orgId = params.orgId || null;
+  if (orgId && !allowedOrganizations.some((o) => o.orgId === orgId)) {
+    if (!(await repo.findOrganization(orgId))) throw new ApiError(404, "NOT_FOUND", "Organization not found.");
+    throw new ApiError(403, "FORBIDDEN", "You do not have access to that organization's reports.");
+  }
+
+  const allowed = (await reportableQueues(user)).filter((q) => !orgId || q.orgId === orgId);
   const queueId = params.queueId || null;
   if (queueId && !allowed.some((q) => q.queueId === queueId)) {
     if (!(await repo.findQueue(queueId))) throw new ApiError(404, "NOT_FOUND", "Queue not found.");
     throw new ApiError(403, "FORBIDDEN", "You do not have access to that queue's reports.");
   }
   const queueIds = queueId ? [queueId] : allowed.map((q) => q.queueId);
+  const organizations = orgId ? allowedOrganizations.filter((o) => o.orgId === orgId) : allowedOrganizations;
   const filters = { from: from ?? undefined, to: to ?? undefined };
 
   let columns: CsvColumn[];
@@ -189,10 +209,11 @@ export async function generateReport(user: User, params: ReportParams): Promise<
     type,
     ...TITLES[type],
     generatedAt: new Date().toISOString(),
-    filters: { from, to, queueId },
+    filters: { from, to, queueId, orgId },
     columns,
     rows,
-    queues: allowed.map((q) => ({ queueId: q.queueId, name: q.name })),
+    queues: allowed.map((q) => ({ queueId: q.queueId, name: q.name, orgId: q.orgId })),
+    organizations,
   };
 }
 

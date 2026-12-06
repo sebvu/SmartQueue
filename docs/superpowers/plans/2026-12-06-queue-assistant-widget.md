@@ -960,7 +960,9 @@ The Production `GEMINI_API_KEY` is a Vercel Secret that a local pull cannot decr
 
 Deploy a preview with `npx vercel deploy`. Run health, sign-in, ask status, join/leave, open every screen with the widget, and the mobile width. Confirm no 500s in `npx vercel logs <url>`.
 
-Preview `https://smart-queue-bra0vzyrn-ffs-projects-3352f058.vercel.app`: `/home` returned 200; sign-in, status, queue cards, join and Undo join, mark all read, the page, every screen, 390x760 and 844x390 all passed with zero 500s. It also ran the fallback path because the key is Production-only. `Basic help` and the no-Gemini footer are the expected result there.
+Preview `https://smart-queue-bra0vzyrn-ffs-projects-3352f058.vercel.app`: `/home` returned 200; sign-in, status, queue cards, join and Undo join, mark all read, the page, every screen, 390x760 and 844x390 all passed with zero 500s. It also ran the fallback path because the key was Production-only at the time.
+
+After the key reached Preview, `https://smart-queue-6g47nbkif-ffs-projects-3352f058.vercel.app` repeated the model path: `AI` header, Gemini footer, correct general-knowledge answer, status and queue cards, Join → Undo join → Rejoin, downloadable reports with a working `summary` CSV, and no 500s.
 
 - [x] **Step 7: Commit and report**
 
