@@ -1,31 +1,8 @@
-import type {
-  AssistantBlock,
-  AssistantReportType,
-} from "@/app/lib/assistantTypes";
+import type { AssistantBlock } from "@/app/lib/assistantTypes";
+import { TITLES } from "../reportService";
 import type { ActionOutcome } from "./actions";
 import type { AssistantContext } from "./context";
 import type { ModelBlockKind } from "./modelTypes";
-
-const REPORT_ITEMS: Record<AssistantReportType, { label: string; description: string }> = {
-  summary: {
-    label: "Usage summary",
-    description:
-      "Totals and averages across the selected queues: how many people joined, were served, and how long they waited.",
-  },
-  queues: {
-    label: "Service and queue activity",
-    description:
-      "One row per queue with its service details, what is happening now, and how it has been used.",
-  },
-  users: {
-    label: "Users and their participation",
-    description: "One row per person who joined these queues, with their visit totals.",
-  },
-  history: {
-    label: "Visit history",
-    description: "One row per visit: who joined which service, when, and how it ended.",
-  },
-};
 
 function block(kind: ModelBlockKind, context: AssistantContext): AssistantBlock {
   switch (kind) {
@@ -98,7 +75,8 @@ function block(kind: ModelBlockKind, context: AssistantContext): AssistantBlock 
         kind: "reports",
         items: context.reportTypes.map((report) => ({
           report,
-          ...REPORT_ITEMS[report],
+          label: TITLES[report].title,
+          description: TITLES[report].description,
         })),
       };
     case "profile":
@@ -109,6 +87,8 @@ function block(kind: ModelBlockKind, context: AssistantContext): AssistantBlock 
         provider: context.user.provider,
         hasPhone: context.user.hasPhone,
       };
+    default:
+      return { kind: "notice", tone: "info", text: "No card available." };
   }
 }
 

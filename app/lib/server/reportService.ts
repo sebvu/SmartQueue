@@ -30,7 +30,7 @@ export type Report = {
   queues: { queueId: string; name: string }[]; // the queues this admin can filter by
 };
 
-const TITLES: Record<ReportType, { title: string; description: string }> = {
+export const TITLES: Record<ReportType, { title: string; description: string }> = {
   summary: {
     title: "Usage summary",
     description: "Totals and averages across the selected queues: how many people joined, were served, and how long they waited.",

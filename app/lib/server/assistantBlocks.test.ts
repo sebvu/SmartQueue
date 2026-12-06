@@ -3,6 +3,7 @@ import { buildAssistantContext } from "./assistant/context";
 import { buildBlocks, buildNotices } from "./assistant/blocks";
 import type { ActionOutcome } from "./assistant/actions";
 import * as repo from "./repo";
+import { TITLES } from "./reportService";
 import { resetStore } from "./store";
 import type { QueueEntry } from "./types";
 
@@ -49,6 +50,9 @@ describe("buildBlocks", () => {
       queueName: "Equipment Checkout",
       position: 2,
     });
+    expect(buildBlocks(["bogus" as never], context)).toEqual([
+      { kind: "notice", tone: "info", text: "No card available." },
+    ]);
   });
 
   it("builds sorted queue cards and marks full queues", async () => {
@@ -155,10 +159,14 @@ describe("buildBlocks", () => {
       "users",
       "history",
     ]);
-    expect(adminBlocks[0].items.map((item) => item.label)).toContain("Usage summary");
-    expect(adminBlocks[0].items[0].description).toBe(
-      "Totals and averages across the selected queues: how many people joined, were served, and how long they waited."
+    expect(adminBlocks[0].items).toEqual(
+      adminContext.reportTypes.map((report) => ({
+        report,
+        label: TITLES[report].title,
+        description: TITLES[report].description,
+      }))
     );
+    expect(TITLES.users.title).toBe("Users and their queue participation");
     expect(personBlocks).toEqual([
       {
         kind: "notice",

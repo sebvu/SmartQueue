@@ -1,6 +1,5 @@
 import {
   ASSISTANT_CONTEXT_SCREENS,
-  REPORT_TYPES,
   type AssistantAction,
   type AssistantActionView,
   type AssistantContextScreen,
@@ -14,6 +13,7 @@ import { decideApproval } from "../lineService";
 import { addNotification, markAllNotificationsRead } from "../notificationService";
 import { joinQueue, leaveQueue } from "../queueUserService";
 import * as repo from "../repo";
+import { TITLES } from "../reportService";
 import type { User } from "../types";
 import type { AssistantContext } from "./context";
 import type { ModelAction } from "./modelTypes";
@@ -36,14 +36,16 @@ export const ACTION_LABELS: Record<AssistantAction["type"], string> = {
   refresh: "Refresh",
 };
 
-const REPORT_LABELS: Record<AssistantReportType, string> = {
-  summary: "Usage summary",
-  queues: "Service and queue activity",
-  users: "Users and their participation",
-  history: "Visit history",
-};
-
 const FALLBACK_ERROR = "Something went wrong. Try again.";
+const FORMATS = ["csv", "pdf"] as const;
+
+function validFormat(format: unknown): format is "csv" | "pdf" {
+  return (FORMATS as readonly unknown[]).includes(format);
+}
+
+function joinable(queue: { isOpen: boolean; isFull: boolean }): boolean {
+  return queue.isOpen && !queue.isFull;
+}
 
 function goAllowed(screen: AssistantContextScreen, context: AssistantContext): boolean {
   if (!ASSISTANT_CONTEXT_SCREENS.includes(screen)) return false;
@@ -53,7 +55,7 @@ function goAllowed(screen: AssistantContextScreen, context: AssistantContext): b
 }
 
 function downloadAllowed(report: AssistantReportType, context: AssistantContext): boolean {
-  return context.canReport && REPORT_TYPES.includes(report);
+  return context.canReport && context.reportTypes.includes(report);
 }
 
 function queueKnown(queueId: string, context: AssistantContext): boolean {
@@ -78,7 +80,7 @@ function resolveModelAction(action: ModelAction, context: AssistantContext): Ass
   switch (action.type) {
     case "join": {
       const queue = context.openQueues[action.queueIndex];
-      return queue ? { type: "join", queueId: queue.queueId } : null;
+      return queue && joinable(queue) ? { type: "join", queueId: queue.queueId } : null;
     }
     case "leave": {
       const queueId =
@@ -97,7 +99,7 @@ function resolveModelAction(action: ModelAction, context: AssistantContext): Ass
     case "go":
       return goAllowed(action.screen, context) ? { type: "go", screen: action.screen } : null;
     case "download_report":
-      return downloadAllowed(action.report, context)
+      return downloadAllowed(action.report, context) && validFormat(action.format)
         ? { type: "download_report", report: action.report, format: action.format }
         : null;
     case "mark_read_all":
@@ -127,19 +129,25 @@ export function normalizeAction(
   context: AssistantContext
 ): AssistantAction | null {
   switch (action.type) {
-    case "join":
-      return context.openQueues.some((queue) => queue.queueId === action.queueId) ? action : null;
+    case "join": {
+      const queue = context.openQueues.find((item) => item.queueId === action.queueId);
+      return queue && joinable(queue) ? action : null;
+    }
     case "leave":
       return context.activeEntries.some((entry) => entry.queueId === action.queueId) ? action : null;
     case "approve":
     case "decline":
-      return queueKnown(action.queueId, context) ? action : null;
+      return context.approvals.some(
+        (approval) => approval.entryId === action.entryId && approval.queueId === action.queueId
+      ) && action.entryId
+        ? action
+        : null;
     case "restore":
       return queueKnown(action.queueId, context) && action.entryId && action.personName ? action : null;
     case "go":
       return goAllowed(action.screen, context) ? action : null;
     case "download_report":
-      return downloadAllowed(action.report, context) ? action : null;
+      return downloadAllowed(action.report, context) && validFormat(action.format) ? action : null;
     case "mark_read_all":
     case "refresh":
       return action;
@@ -153,8 +161,14 @@ export async function executeActions(
   context: AssistantContext
 ): Promise<ActionOutcome[]> {
   const outcomes: ActionOutcome[] = [];
+  const seen = new Set<string>();
+  let processed = 0;
   for (const action of actions) {
-    if (outcomes.length >= ASSISTANT.maxActions) break;
+    if (processed >= ASSISTANT.maxActions) break;
+    const key = dedupeKey(action);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    processed += 1;
     try {
       switch (action.type) {
         case "join": {
@@ -199,13 +213,15 @@ export async function executeActions(
         }
         case "restore": {
           const entry = await repo.findEntry(action.entryId);
+          await requireLinePermission(request, action.queueId, "approve");
           if (!entry || entry.queueId !== action.queueId) {
             throw new ApiError(404, "NOT_FOUND", "That person is not in this queue.");
           }
-          if (entry.status !== "WAITING") {
+          if (entry.status !== "WAITING" && entry.status !== "FIRST_IN_LINE") {
             throw new ApiError(409, "NOT_WAITING", "That person is not waiting in this queue.");
           }
-          await requireLinePermission(request, action.queueId, "approve");
+          const person = await repo.findUserById(entry.userId);
+          const personName = person?.name ?? action.personName;
           await repo.setEntryStatus(action.entryId, "PENDING_APPROVAL");
           await addNotification(
             entry.userId,
@@ -216,7 +232,7 @@ export async function executeActions(
           outcomes.push({
             action,
             ok: true,
-            message: `Moved ${action.personName} back to awaiting approval.`,
+            message: `Moved ${personName} back to awaiting approval.`,
           });
           break;
         }
@@ -238,33 +254,40 @@ export async function executeActions(
 
 export function followUps(outcomes: ActionOutcome[], context: AssistantContext): AssistantActionView[] {
   const chips: AssistantActionView[] = [];
+  const seen = new Set<string>();
   for (const outcome of outcomes) {
     if (!outcome.ok) continue;
     const action = outcome.action;
+    let chip: AssistantActionView | undefined;
     switch (action.type) {
       case "join":
-        chips.push({ type: "leave", queueId: action.queueId, label: "Undo join", tone: "ghost" });
+        chip = { type: "leave", queueId: action.queueId, label: "Undo join", tone: "ghost" };
         break;
       case "leave":
-        chips.push({ type: "join", queueId: action.queueId, label: "Rejoin", tone: "primary" });
+        chip = { type: "join", queueId: action.queueId, label: "Rejoin", tone: "primary" };
         break;
       case "approve": {
         const approval = context.approvals.find((item) => item.entryId === action.entryId);
-        chips.push({
+        chip = {
           type: "restore",
           queueId: action.queueId,
           entryId: action.entryId,
           personName: approval?.personName ?? "them",
           label: "Undo approve",
           tone: "ghost",
-        });
+        };
         break;
       }
       case "decline":
       case "restore":
-        chips.push({ type: "go", screen: "admin", label: "Open admin", tone: "ghost" });
+        chip = { type: "go", screen: "admin", label: "Open admin", tone: "ghost" };
         break;
     }
+    if (!chip) continue;
+    const key = dedupeKey(chip);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    chips.push(chip);
   }
   return chips;
 }
@@ -281,7 +304,7 @@ export function clientActions(
     if (action.type === "download_report" && downloadAllowed(action.report, context)) {
       chips.push({
         ...action,
-        label: `Download ${REPORT_LABELS[action.report]} ${action.format}`,
+        label: `Download ${TITLES[action.report].title} ${action.format}`,
         tone: "ghost",
       });
     }
