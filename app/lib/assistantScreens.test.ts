@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contextScreen, screenFromPath } from "./assistantScreens";
+import { contextScreen, defaultSuggestions, screenFromPath } from "./assistantScreens";
 
 describe("assistant screens", () => {
   it.each([
@@ -12,5 +12,12 @@ describe("assistant screens", () => {
   it("reuses the last real screen on the assistant page", () => {
     expect(contextScreen("assistant", "status")).toBe("status");
     expect(contextScreen("join", "status")).toBe("join");
+  });
+
+  it("returns a fresh suggestion array each time", () => {
+    const first = defaultSuggestions("status");
+    first.push("mutated");
+
+    expect(defaultSuggestions("status")).not.toContain("mutated");
   });
 });

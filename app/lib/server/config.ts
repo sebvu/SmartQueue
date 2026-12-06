@@ -31,6 +31,8 @@ export const LIMITS = {
   assistantHistoryTurns: 8,
   assistantReplyMax: 1200,
   assistantQueueNameMax: 200,
+  assistantDescriptionMax: 300,
+  assistantShortTextMax: 32,
   assistantApprovalMax: 8,
   assistantQueueContextMax: 12,
   assistantNotifyContextMax: 6,

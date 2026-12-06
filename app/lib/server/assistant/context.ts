@@ -100,6 +100,7 @@ async function queueContext(userId: string, highlighted: string | undefined) {
 async function approvals(userId: string, canManage: boolean, ownedOrgIds: string[], adminQueueIds: string[]) {
   if (!canManage) return [];
 
+  // Inactive queues are included on purpose: they can still hold PENDING approvals to clear.
   const managed = (await repo.listQueues()).filter(
     (queue) => ownedOrgIds.includes(queue.orgId) || adminQueueIds.includes(queue.queueId)
   );
@@ -155,7 +156,7 @@ export async function buildAssistantContext(
     user: {
       name: clamp(user.name, LIMITS.nameMax),
       role: user.role,
-      provider: user.authProvider,
+      provider: clamp(user.authProvider, LIMITS.assistantShortTextMax),
       canManage,
       hasPhone: !!profile.phone,
     },
@@ -165,26 +166,35 @@ export async function buildAssistantContext(
     openQueues: queueData.queues.map((queue, index) => ({
       index,
       queueId: queue.queueId,
+      // Names are capped at 100 by the schema, so this only bites if that ceiling grows.
       name: clamp(queue.name, LIMITS.assistantQueueNameMax),
-      description: clamp(queue.description, LIMITS.assistantQueueNameMax),
+      description: clamp(queue.description, LIMITS.assistantDescriptionMax),
       waitMinutes: queue.estimatedWaitMinutes,
       length: queue.queueLength,
       isOpen: queue.isOpen,
       isFull: queue.isFull,
     })),
-    notifications: notifications.slice(0, LIMITS.assistantNotifyContextMax).map((notification, index) => ({
-      index,
-      message: clamp(notification.message, LIMITS.assistantQueueNameMax),
-      type: notification.type,
-      read: notification.isRead,
-      createdAt: notification.createdAt,
-    })),
+    notifications: [...notifications]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, LIMITS.assistantNotifyContextMax)
+      .map((notification, index) => ({
+        index,
+        message: clamp(notification.message, LIMITS.assistantQueueNameMax),
+        type: clamp(notification.type, LIMITS.assistantShortTextMax),
+        read: notification.isRead,
+        createdAt: notification.createdAt,
+      })),
     unreadCount: await repo.countUnreadNotifications(user.userId),
-    history: history.slice(0, LIMITS.assistantHistoryContextMax).map((item) => ({
-      queueName: clamp(item.queue?.name ?? "Queue", LIMITS.assistantQueueNameMax),
-      outcome: item.outcome,
-      endedAt: item.entry.endedAt ?? item.entry.joinedAt,
-    })),
+    history: [...history]
+      .sort((a, b) =>
+        (b.entry.endedAt ?? b.entry.joinedAt).localeCompare(a.entry.endedAt ?? a.entry.joinedAt)
+      )
+      .slice(0, LIMITS.assistantHistoryContextMax)
+      .map((item) => ({
+        queueName: clamp(item.queue?.name ?? "Queue", LIMITS.assistantQueueNameMax),
+        outcome: clamp(item.outcome, LIMITS.assistantShortTextMax),
+        endedAt: item.entry.endedAt ?? item.entry.joinedAt,
+      })),
     approvals: await approvals(user.userId, canManage, ownedOrgIds, adminQueueIds),
     canReport: reportable.length > 0,
     reportTypes: reportable.length > 0 ? [...REPORT_TYPES] : [],

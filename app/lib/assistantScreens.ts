@@ -76,5 +76,5 @@ const SUGGESTIONS: Record<AssistantContextScreen, string[]> = {
 };
 
 export function defaultSuggestions(screen: AssistantContextScreen): string[] {
-  return SUGGESTIONS[screen];
+  return [...SUGGESTIONS[screen]];
 }

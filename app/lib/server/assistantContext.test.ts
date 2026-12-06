@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildAssistantContext } from "./assistant/context";
 import { getDb } from "./db";
+import * as myEntries from "./myEntriesService";
+import * as notificationService from "./notificationService";
 import * as repo from "./repo";
 import { resetStore } from "./store";
-import type { QueueEntry } from "./types";
+import type { AppNotification, Queue, QueueEntry } from "./types";
 
 async function user(userId: string) {
   return (await repo.findUserById(userId))!;
@@ -16,6 +18,38 @@ function pending(entryId: string, userId: string, joinedAt: string): QueueEntry 
 beforeEach(async () => {
   await resetStore();
 });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function queue(queueId: string): Queue {
+  return {
+    queueId,
+    serviceId: `s-${queueId}`,
+    orgId: "o1",
+    name: `Queue ${queueId}`,
+    description: "",
+    expectedDurationMinutes: 5,
+    priorityLevel: "LOW",
+    isActive: true,
+    isOpen: true,
+    maxCapacity: 20,
+    createdAt: "2026-10-01T00:00:00",
+  };
+}
+
+function history(entryId: string, endedAt: string): QueueEntry {
+  return {
+    entryId,
+    userId: "u3",
+    queueId: "q2",
+    joinedAt: endedAt,
+    endedAt,
+    status: "COMPLETED",
+    roleIds: [],
+  };
+}
 
 describe("buildAssistantContext", () => {
   it("sends only the person's own facts and no contact details", async () => {
@@ -32,14 +66,84 @@ describe("buildAssistantContext", () => {
     expect(context.openQueues.every((queue, index) => queue.index === index)).toBe(true);
   });
 
-  it("caps long queue names at 200 characters", async () => {
-    // The table rejects names over 100 today; skip that check to exercise the context clamp.
-    await getDb().prepare("PRAGMA ignore_check_constraints = ON").run();
-    await repo.updateQueue("q6", { name: "x".repeat(300) });
+  it("keeps a full 100-character queue name without relaxing constraints", async () => {
+    // 100 is the schema ceiling, so this passes with checks on and proves the clamp is not lossy.
+    const name = "y".repeat(100);
+    await repo.updateQueue("q6", { name });
     const context = await buildAssistantContext(await user("u3"), "status");
     const queue = context.openQueues.find((item) => item.queueId === "q6")!;
 
-    expect(queue.name).toHaveLength(200);
+    expect(queue.name).toBe(name);
+  });
+
+  it("caps long queue names at 200 characters", async () => {
+    // The table rejects names over 100 today; skip that check to exercise the context clamp.
+    await getDb().prepare("PRAGMA ignore_check_constraints = ON").run();
+    try {
+      await repo.updateQueue("q6", { name: "x".repeat(300) });
+      const context = await buildAssistantContext(await user("u3"), "status");
+      const queue = context.openQueues.find((item) => item.queueId === "q6")!;
+
+      expect(queue.name).toHaveLength(200);
+    } finally {
+      await getDb().prepare("PRAGMA ignore_check_constraints = OFF").run();
+    }
+  });
+
+  it("caps descriptions at 300 characters, independently of names", async () => {
+    await repo.updateQueue("q6", { description: "d".repeat(400) });
+    const context = await buildAssistantContext(await user("u3"), "status");
+    const queue = context.openQueues.find((item) => item.queueId === "q6")!;
+
+    expect(queue.description).toHaveLength(300);
+  });
+
+  it("keeps the newest notifications when the service returns oldest-first", async () => {
+    for (const hour of [12, 13, 14, 15]) {
+      await repo.insertNotification({
+        notificationId: `n2${hour}`,
+        userId: "u3",
+        entryId: null,
+        type: "QUEUE_UPDATE",
+        message: `newer ${hour}`,
+        isRead: false,
+        createdAt: `2026-10-06T${hour}:00:00`,
+      });
+    }
+    const real = notificationService.listNotifications;
+    vi.spyOn(notificationService, "listNotifications").mockImplementation(async (userId) =>
+      (await real(userId)).reverse()
+    );
+
+    const context = await buildAssistantContext(await user("u3"), "status");
+
+    expect(context.notifications).toHaveLength(6);
+    expect(context.notifications[0].createdAt).toBe("2026-10-06T15:00:00");
+    expect(context.notifications.map((notification) => notification.createdAt)).not.toContain(
+      "2026-09-28T13:35:00"
+    );
+  });
+
+  it("keeps the newest history when the service returns oldest-first", async () => {
+    await repo.insertEntry(history("h1", "2026-10-10T10:00:00"));
+    await repo.insertEntry(history("h2", "2026-10-11T10:00:00"));
+    await repo.insertEntry(history("h3", "2026-10-12T10:00:00"));
+    const real = myEntries.getMyHistory;
+    vi.spyOn(myEntries, "getMyHistory").mockImplementation(async (userId) => (await real(userId)).reverse());
+
+    const context = await buildAssistantContext(await user("u3"), "history");
+
+    expect(context.history).toHaveLength(4);
+    expect(context.history[0].endedAt).toBe("2026-10-12T10:00:00");
+    expect(context.history.map((item) => item.endedAt)).not.toContain("2026-09-21T09:45:00");
+  });
+
+  it("keeps approvals for a deactivated queue", async () => {
+    await repo.insertEntry({ ...pending("ap-inactive", "u10", "2026-10-05T12:00:00"), queueId: "q3" });
+
+    const context = await buildAssistantContext(await user("u1"), "admin");
+
+    expect(context.approvals.map((approval) => approval.queueId)).toContain("q3");
   });
 
   it("hides approvals from a user without the approve permission", async () => {
@@ -101,5 +205,102 @@ describe("buildAssistantContext", () => {
     const context = await buildAssistantContext(await user("u3"), "status", "q3");
 
     expect(context.entry?.queueId).toBe("q6");
+  });
+
+  it("does not duplicate a queue that is both an own entry and an active queue", async () => {
+    const context = await buildAssistantContext(await user("u3"), "status");
+
+    for (const queueId of ["q1", "q6"]) {
+      expect(context.openQueues.filter((queue) => queue.queueId === queueId)).toHaveLength(1);
+    }
+  });
+
+  it("keeps an own inactive queue first", async () => {
+    await repo.insertEntry({
+      entryId: "e-inactive-own",
+      userId: "u3",
+      queueId: "q3",
+      joinedAt: "2026-10-05T12:00:00",
+      endedAt: null,
+      status: "WAITING",
+      roleIds: [],
+    });
+
+    const context = await buildAssistantContext(await user("u3"), "status");
+
+    expect(context.openQueues[0].queueId).toBe("q3");
+  });
+
+  it("keeps every own queue when the queue list overflows its cap", async () => {
+    for (let index = 0; index < 8; index += 1) {
+      await repo.insertQueue(queue(`qsa${index}`));
+    }
+
+    const context = await buildAssistantContext(await user("u3"), "status");
+
+    expect(context.openQueues).toHaveLength(12);
+    expect(context.openQueues.map((item) => item.queueId)).toEqual(
+      expect.arrayContaining(["q1", "q6"])
+    );
+  });
+
+  it("caps approvals across more than one queue", async () => {
+    for (const [index, userId] of ["u1", "u2", "u6", "u7", "u10"].entries()) {
+      await repo.insertEntry(pending(`ap-q1-${index}`, userId, `2026-10-05T12:0${index}:00`));
+    }
+    for (const [index, userId] of ["u2", "u4", "u5", "u8", "u9"].entries()) {
+      const entry = pending(`ap-q3-${index}`, userId, `2026-10-05T13:0${index}:00`);
+      await repo.insertEntry({ ...entry, queueId: "q3" });
+    }
+
+    const context = await buildAssistantContext(await user("u1"), "admin");
+
+    expect(context.approvals).toHaveLength(8);
+    expect(context.approvals.map((approval) => approval.queueId)).toEqual(
+      expect.arrayContaining(["q1", "q3"])
+    );
+  });
+
+  it("shows approvals to an admin with the approve permission", async () => {
+    await repo.insertEntry({ ...pending("ap-admin", "u1", "2026-10-05T12:00:00"), queueId: "q1" });
+
+    const context = await buildAssistantContext(await user("u2"), "admin");
+
+    expect(context.approvals.map((approval) => approval.queueId)).toContain("q1");
+  });
+
+  it("clamps bounded string fields to a short limit", async () => {
+    await getDb().prepare("PRAGMA ignore_check_constraints = ON").run();
+    try {
+      await getDb()
+        .prepare("UPDATE user_credentials SET auth_provider = ? WHERE user_id = 'u3'")
+        .run("p".repeat(50));
+    } finally {
+      await getDb().prepare("PRAGMA ignore_check_constraints = OFF").run();
+    }
+    vi.spyOn(notificationService, "listNotifications").mockResolvedValue([
+      {
+        notificationId: "n-long",
+        userId: "u3",
+        entryId: null,
+        type: "x".repeat(50) as AppNotification["type"],
+        message: "hello",
+        isRead: false,
+        createdAt: "2026-10-06T00:00:00",
+      },
+    ]);
+    vi.spyOn(myEntries, "getMyHistory").mockResolvedValue([
+      {
+        entry: history("h-long", "2026-10-06T00:00:00"),
+        queue: null,
+        outcome: "y".repeat(50) as never,
+      },
+    ]);
+
+    const context = await buildAssistantContext(await user("u3"), "status");
+
+    expect(context.user.provider).toHaveLength(32);
+    expect(context.notifications[0].type).toHaveLength(32);
+    expect(context.history[0].outcome).toHaveLength(32);
   });
 });
