@@ -58,7 +58,7 @@ export async function historyRows(queueIds: string[], filters: ReportFilters): P
               e.status AS status, e.joined_at AS joinedAt, e.served_at AS servedAt, e.ended_at AS endedAt,
               ROUND(${WAIT}, 1) AS waitMinutes, ROUND(${SERVICE}, 1) AS serviceMinutes
        FROM queue_entry e
-       JOIN queue q ON q.queue_id = e.queue_id
+       JOIN queue q ON q.queue_id = e.queue_id AND q.deleted_at IS NULL
        JOIN service s ON s.service_id = q.service_id
        JOIN user_credentials c ON c.user_id = e.user_id
        JOIN user_profile p ON p.user_id = e.user_id
@@ -143,9 +143,9 @@ export async function queueActivityRows(queueIds: string[], filters: ReportFilte
               ROUND(AVG(${SERVICE}), 1) AS avgServiceMinutes
        FROM queue q
        JOIN service s ON s.service_id = q.service_id
-       JOIN organization o ON o.org_id = s.org_id
+       JOIN organization o ON o.org_id = s.org_id AND o.deleted_at IS NULL
        LEFT JOIN queue_entry e ON e.queue_id = q.queue_id${date.sql}
-       WHERE q.queue_id IN (${marks(queueIds)})
+       WHERE q.queue_id IN (${marks(queueIds)}) AND q.deleted_at IS NULL
        GROUP BY q.queue_id
        ORDER BY s.name`
     )

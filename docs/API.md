@@ -357,3 +357,20 @@ long name), 401 not signed in.
 The owner is the only account that may create queues in the organization (through `POST /api/addQueue`, which
 needs its `orgId`) and the only one that may appoint queue admins. Other people work in it by being made a queue
 admin. Use `GET /api/auth/session` to read the caller's `organizations` entries and their role in each.
+
+## Deleting organizations and queues (kept in the database)
+
+Nothing is ever erased. Deleting only marks the row with a `deleted_at` date, and the app then treats it as gone:
+it no longer appears in the dashboard, the session's organization list, Join queue, join links, the queue assistant,
+people's History, or Reports.
+
+| Method and path | Who | What it does |
+|---|---|---|
+| DELETE `/api/organizations/:orgId` | the organization's owner | Marks the organization and all its queues deleted |
+| DELETE `/api/queues/:queueId` | the owner of its organization | Marks the queue deleted |
+
+When a queue is deleted (on its own or with its organization), it is set inactive, everyone still in it is taken out
+of line (status REMOVED) and notified, and its join links stop working. A second delete answers 404.
+
+In the admin dashboard, the organizations under "Your organizations" filter the Queue list (with "All organizations"),
+preselect the organization for Create queue, and show a Delete organization button for organizations you own.

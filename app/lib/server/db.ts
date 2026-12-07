@@ -220,6 +220,9 @@ export async function migrate(db: Db): Promise<void> {
     "requires_approval",
     "INTEGER NOT NULL DEFAULT 0 CHECK (requires_approval IN (0, 1))"
   );
+  // Deleting an organization or queue now only marks it with a date (nothing is erased).
+  await addColumn("organization", "deleted_at", "TEXT");
+  await addColumn("queue", "deleted_at", "TEXT");
   // Owners can now choose whether each admin may serve and remove people. Existing admins keep both.
   for (const column of ["can_serve_entries", "can_remove_entries"]) {
     await addColumn("admin_permission", column, `INTEGER NOT NULL DEFAULT 1 CHECK (${column} IN (0, 1))`);

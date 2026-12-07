@@ -148,7 +148,7 @@ export async function findUserBySession(token: string): Promise<User | null> {
 type OrgRow = { org_id: string; owner_id: string; name: string; total_capacity_limit: number; created_at: string };
 
 export async function findOrganization(orgId: string): Promise<Organization | null> {
-  const r = await getDb().prepare("SELECT * FROM organization WHERE org_id = ?").get(orgId) as OrgRow | undefined;
+  const r = await getDb().prepare("SELECT * FROM organization WHERE org_id = ? AND deleted_at IS NULL").get(orgId) as OrgRow | undefined;
   return r
     ? { orgId: r.org_id, ownerId: r.owner_id, name: r.name, totalCapacityLimit: r.total_capacity_limit, createdAt: r.created_at }
     : null;
@@ -164,7 +164,7 @@ export async function insertOrganization(org: Organization): Promise<void> {
 }
 
 export async function listOwnedOrgIds(userId: string): Promise<string[]> {
-  const rows = await getDb().prepare("SELECT org_id FROM organization WHERE owner_id = ?").all(userId) as { org_id: string }[];
+  const rows = await getDb().prepare("SELECT org_id FROM organization WHERE owner_id = ? AND deleted_at IS NULL").all(userId) as { org_id: string }[];
   return rows.map((r) => r.org_id);
 }
 
@@ -278,7 +278,9 @@ export async function hasAdminPermission(userId: string, queueId: string): Promi
 }
 
 export async function listAdminQueueIds(userId: string): Promise<string[]> {
-  const rows = await getDb().prepare("SELECT queue_id FROM admin_permission WHERE user_id = ?").all(userId) as { queue_id: string }[];
+  const rows = await getDb().prepare(
+    "SELECT ap.queue_id FROM admin_permission ap JOIN queue q ON q.queue_id = ap.queue_id WHERE ap.user_id = ? AND q.deleted_at IS NULL"
+  ).all(userId) as { queue_id: string }[];
   return rows.map((r) => r.queue_id);
 }
 
@@ -288,7 +290,9 @@ export type OrganizationSummary = { orgId: string; name: string };
 export async function listOrganizationsByIds(orgIds: readonly string[]): Promise<OrganizationSummary[]> {
   if (orgIds.length === 0) return [];
   const rows = await getDb()
-    .prepare(`SELECT org_id, name FROM organization WHERE org_id IN (${placeholders(orgIds)}) ORDER BY org_id`)
+    .prepare(
+      `SELECT org_id, name FROM organization WHERE org_id IN (${placeholders(orgIds)}) AND deleted_at IS NULL ORDER BY org_id`
+    )
     .all(...orgIds) as { org_id: string; name: string }[];
   return rows.map((r) => ({ orgId: r.org_id, name: r.name }));
 }
@@ -304,7 +308,7 @@ export async function listAdminQueueOrgs(userId: string): Promise<AdminQueueOrg[
        JOIN queue q ON q.queue_id = ap.queue_id
        JOIN service s ON s.service_id = q.service_id
        JOIN organization o ON o.org_id = s.org_id
-       WHERE ap.user_id = ?
+       WHERE ap.user_id = ? AND q.deleted_at IS NULL AND o.deleted_at IS NULL
        ORDER BY s.org_id, ap.queue_id`
     )
     .all(userId) as { org_id: string; name: string; queue_id: string }[];
@@ -331,7 +335,8 @@ type QueueRow = {
 const QUEUE_SELECT = `
   SELECT q.queue_id, q.service_id, s.org_id, s.name, s.description, s.expected_duration_minutes,
          s.priority_level, q.status, q.max_capacity, q.created_at, q.requires_approval
-  FROM queue q JOIN service s ON s.service_id = q.service_id`;
+  FROM queue q JOIN service s ON s.service_id = q.service_id
+  WHERE q.deleted_at IS NULL`; // deleted queues are kept in the database but never shown
 
 function toQueue(r: QueueRow): Queue {
   return {
@@ -355,7 +360,7 @@ function statusOf(q: Pick<Queue, "isActive" | "isOpen">): QueueRow["status"] {
 }
 
 export async function findQueue(queueId: string): Promise<Queue | null> {
-  const r = await getDb().prepare(`${QUEUE_SELECT} WHERE q.queue_id = ?`).get(queueId) as QueueRow | undefined;
+  const r = await getDb().prepare(`${QUEUE_SELECT} AND q.queue_id = ?`).get(queueId) as QueueRow | undefined;
   return r ? toQueue(r) : null;
 }
 
@@ -381,7 +386,7 @@ export async function listManagedQueues(userId: string): Promise<Queue[]> {
 }
 
 export async function listQueues(options: { activeOnly?: boolean } = {}): Promise<Queue[]> {
-  const where = options.activeOnly ? "WHERE q.status <> 'INACTIVE'" : "";
+  const where = options.activeOnly ? "AND q.status <> 'INACTIVE'" : "";
   const rows = await getDb().prepare(`${QUEUE_SELECT} ${where} ORDER BY q.created_at, q.queue_id`).all() as QueueRow[];
   return rows.map(toQueue);
 }
@@ -632,26 +637,46 @@ export async function countUnreadNotifications(userId: string): Promise<number> 
 
 // ---------------------------------------------------------------- deleting a queue
 
-// Removes the queue, its service and everything tied to the queue. The deletes are explicit
-// and deepest-first instead of relying on foreign-key cascades, which libSQL does not turn on
-// for every logical connection. Notifications keep their text: entry_id becomes NULL.
-export async function deleteQueue(queueId: string): Promise<boolean> {
+const ACTIVE_ENTRY_STATUSES = "('PENDING_APPROVAL', 'WAITLISTED', 'WAITING', 'FIRST_IN_LINE', 'SERVING', 'VERIFIED')";
+
+// "Deleting" a queue keeps every row (Jester's rule: no hard deletes) and only marks it:
+// the queue gets deleted_at and is set inactive, people still in it are taken out (REMOVED),
+// and its join links stop working. Returns the entries that were ended, so they can be told.
+// Returns null when there is no such (undeleted) queue.
+export async function softDeleteQueue(queueId: string, at: string): Promise<QueueEntry[] | null> {
   const queue = await findQueue(queueId);
-  if (!queue) return false;
+  if (!queue) return null;
   const db = getDb();
   return await db.transaction(async () => {
+    const ended = await listEntriesByQueue(queueId, [
+      "PENDING_APPROVAL", "WAITLISTED", "WAITING", "FIRST_IN_LINE", "SERVING", "VERIFIED",
+    ]);
     await db.prepare(
-      "UPDATE notification SET entry_id = NULL WHERE entry_id IN (SELECT entry_id FROM queue_entry WHERE queue_id = ?)"
-    ).run(queueId);
-    await db.prepare(
-      "DELETE FROM queue_entry_role WHERE entry_id IN (SELECT entry_id FROM queue_entry WHERE queue_id = ?)"
-    ).run(queueId);
-    await db.prepare("DELETE FROM admin_permission WHERE queue_id = ?").run(queueId);
-    await db.prepare("DELETE FROM join_link WHERE queue_id = ?").run(queueId);
-    await db.prepare("DELETE FROM queue_entry WHERE queue_id = ?").run(queueId);
-    await db.prepare("DELETE FROM custom_role WHERE queue_id = ?").run(queueId);
-    await db.prepare("DELETE FROM queue WHERE queue_id = ?").run(queueId);
-    return (await db.prepare("DELETE FROM service WHERE service_id = ?").run(queue.serviceId)).changes > 0;
+      `UPDATE queue_entry SET status = 'REMOVED', ended_at = ?, position = NULL
+       WHERE queue_id = ? AND status IN ${ACTIVE_ENTRY_STATUSES}`
+    ).run(at, queueId);
+    await db.prepare("UPDATE join_link SET revoked_at = COALESCE(revoked_at, ?) WHERE queue_id = ?").run(at, queueId);
+    await db.prepare("UPDATE queue SET deleted_at = ?, status = 'INACTIVE' WHERE queue_id = ?").run(at, queueId);
+    return ended;
+  });
+}
+
+// Marks an organization deleted, and every queue in it (see softDeleteQueue). Returns the ended
+// entries with their queue names, or null when there is no such (undeleted) organization.
+export async function softDeleteOrganization(
+  orgId: string,
+  at: string
+): Promise<{ entry: QueueEntry; queueName: string }[] | null> {
+  if (!(await findOrganization(orgId))) return null;
+  const db = getDb();
+  return await db.transaction(async () => {
+    const queues = (await listQueues()).filter((q) => q.orgId === orgId);
+    const ended: { entry: QueueEntry; queueName: string }[] = [];
+    for (const queue of queues) {
+      for (const entry of (await softDeleteQueue(queue.queueId, at)) ?? []) ended.push({ entry, queueName: queue.name });
+    }
+    await db.prepare("UPDATE organization SET deleted_at = ? WHERE org_id = ?").run(at, orgId);
+    return ended;
   });
 }
 

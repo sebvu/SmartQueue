@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS organization (
   owner_id             TEXT NOT NULL REFERENCES user_credentials(user_id),
   name                 TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
   total_capacity_limit INTEGER NOT NULL CHECK (total_capacity_limit >= 1),
-  created_at           TEXT NOT NULL
+  created_at           TEXT NOT NULL,
+  deleted_at           TEXT  -- set when the owner deletes it; the row is kept, but the app no longer shows it
 );
 
 -- 3. Service: what an organization offers.
@@ -53,7 +54,8 @@ CREATE TABLE IF NOT EXISTS queue (
   status        TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'CLOSED', 'INACTIVE')),
   max_capacity  INTEGER NOT NULL CHECK (max_capacity BETWEEN 1 AND 10000),
   created_at    TEXT NOT NULL,
-  requires_approval INTEGER NOT NULL DEFAULT 0 CHECK (requires_approval IN (0, 1))  -- joins wait for staff approval
+  requires_approval INTEGER NOT NULL DEFAULT 0 CHECK (requires_approval IN (0, 1)),  -- joins wait for staff approval
+  deleted_at        TEXT  -- set when the queue (or its organization) is deleted; the row is kept, but hidden
 );
 
 CREATE TABLE IF NOT EXISTS custom_role (

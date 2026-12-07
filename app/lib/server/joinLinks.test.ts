@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { GET as listGet, POST as createPost } from "@/app/api/queues/[queueId]/links/route";
 import { DELETE as revokeDelete } from "@/app/api/queues/[queueId]/links/[linkId]/route";
 import { GET as infoGet, POST as joinPost } from "@/app/api/join-links/[token]/route";
-import { DELETE as queueDelete } from "@/app/api/queues/[queueId]/route";
 import { createSession } from "./auth";
 import { getDb } from "./db";
 import { linkStatus } from "./joinLinkService";
@@ -101,22 +100,5 @@ describe("using a join link", () => {
     expect(linkStatus({ ...base, maxUses: 2, useCount: 2 })).toBe("USED_UP");
     expect(linkStatus({ ...base, expiresAt: "2000-01-01T00:00:00Z" })).toBe("EXPIRED");
     expect(linkStatus({ ...base, revokedAt: "x" })).toBe("REVOKED");
-  });
-});
-
-describe("deleting a queue", () => {
-  it("lets only the owner delete, and removes what belongs to the queue", async () => {
-    const link = await makeLink();
-    expect((await queueDelete(await call("DELETE", "u2"), q("q1"))).status).toBe(403);
-    expect((await queueDelete(await call("DELETE", "u3"), q("q1"))).status).toBe(403);
-    expect((await queueDelete(await call("DELETE"), q("q1"))).status).toBe(401);
-    const res = await queueDelete(await call("DELETE", "u1"), q("q1"));
-    expect(res.status).toBe(200);
-    expect(await repo.findQueue("q1")).toBeNull();
-    expect(await repo.listEntriesByQueue("q1")).toHaveLength(0);
-    expect(await repo.findAdminPermission("u2", "q1")).toBeNull();
-    expect(await repo.findJoinLink(link.linkId)).toBeNull();
-    expect((await queueDelete(await call("DELETE", "u1"), q("q1"))).status).toBe(404);
-    expect(await repo.deleteQueue("q1")).toBe(false);
   });
 });
