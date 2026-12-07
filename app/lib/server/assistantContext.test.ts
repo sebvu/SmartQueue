@@ -4,6 +4,7 @@ import { buildAssistantContext } from "./assistant/context";
 import { getDb } from "./db";
 import * as myEntries from "./myEntriesService";
 import * as notificationService from "./notificationService";
+import * as queueUserService from "./queueUserService";
 import * as repo from "./repo";
 import { resetStore } from "./store";
 import type { AppNotification, Queue, QueueEntry } from "./types";
@@ -211,6 +212,16 @@ describe("buildAssistantContext", () => {
     await buildAssistantContext(await user("u1"), "admin");
 
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes queue stats once per visible queue", async () => {
+    const queues = await repo.listQueues();
+    const active = queues.filter((queue) => queue.isActive).length;
+    const spy = vi.spyOn(queueUserService, "withStats");
+
+    await buildAssistantContext(await user("u1"), "admin");
+
+    expect(spy).toHaveBeenCalledTimes(active);
   });
 
   it("carries phone presence but never the number", async () => {

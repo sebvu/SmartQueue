@@ -11,7 +11,6 @@ import { listNotifications } from "../notificationService";
 import { getMyProfile } from "../profileService";
 import { withStats, type QueueListItem } from "../queueUserService";
 import * as repo from "../repo";
-import { reportableQueues } from "../reportService";
 import type { Queue, User } from "../types";
 
 // Everything the model may say, rebuilt from the database for this request. The client sends
@@ -68,17 +67,20 @@ async function queueContext(userId: string, highlighted: string | undefined, que
   const entries = await getMyCurrentEntries(userId);
   const primary = entries.find((entry) => entry.queue?.queueId === highlighted) ?? entries[0] ?? null;
 
-  const byId = new Map(queues.map((queue) => [queue.queueId, queue]));
-  const active = await Promise.all(queues.filter((queue) => queue.isActive).map(withStats));
   const ownIds = [...new Set(entries.map((entry) => entry.queue?.queueId).filter((id): id is string => !!id))];
+  // Active queues feed the browse list; an own queue also needs stats when it is inactive.
+  const withCounts = await Promise.all(
+    queues.filter((queue) => queue.isActive || ownIds.includes(queue.queueId)).map(withStats)
+  );
+  const byId = new Map(withCounts.map((queue) => [queue.queueId, queue]));
 
   const own: QueueListItem[] = [];
   for (const queueId of ownIds) {
     const queue = byId.get(queueId);
-    if (queue) own.push(await withStats(queue));
+    if (queue) own.push(queue);
   }
 
-  const rest = active
+  const rest = withCounts
     .filter((queue) => !ownIds.includes(queue.queueId))
     .sort(
       (a, b) =>
@@ -138,14 +140,13 @@ export async function buildAssistantContext(
   screen: AssistantContextScreen,
   queueId?: string
 ): Promise<AssistantContext> {
-  const queues = await repo.listQueues();
-  const [ownedOrgIds, adminQueueIds, notifications, history, profile] = await Promise.all([
+  const [queues, ownedOrgIds, adminQueueIds, notifications, history, profile] = await Promise.all([
+    repo.listQueues(),
     getOwnedOrgIds(user.userId),
     getAdminQueueIds(user.userId),
     listNotifications(user.userId),
     getMyHistory(user.userId),
     getMyProfile(user.userId),
-    reportableQueues(user, queues),
   ]);
 
   const highlighted = queueId && queues.find((queue) => queue.queueId === queueId)?.isActive ? queueId : undefined;

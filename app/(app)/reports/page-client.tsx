@@ -5,8 +5,9 @@ import Link from "next/link";
 import { apiRequest } from "@/app/lib/api";
 import styles from "@/app/ui/reports/reports.module.css";
 
-// Admin reports (Final Project). Pick a report and filters, see it on screen, download it as CSV.
-// The data comes from GET /api/admin/reports (admins only, see docs/API.md).
+// Reports (Final Project). Pick a report and filters, see it on screen, download it as CSV.
+// The data comes from GET /api/admin/reports for any signed-in account, scoped to its owned or
+// administered organizations (see docs/API.md).
 
 type Column = { key: string; label: string };
 type Cell = string | number | null;

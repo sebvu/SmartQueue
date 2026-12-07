@@ -296,8 +296,8 @@ Errors: 401 not logged in, 403 not the owner of that organization, 404 unknown q
 409 already an admin, 400 bad input (including adding the owner).
 
 The checks: `PATCH /api/serveUser` needs `canServeEntries` and `PATCH /api/removeUser` needs `canRemoveEntries`
-(see `requireLinePermission` in access.ts). The owner can always do both. Reports are open to owners and to anyone
-who is an admin of at least one queue, for their own queues only.
+(see `requireLinePermission` in access.ts). The owner can always do both. Reports are open to any signed-in account,
+scoped to the organizations it owns and the queues it administers; an account with neither gets an empty report.
 
 ## 17. Join links and QR codes (owners and queue admins)
 

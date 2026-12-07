@@ -166,6 +166,61 @@ describe("POST /api/me/queue-assistant", () => {
     ]);
   });
 
+  it("drops a reports chip for a signed-in user with no organization", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        modelTurn({
+          reply: "Opening reports.",
+          blocks: [],
+          actions: [{ type: "go", screen: "reports" }],
+          suggestions: [],
+        })
+      )
+    );
+
+    const response = await post({ kind: "ask", message: "Open reports", screen: "dashboard" }, "u3");
+    const data = (await response.json()).data;
+
+    expect(response.status).toBe(200);
+    expect(data.actions).toEqual([]);
+  });
+
+  it("keeps a report download for an organization owner with no queues", async () => {
+    await repo.insertOrganization({
+      orgId: "o-empty",
+      ownerId: "u3",
+      name: "Empty Org",
+      totalCapacityLimit: 100,
+      createdAt: "2026-10-01T00:00:00",
+    });
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        modelTurn({
+          reply: "Here is your summary.",
+          blocks: ["reports"],
+          actions: [{ type: "download_report", report: "summary", format: "csv" }],
+          suggestions: [],
+        })
+      )
+    );
+
+    const response = await post({ kind: "ask", message: "Download a summary", screen: "reports" }, "u3");
+    const data = (await response.json()).data;
+
+    expect(response.status).toBe(200);
+    expect(data.actions).toContainEqual({
+      type: "download_report",
+      report: "summary",
+      format: "csv",
+      label: "Download Usage summary csv",
+      tone: "ghost",
+    });
+  });
+
   it("refuses a report download for a non-admin", async () => {
     const response = await post(
       {
