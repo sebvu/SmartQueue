@@ -35,6 +35,53 @@
   font-size: var(--size-lg);
 }
 
+.admin-dashboard__orgs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--surface0-color);
+}
+
+.admin-dashboard__org-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.admin-dashboard__org-name-label {
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
+}
+
+.admin-dashboard__orgs-empty {
+  color: var(--subtext1-color);
+  font-size: var(--size-xxs);
+  line-height: 1.6;
+}
+
+.admin-dashboard__orgs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.admin-dashboard__org-item {
+  padding: 0.4rem 0.75rem;
+
+  color: var(--text-color);
+  background-color: rgb(from var(--secondary-pane1) r g b / 0.7);
+  border-inline-start: 3px solid var(--lavender-color);
+  border-radius: var(--radius-sm);
+
+  font-size: var(--size-xxs);
+}
+
 .admin-dashboard__create-form {
   display: flex;
   flex-direction: column;

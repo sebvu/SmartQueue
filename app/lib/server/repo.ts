@@ -154,6 +154,15 @@ export async function findOrganization(orgId: string): Promise<Organization | nu
     : null;
 }
 
+export async function insertOrganization(org: Organization): Promise<void> {
+  await getDb()
+    .prepare(
+      `INSERT INTO organization (org_id, owner_id, name, total_capacity_limit, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    )
+    .run(org.orgId, org.ownerId, org.name, org.totalCapacityLimit, org.createdAt);
+}
+
 export async function listOwnedOrgIds(userId: string): Promise<string[]> {
   const rows = await getDb().prepare("SELECT org_id FROM organization WHERE owner_id = ?").all(userId) as { org_id: string }[];
   return rows.map((r) => r.org_id);
@@ -786,4 +795,33 @@ export async function setEntryRoles(entryId: string, roleIds: readonly string[])
     await refreshPositions(db, entry.queueId);
   });
   return findEntry(entryId);
+}
+
+// ---------------------------------------------------------------- assistant
+
+export async function countAssistantTurns(userId: string, since: string): Promise<number> {
+  const row = await getDb().prepare(
+    "SELECT COUNT(*) AS n FROM assistant_turn WHERE user_id = ? AND created_at >= ?"
+  ).get(userId, since) as { n: number };
+  return row.n;
+}
+
+export async function insertAssistantTurn(userId: string, turnId: string, createdAt: string): Promise<void> {
+  await getDb().prepare("INSERT INTO assistant_turn (turn_id, user_id, created_at) VALUES (?, ?, ?)")
+    .run(turnId, userId, createdAt);
+}
+
+export async function deleteAssistantTurnsBefore(before: string): Promise<void> {
+  await getDb().prepare("DELETE FROM assistant_turn WHERE created_at < ?").run(before);
+}
+
+export type AssistantFeedbackRow = {
+  feedbackId: string; userId: string; question: string; answer: string;
+  helpful: boolean; screen: string; createdAt: string;
+};
+
+export async function insertAssistantFeedback(row: AssistantFeedbackRow): Promise<void> {
+  await getDb().prepare(
+    "INSERT INTO assistant_feedback (feedback_id, user_id, question, answer, helpful, screen, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+  ).run(row.feedbackId, row.userId, row.question, row.answer, row.helpful ? 1 : 0, row.screen, row.createdAt);
 }

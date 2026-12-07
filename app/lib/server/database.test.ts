@@ -38,7 +38,14 @@ describe("schema file", () => {
     const statements = schemaStatements();
     expect(statements.length).toBeGreaterThan(15);
     expect(statements.every((s) => !s.includes("--"))).toBe(true);
-    expect(statements.filter((s) => s.startsWith("CREATE TABLE"))).toHaveLength(12);
+    expect(statements.filter((s) => s.startsWith("CREATE TABLE"))).toHaveLength(14);
+  });
+  it("deletes assistant rows with their user", async () => {
+    await run("INSERT INTO assistant_turn (turn_id, user_id, created_at) VALUES ('at', 'u3', 'now')");
+    await run("INSERT INTO assistant_feedback (feedback_id, user_id, question, answer, helpful, screen, created_at) VALUES ('af', 'u3', 'q', 'a', 1, 'dashboard', 'now')");
+    await run("DELETE FROM user_credentials WHERE user_id = 'u3'");
+    expect(await getDb().prepare("SELECT 1 FROM assistant_turn WHERE turn_id = 'at'").get()).toBeUndefined();
+    expect(await getDb().prepare("SELECT 1 FROM assistant_feedback WHERE feedback_id = 'af'").get()).toBeUndefined();
   });
   it("keeps data after the database is closed and opened again", async () => {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sq-")), "test.db");

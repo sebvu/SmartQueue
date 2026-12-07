@@ -22,7 +22,7 @@ async function findActiveQueue(queueId: string): Promise<Queue> {
   return queue;
 }
 
-async function withStats(queue: Queue): Promise<QueueListItem> {
+export async function withStats(queue: Queue): Promise<QueueListItem> {
   const waiting = await repo.countEntries(queue.queueId, ["WAITING"]);
   const serving = (await repo.countEntries(queue.queueId, ["SERVING"])) > 0;
   const queueLength = await countActiveEntries(queue.queueId);

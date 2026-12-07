@@ -47,6 +47,11 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+> **Queue assistant:** the floating helper is described in [docs/ASSISTANT.md](docs/ASSISTANT.md).
+> It works without a key using local "Basic help" answers.
+> `GEMINI_API_KEY` is optional; set it in `.env.local` for model-written replies.
+> The API contract is in [docs/API.md](docs/API.md#10-queue-assistant-signed-in-users).
+
 ### Deploying on Vercel (database setup)
 
 Vercel functions have a read-only filesystem, so the local SQLite file cannot be used there. Production stores
@@ -71,7 +76,7 @@ can’t join a queue, or where to find alerts, past visits, and account details.
 assistant links to the relevant screen. Try asking for your status again after an
 admin advances the queue to see the updated answer.
 
-On Reports, an admin can ask how to filter or export a report. The assistant
+On Reports, anyone who can see a report can ask how to filter or export it. The assistant
 remembers the last topic during the current chat for follow-ups like “How do I
 download it?”
 
