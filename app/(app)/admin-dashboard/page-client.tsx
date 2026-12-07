@@ -59,6 +59,22 @@ export default function Page() {
   const isOwnerOf = (queue: Queue) => ownedOrgs.some((org) => org.orgId === queue.orgId);
   const createOrgId = orgId || ownedOrgs[0]?.orgId || "";
 
+  // Organization filter for the Queue list ("ALL" shows every queue). Every organization the
+  // person owns or helps run is listed; clicking one shows only its queues and preselects it
+  // for the next queue they create.
+  const allOrgs = session.organizations;
+  const [orgFilter, setOrgFilter] = useState("ALL");
+  const filterOrgId = allOrgs.some((org) => org.orgId === orgFilter) ? orgFilter : "ALL";
+  const visibleQueues = filterOrgId === "ALL" ? queues : queues.filter((queue) => queue.orgId === filterOrgId);
+  const orgNameOf = (id: string) => allOrgs.find((org) => org.orgId === id)?.name ?? id;
+
+  function chooseOrg(id: string) {
+    setOrgFilter(id);
+    if (ownedOrgs.some((org) => org.orgId === id)) setOrgId(id);
+    const current = queues.find((queue) => queue.queueId === selectedQueueId);
+    if (id !== "ALL" && current && current.orgId !== id) setSelectedQueueId(null);
+  }
+
   const [creatingOrg, setCreatingOrg] = useState(false);
   const [orgName, setOrgName] = useState("");
   const [orgSaving, setOrgSaving] = useState(false);
@@ -398,12 +414,41 @@ export default function Page() {
   const roleName = (roleId: string | undefined) => roles.find((role) => role.roleId === roleId)?.name;
 
   // ------------------------------------------------------------
+  // Delete organization (owner only). It is only marked deleted in the
+  // database; it and its queues disappear from the app and reports.
+  // ------------------------------------------------------------
+
+  async function deleteOrganization(orgIdToDelete: string) {
+    const name = orgNameOf(orgIdToDelete);
+    const count = queues.filter((queue) => queue.orgId === orgIdToDelete).length;
+    const sure = window.confirm(
+      `Delete "${name}"${count ? ` and its ${count} queue${count === 1 ? "" : "s"}` : ""}? Everyone waiting is taken out of line, and it disappears from the app and reports.`
+    );
+    if (!sure) return;
+
+    setSaving(true);
+    setError(null);
+    const result = await apiRequest(`/api/organizations/${encodeURIComponent(orgIdToDelete)}`, "DELETE");
+    if (!result.ok) {
+      setError(result.message ?? "Failed to delete organization.");
+      setSaving(false);
+      return;
+    }
+    setOrgFilter("ALL");
+    setOrgId("");
+    setSelectedQueueId(null);
+    await refresh();
+    await fetchQueues();
+    setSaving(false);
+  }
+
+  // ------------------------------------------------------------
   // Delete queue (owner only)
   // ------------------------------------------------------------
 
   async function deleteQueue(queue: Queue) {
     const sure = window.confirm(
-      `Delete "${queue.name}" for good? Everyone in it is removed, and its visits leave the reports. Deactivate it instead if you might need it again.`
+      `Delete "${queue.name}"? Everyone in it is taken out of line, and it disappears from the app and reports. Deactivate it instead if you might need it again.`
     );
     if (!sure) return;
 
@@ -533,19 +578,42 @@ export default function Page() {
             Your organizations
           </h2>
 
-          {ownedOrgs.length === 0 ? (
+          {allOrgs.length === 0 ? (
             <p className={styles["admin-dashboard__orgs-empty"]}>
               Create an organization to start a queue. You will be its owner and
               can invite queue admins.
             </p>
           ) : (
-            <ul className={styles["admin-dashboard__orgs-list"]}>
-              {ownedOrgs.map((org) => (
-                <li key={org.orgId} className={styles["admin-dashboard__org-item"]}>
-                  {org.name}
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className={styles["admin-dashboard__orgs-list"]} aria-label="Show queues from">
+                {[{ orgId: "ALL", name: "All organizations", role: "" }, ...allOrgs].map((org) => (
+                  <li key={org.orgId}>
+                    <button
+                      type="button"
+                      className={`${toolStyles["queue-tools__org-chip"]} ${
+                        filterOrgId === org.orgId ? toolStyles["queue-tools__org-chip--active"] : ""
+                      }`}
+                      aria-pressed={filterOrgId === org.orgId}
+                      onClick={() => chooseOrg(org.orgId)}
+                    >
+                      {org.name}
+                      {org.role === "ADMIN" && <span className={toolStyles["queue-tools__org-role"]}>admin</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              {ownedOrgs.some((org) => org.orgId === filterOrgId) && (
+                <button
+                  type="button"
+                  className={toolStyles["queue-tools__danger"]}
+                  onClick={() => deleteOrganization(filterOrgId)}
+                  disabled={saving}
+                >
+                  Delete organization
+                </button>
+              )}
+            </>
           )}
 
           {creatingOrg ? (
@@ -689,7 +757,7 @@ export default function Page() {
           <p>Loading queues...</p>
         ) : (
           <ul className={styles["admin-dashboard__queue-list"]}>
-            {queues.map((queue) => (
+            {visibleQueues.map((queue) => (
               <li
                 key={queue.queueId}
                 className={`${styles["admin-dashboard__queue-item"]} ${
@@ -725,11 +793,15 @@ export default function Page() {
           </p>
         </div>
 
-        {queues.length === 0 ? (
-          <p>No queues yet. Create one to manage it here.</p>
+        {visibleQueues.length === 0 ? (
+          <p>
+            {filterOrgId === "ALL"
+              ? "No queues yet. Create one to manage it here."
+              : `${orgNameOf(filterOrgId)} has no queues yet. Create one to manage it here.`}
+          </p>
         ) : (
           <ul className={styles["admin-dashboard__panel"]}>
-            {queues.map((queue) => (
+            {visibleQueues.map((queue) => (
               <li
                 key={queue.queueId}
                 className={styles["admin-dashboard__panel-item"]}
@@ -1046,7 +1118,7 @@ export default function Page() {
         <div className={styles["admin-dashboard__divider"]}></div>
 
         <p className={styles["admin-dashboard__panel-meta"]}>
-          Organization ID: {selectedQueue.orgId}
+          Organization: {orgNameOf(selectedQueue.orgId)}
         </p>
 
         <p className={styles["admin-dashboard__panel-meta"]}>

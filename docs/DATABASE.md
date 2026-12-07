@@ -90,3 +90,10 @@ and `expires_at`, a `use_count`, and `revoked_at` when staff turn it off. It is 
 `queue.requires_approval` (0 or 1, default 0) is new; `migrate()` adds it to existing databases, turned off.
 The approval, role and permission features use tables that already existed: `custom_role`, `queue_entry_role`, and the
 `can_approve_entries`, `can_assign_roles` and `can_create_roles` columns of `admin_permission`.
+
+## Soft delete (Final Project)
+
+`organization.deleted_at` and `queue.deleted_at` are new (NULL means not deleted). `migrate()` adds them to existing
+databases. The shared lookups in repo.ts (findOrganization, findQueue, listQueues, the session's organization lists,
+admin queue ids) and the report queries skip deleted rows, so everything built on them hides deleted items without
+extra checks. No rows are removed, per the team's no-hard-deletes rule.

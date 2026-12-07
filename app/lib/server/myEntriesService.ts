@@ -66,11 +66,13 @@ const OUTCOME = { COMPLETED: "served", CANCELLED: "left", REMOVED: "removed" } a
 export async function getMyHistory(userId: string): Promise<HistoryItem[]> {
   const key = (e: QueueEntry) => e.endedAt ?? e.joinedAt;
   const entries = (await forUser(userId, HISTORY_STATUSES)).sort((a, b) => key(b).localeCompare(key(a)));
-  return Promise.all(
+  const items = await Promise.all(
     entries.map(async (entry) => ({
       entry,
       queue: summarize(await repo.findQueue(entry.queueId)),
       outcome: OUTCOME[entry.status as keyof typeof OUTCOME],
     }))
   );
+  // Visits to a deleted queue (or a queue of a deleted organization) are no longer shown.
+  return items.filter((item) => item.queue !== null);
 }

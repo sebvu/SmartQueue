@@ -254,3 +254,50 @@ textarea.queue-tools__input {
   border: 1px solid currentColor;
   border-radius: var(--radius-pill);
 }
+
+/* Organization filter in the admin dashboard */
+
+.queue-tools__org-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.4rem 0.75rem;
+
+  color: var(--text-color);
+  font: inherit;
+  font-size: var(--size-xxs);
+  text-align: start;
+
+  background-color: rgb(from var(--secondary-pane1) r g b / 0.7);
+  border: 1px solid transparent;
+  border-inline-start: 3px solid var(--surface1-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.queue-tools__org-chip:hover {
+  border-inline-start-color: var(--lavender-color);
+}
+
+.queue-tools__org-chip--active {
+  border-color: var(--lavender-color);
+  border-inline-start-color: var(--lavender-color);
+  background-color: rgb(from var(--lavender-color) r g b / 0.16);
+  font-weight: 700;
+}
+
+.queue-tools__org-chip:focus-visible {
+  outline: 2px solid var(--lavender-color);
+  outline-offset: 2px;
+}
+
+.queue-tools__org-role {
+  color: var(--subtext0-color);
+  font-size: 0.75em;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
