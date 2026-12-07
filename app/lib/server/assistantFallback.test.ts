@@ -196,6 +196,23 @@ describe("fallbackTurn", () => {
     expect(turn.blocks).toEqual(["notifications"]);
   });
 
+  it("offers reports to an organization owner with no queues", async () => {
+    await repo.insertOrganization({
+      orgId: "o-empty",
+      ownerId: "u3",
+      name: "Empty Org",
+      totalCapacityLimit: 100,
+      createdAt: "2026-10-01T00:00:00",
+    });
+    const context = await contextFor("u3", "reports");
+
+    const turn = fallbackTurn("download a usage summary as CSV", context);
+
+    expect(turn.blocks).toEqual(["reports"]);
+    expect(turn.actions).toEqual([{ type: "download_report", report: "summary", format: "csv" }]);
+    expect(turn.reply).not.toContain("available to");
+  });
+
   it("offers a download for 'download a usage summary as CSV'", async () => {
     const admin = await contextFor("u2", "reports");
     const turn = fallbackTurn("download a usage summary as CSV", admin);

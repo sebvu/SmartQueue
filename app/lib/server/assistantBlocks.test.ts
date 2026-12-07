@@ -145,6 +145,27 @@ describe("buildBlocks", () => {
     expect(approvals.items).toHaveLength(8);
   });
 
+  it("renders the report card for an organization owner with no queues", async () => {
+    await repo.insertOrganization({
+      orgId: "o-empty",
+      ownerId: "u3",
+      name: "Empty Org",
+      totalCapacityLimit: 100,
+      createdAt: "2026-10-01T00:00:00",
+    });
+    const context = await buildAssistantContext(await user("u3"), "reports");
+
+    const blocks = buildBlocks(["reports"], context);
+
+    if (blocks[0].kind !== "reports") throw new Error("expected a reports block");
+    expect(blocks[0].items.map((item) => item.report)).toEqual([
+      "summary",
+      "queues",
+      "users",
+      "history",
+    ]);
+  });
+
   it("renders report types only with access, else an explanation notice", async () => {
     const adminContext = await buildAssistantContext(await user("u2"), "reports");
     const personContext = await buildAssistantContext(await user("u3"), "reports");

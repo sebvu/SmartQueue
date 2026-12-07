@@ -13,7 +13,6 @@ export type SessionOrganization = {
   orgId: string;
   name: string;
   role: "OWNER" | "ADMIN";
-  adminQueueIds: string[];
 };
 
 export type SessionSnapshot = {
@@ -42,14 +41,12 @@ function byUrgency(a: MyEntry, b: MyEntry): number {
   return a.entry.joinedAt.localeCompare(b.entry.joinedAt);
 }
 
-// One entry per organization: owned orgs first (carrying any queues administered there),
-// then organizations known only through administered queues.
+// One entry per organization: owned orgs first, then organizations known only through
+// administered queues.
 async function affiliations(userId: string): Promise<SessionOrganization[]> {
-  const administered = new Map<string, { name: string; queueIds: string[] }>();
+  const administered = new Map<string, string>();
   for (const row of await repo.listAdminQueueOrgs(userId)) {
-    const group = administered.get(row.orgId) ?? { name: row.name, queueIds: [] };
-    if (!group.queueIds.includes(row.queueId)) group.queueIds.push(row.queueId);
-    administered.set(row.orgId, group);
+    administered.set(row.orgId, row.name);
   }
 
   const ownedIds = new Set(await repo.listOwnedOrgIds(userId));
@@ -58,7 +55,6 @@ async function affiliations(userId: string): Promise<SessionOrganization[]> {
       orgId: o.orgId,
       name: o.name,
       role: "OWNER",
-      adminQueueIds: administered.get(o.orgId)?.queueIds ?? [],
     })
   );
 
@@ -67,11 +63,10 @@ async function affiliations(userId: string): Promise<SessionOrganization[]> {
     ...[...administered]
       .filter(([orgId]) => !ownedIds.has(orgId))
       .map(
-        ([orgId, group]): SessionOrganization => ({
+        ([orgId, name]): SessionOrganization => ({
           orgId,
-          name: group.name,
+          name,
           role: "ADMIN",
-          adminQueueIds: group.queueIds,
         })
       ),
   ];

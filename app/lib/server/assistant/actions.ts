@@ -50,7 +50,6 @@ function joinable(queue: { isOpen: boolean; isFull: boolean }): boolean {
 function goAllowed(screen: AssistantContextScreen, context: AssistantContext): boolean {
   if (!ASSISTANT_CONTEXT_SCREENS.includes(screen)) return false;
   if (screen === "reports") return context.canReport;
-  if (screen === "admin") return context.canManage;
   return true;
 }
 

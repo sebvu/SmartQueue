@@ -5,10 +5,10 @@ import * as repo from "./repo";
 import * as queries from "./reportQueries";
 import type { Queue, User } from "./types";
 
-// Reports for owners and queue admins (Final Project). Who can see what:
+// Reports in the organization-owned or administered scope (Final Project). Who can see what:
 //   - queues of organizations they own or administer a queue in
 //   - admins of a queue see only their own queues, not the whole organization
-//   - accounts with no organization get an empty report
+//   - accounts with no owned or administered organization get an empty report
 
 export const REPORT_TYPES = ["summary", "queues", "users", "history"] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];
@@ -101,19 +101,23 @@ const SUMMARY_COLUMNS: CsvColumn[] = [
 ];
 
 // Queues the person may report on: queues of organizations they own, plus queues they have admin permission for.
-export async function reportableQueues(user: User): Promise<Queue[]> {
+export async function reportableQueues(user: User, queues?: Queue[]): Promise<Queue[]> {
   const ownedOrgs = await getOwnedOrgIds(user.userId);
   const adminQueues = new Set(await getAdminQueueIds(user.userId));
-  const queues = await repo.listQueues();
-  return queues.filter((q) => ownedOrgs.includes(q.orgId) || adminQueues.has(q.queueId));
+  const all = queues ?? (await repo.listQueues());
+  return all.filter((q) => ownedOrgs.includes(q.orgId) || adminQueues.has(q.queueId));
 }
 
 // Organizations this person may report on: ones they own, plus ones they administer a queue in.
 // Owned organizations stay first; an organization reached both ways appears once.
-export async function reportableOrganizations(user: User): Promise<{ orgId: string; name: string }[]> {
+export async function reportableOrganizations(
+  user: User,
+  queues?: Queue[]
+): Promise<{ orgId: string; name: string }[]> {
   const ownedOrgs = await getOwnedOrgIds(user.userId);
   const adminQueues = new Set(await getAdminQueueIds(user.userId));
-  const adminOrgs = (await repo.listQueues()).filter((q) => adminQueues.has(q.queueId)).map((q) => q.orgId);
+  const all = queues ?? (await repo.listQueues());
+  const adminOrgs = all.filter((q) => adminQueues.has(q.queueId)).map((q) => q.orgId);
   const orgIds = [...new Set([...ownedOrgs, ...adminOrgs])];
   const order = new Map(orgIds.map((orgId, index) => [orgId, index]));
   const organizations = await repo.listOrganizationsByIds(orgIds);
@@ -156,7 +160,8 @@ function summaryRows(
 }
 
 export async function generateReport(user: User, params: ReportParams): Promise<Report> {
-  const allowedOrganizations = await reportableOrganizations(user);
+  const queues = await repo.listQueues();
+  const allowedOrganizations = await reportableOrganizations(user, queues);
 
   const fields: Record<string, string> = {};
   const type = (params.type || "summary") as ReportType;
@@ -176,7 +181,7 @@ export async function generateReport(user: User, params: ReportParams): Promise<
     throw new ApiError(403, "FORBIDDEN", "You do not have access to that organization's reports.");
   }
 
-  const allowed = (await reportableQueues(user)).filter((q) => !orgId || q.orgId === orgId);
+  const allowed = (await reportableQueues(user, queues)).filter((q) => !orgId || q.orgId === orgId);
   const queueId = params.queueId || null;
   if (queueId && !allowed.some((q) => q.queueId === queueId)) {
     if (!(await repo.findQueue(queueId))) throw new ApiError(404, "NOT_FOUND", "Queue not found.");

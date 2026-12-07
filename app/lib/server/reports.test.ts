@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as reportsGet } from "@/app/api/admin/reports/route";
 import { createSession } from "./auth";
 import { csvCell, toCsv } from "./csv";
@@ -73,6 +73,13 @@ describe("who can see reports", () => {
     expect(data.queues).toEqual([]);
     expect(data.organizations).toEqual([]);
     expect((await report(USER, { type: "queues" })).rows).toEqual([]);
+  });
+  it("reads the queue list once per report", async () => {
+    const spy = vi.spyOn(repo, "listQueues");
+
+    await report(OWNER);
+
+    expect(spy).toHaveBeenCalledTimes(1);
   });
   it("lets an admin see only the queues they are allowed to manage", async () => {
     expect((await reportableQueues((await repo.findUserById(ADMIN))!)).map((q) => q.queueId).sort()).toEqual(["q1", "q2", "q4"]);

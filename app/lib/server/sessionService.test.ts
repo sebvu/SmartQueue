@@ -25,7 +25,7 @@ describe("sessionService", () => {
     const admin = await buildSession("u2");
     expect(admin.canManage).toBe(true);
     expect(admin.organizations.every((o) => o.role === "ADMIN")).toBe(true);
-    expect(admin.organizations.flatMap((o) => o.adminQueueIds).sort()).toEqual(["q1", "q2", "q4"]);
+    expect(admin.organizations.map((o) => o.orgId)).toEqual(["o1"]);
   });
 
   it("keeps one entry per org when the owner also administers one of its queues", async () => {
@@ -41,7 +41,7 @@ describe("sessionService", () => {
     });
 
     expect((await buildSession("u1")).organizations).toEqual([
-      { orgId: "o1", name: "University Student Services", role: "OWNER", adminQueueIds: ["q1"] },
+      { orgId: "o1", name: "University Student Services", role: "OWNER" },
     ]);
   });
 

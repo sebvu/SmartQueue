@@ -252,7 +252,7 @@ else { /* json.error.message, and json.error.fields.email / .username / .passwor
 
 Account objects from `/api/auth/*` now include `role` (`USER` or `ADMIN`), and queue objects include `serviceId`.
 
-## 15. Reports (owners and queue admins)
+## 15. Reports (any signed-in account)
 
 `GET /api/admin/reports`
 

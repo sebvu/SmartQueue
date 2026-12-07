@@ -58,7 +58,7 @@ export default function PageClient() {
   // differs from the current one, a newer request is still on its way, so we show "loading".
   const [answer, setAnswer] = useState<{
     query: string;
-    status: "ready" | "login" | "forbidden" | "error";
+    status: "ready" | "login" | "error";
     report?: ReportData;
     message?: string;
   } | null>(null);
@@ -100,8 +100,6 @@ export default function PageClient() {
         setAnswer({ query, status: "ready", report: result.data });
       } else if (result.status === 401) {
         setAnswer({ query, status: "login" });
-      } else if (result.status === 403 && !queueId && !activeOrganizationId) {
-        setAnswer({ query, status: "forbidden" });
       } else {
         // A scoped request answers 403 when the scope is no longer reportable and 404 when it is
         // gone. Drop the dead part and pair the message with the retry query so it stays on screen
@@ -249,7 +247,6 @@ export default function PageClient() {
             Please <Link href="/registration">log in</Link> to view reports.
           </p>
         )}
-        {status === "forbidden" && <p className={styles["reports__notice"]}>Reports are available to organization owners and queue admins.</p>}
         {status === "error" && !dateOrderWrong && <p className={styles["reports__notice"]}>{message}</p>}
       </div>
 

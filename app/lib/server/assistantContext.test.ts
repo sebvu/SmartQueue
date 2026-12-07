@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { REPORT_TYPES } from "@/app/lib/assistantTypes";
 import { buildAssistantContext } from "./assistant/context";
 import { getDb } from "./db";
 import * as myEntries from "./myEntriesService";
@@ -37,6 +38,16 @@ function queue(queueId: string): Queue {
     maxCapacity: 20,
     createdAt: "2026-10-01T00:00:00",
   };
+}
+
+async function emptyOrg(ownerId: string): Promise<void> {
+  await repo.insertOrganization({
+    orgId: "o-empty",
+    ownerId,
+    name: "Empty Org",
+    totalCapacityLimit: 100,
+    createdAt: "2026-10-01T00:00:00",
+  });
 }
 
 function history(entryId: string, endedAt: string): QueueEntry {
@@ -153,7 +164,6 @@ describe("buildAssistantContext", () => {
     const context = await buildAssistantContext(await user("u2"), "admin");
 
     expect(context.canManage).toBe(true);
-    expect(context.user.canManage).toBe(true);
     expect(context.approvals).toEqual([]);
   });
 
@@ -181,9 +191,26 @@ describe("buildAssistantContext", () => {
     expect(context.approvals).toEqual([]);
   });
 
-  it("marks report access only for reportable queues", async () => {
+  it("marks report access for organization owners and queue admins", async () => {
     expect((await buildAssistantContext(await user("u3"), "reports")).canReport).toBe(false);
     expect((await buildAssistantContext(await user("u2"), "reports")).canReport).toBe(true);
+  });
+
+  it("gives report access to a new organization owner with no queues", async () => {
+    await emptyOrg("u3");
+
+    const context = await buildAssistantContext(await user("u3"), "reports");
+
+    expect(context.canReport).toBe(true);
+    expect(context.reportTypes).toEqual([...REPORT_TYPES]);
+  });
+
+  it("reads the full queue list once per context", async () => {
+    const spy = vi.spyOn(repo, "listQueues");
+
+    await buildAssistantContext(await user("u1"), "admin");
+
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 
   it("carries phone presence but never the number", async () => {

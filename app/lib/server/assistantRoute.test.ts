@@ -143,6 +143,29 @@ describe("POST /api/me/queue-assistant", () => {
     expect(student.blocks.some((block: { text?: string }) => block.text?.includes("queue staff"))).toBe(true);
   });
 
+  it("offers the admin chip to an org-less signed-in user", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        modelTurn({
+          reply: "Opening the admin dashboard.",
+          blocks: [],
+          actions: [{ type: "go", screen: "admin" }],
+          suggestions: [],
+        })
+      )
+    );
+
+    const response = await post({ kind: "ask", message: "Go to admin", screen: "dashboard" }, "u3");
+    const data = (await response.json()).data;
+
+    expect(response.status).toBe(200);
+    expect(data.actions).toEqual([
+      { type: "go", screen: "admin", label: "Open Admin dashboard", tone: "ghost" },
+    ]);
+  });
+
   it("refuses a report download for a non-admin", async () => {
     const response = await post(
       {

@@ -9,10 +9,10 @@ import { LIMITS } from "../config";
 import { getMyCurrentEntries, getMyHistory, type MyEntry } from "../myEntriesService";
 import { listNotifications } from "../notificationService";
 import { getMyProfile } from "../profileService";
-import { listQueues, withStats, type QueueListItem } from "../queueUserService";
+import { withStats, type QueueListItem } from "../queueUserService";
 import * as repo from "../repo";
 import { reportableQueues } from "../reportService";
-import type { User } from "../types";
+import type { Queue, User } from "../types";
 
 // Everything the model may say, rebuilt from the database for this request. The client sends
 // only a screen id and an optional queue id; ids stay on the server except queue ids in cards.
@@ -20,7 +20,7 @@ import type { User } from "../types";
 export type AssistantContext = {
   screen: AssistantContextScreen;
   now: string;
-  user: { name: string; role: "USER" | "ADMIN"; provider: string; canManage: boolean; hasPhone: boolean };
+  user: { name: string; role: "USER" | "ADMIN"; provider: string; hasPhone: boolean };
   entry: AssistantEntryCard | null;
   activeEntries: AssistantEntryCard[];
   openQueues: {
@@ -64,23 +64,18 @@ function card(entry: MyEntry): AssistantEntryCard {
   };
 }
 
-async function queueContext(userId: string, highlighted: string | undefined) {
+async function queueContext(userId: string, highlighted: string | undefined, queues: Queue[]) {
   const entries = await getMyCurrentEntries(userId);
   const primary = entries.find((entry) => entry.queue?.queueId === highlighted) ?? entries[0] ?? null;
 
-  const active = await listQueues();
-  const byId = new Map(active.map((queue) => [queue.queueId, queue]));
+  const byId = new Map(queues.map((queue) => [queue.queueId, queue]));
+  const active = await Promise.all(queues.filter((queue) => queue.isActive).map(withStats));
   const ownIds = [...new Set(entries.map((entry) => entry.queue?.queueId).filter((id): id is string => !!id))];
 
   const own: QueueListItem[] = [];
   for (const queueId of ownIds) {
     const queue = byId.get(queueId);
-    if (queue) {
-      own.push(queue);
-      continue;
-    }
-    const inactive = await repo.findQueue(queueId);
-    if (inactive) own.push(await withStats(inactive));
+    if (queue) own.push(await withStats(queue));
   }
 
   const rest = active
@@ -97,11 +92,17 @@ async function queueContext(userId: string, highlighted: string | undefined) {
   };
 }
 
-async function approvals(userId: string, canManage: boolean, ownedOrgIds: string[], adminQueueIds: string[]) {
+async function approvals(
+  userId: string,
+  canManage: boolean,
+  ownedOrgIds: string[],
+  adminQueueIds: string[],
+  queues: Queue[]
+) {
   if (!canManage) return [];
 
   // Inactive queues are included on purpose: they can still hold PENDING approvals to clear.
-  const managed = (await repo.listQueues()).filter(
+  const managed = queues.filter(
     (queue) => ownedOrgIds.includes(queue.orgId) || adminQueueIds.includes(queue.queueId)
   );
   const allowed: { queueId: string; queueName: string }[] = [];
@@ -137,17 +138,18 @@ export async function buildAssistantContext(
   screen: AssistantContextScreen,
   queueId?: string
 ): Promise<AssistantContext> {
-  const [ownedOrgIds, adminQueueIds, notifications, history, profile, reportable] = await Promise.all([
+  const queues = await repo.listQueues();
+  const [ownedOrgIds, adminQueueIds, notifications, history, profile] = await Promise.all([
     getOwnedOrgIds(user.userId),
     getAdminQueueIds(user.userId),
     listNotifications(user.userId),
     getMyHistory(user.userId),
     getMyProfile(user.userId),
-    reportableQueues(user),
+    reportableQueues(user, queues),
   ]);
 
-  const highlighted = queueId && (await repo.findQueue(queueId))?.isActive ? queueId : undefined;
-  const queueData = await queueContext(user.userId, highlighted);
+  const highlighted = queueId && queues.find((queue) => queue.queueId === queueId)?.isActive ? queueId : undefined;
+  const queueData = await queueContext(user.userId, highlighted, queues);
   const canManage = ownedOrgIds.length > 0 || adminQueueIds.length > 0;
 
   return {
@@ -157,7 +159,6 @@ export async function buildAssistantContext(
       name: clamp(user.name, LIMITS.nameMax),
       role: user.role,
       provider: clamp(user.authProvider, LIMITS.assistantShortTextMax),
-      canManage,
       hasPhone: !!profile.phone,
     },
     entry: queueData.primary ? card(queueData.primary) : null,
@@ -195,8 +196,8 @@ export async function buildAssistantContext(
         outcome: clamp(item.outcome, LIMITS.assistantShortTextMax),
         endedAt: item.entry.endedAt ?? item.entry.joinedAt,
       })),
-    approvals: await approvals(user.userId, canManage, ownedOrgIds, adminQueueIds),
-    canReport: reportable.length > 0,
-    reportTypes: reportable.length > 0 ? [...REPORT_TYPES] : [],
+    approvals: await approvals(user.userId, canManage, ownedOrgIds, adminQueueIds, queues),
+    canReport: canManage,
+    reportTypes: canManage ? [...REPORT_TYPES] : [],
   };
 }

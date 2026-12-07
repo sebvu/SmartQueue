@@ -11,7 +11,8 @@ import {
 import { useRouter } from "next/navigation";
 
 import { useAssistant, type AssistantMessage } from "@/app/lib/AssistantContext";
-import { defaultSuggestions, SCREEN_PATHS } from "@/app/lib/assistantScreens";
+import { SCREEN_PATHS } from "@/app/lib/assistantScreens";
+import { visibleSuggestions } from "@/app/lib/assistantSuggestions";
 import type { AssistantActionView } from "@/app/lib/assistantTypes";
 import { useSession } from "@/app/lib/SessionContext";
 import AssistantBlocks from "./AssistantBlocks";
@@ -58,13 +59,11 @@ export default function AssistantPanel({ variant }: { variant: "floating" | "pag
   const closeRef = useRef<HTMLButtonElement>(null);
   const launcherRef = useRef<HTMLElement | null>(null);
 
-  const effectiveSuggestions = useMemo(() => {
-    // The provider keeps admin prompts on the assistant route; drop them for non-staff.
-    if (!session.canManage && suggestions.includes("What needs approval?")) {
-      return defaultSuggestions("dashboard");
-    }
-    return suggestions;
-  }, [session.canManage, suggestions]);
+  const effectiveSuggestions = useMemo(
+    // Only the approval prompt needs staff access; keep the screen's other suggestions.
+    () => visibleSuggestions(session.canManage, suggestions),
+    [session.canManage, suggestions]
+  );
 
   const back = useCallback(() => {
     if (variant === "page") {
