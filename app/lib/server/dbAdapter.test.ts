@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockUsers } from "./mockData";
 import { databaseConfig, getDb, resetDb } from "./db";
+import path from "node:path";
 
 // Exercises the async adapter the whole backend now runs on: statements, batches,
 // transactions, rollbacks and the connection selection rules.
@@ -126,7 +127,7 @@ describe("connection selection", () => {
   it("prefers an explicit path", () => {
     vi.stubEnv("SMARTQUEUE_DB", "/tmp/example.db");
     vi.stubEnv("TURSO_DATABASE_URL", "libsql://example.turso.io");
-    expect(databaseConfig()).toEqual({ url: "file:/tmp/example.db" });
+    expect(databaseConfig()).toEqual({ url: `file:${path.resolve("/tmp/example.db")}` });
   });
 
   it("keeps :memory: and file: URLs verbatim", () => {
