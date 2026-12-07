@@ -1,4 +1,4 @@
-export type QueueStatus = "pending" | "waiting" | "almost_ready" | "served"; // pending = waiting for staff approval
+export type QueueStatus = "pending" | "waiting" | "almost_ready" | "serving" | "served";
 export type Priority = "low" | "medium" | "high";
 
 export type Service = {
@@ -15,7 +15,7 @@ export type Service = {
 export type QueueEntry = {
   id: string;
   serviceId: string;
-  position: number;
+  position: number | null;
   estimatedWaitMinutes: number;
   status: QueueStatus;
 };

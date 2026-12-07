@@ -22,7 +22,7 @@ describe("apiMappers", () => {
     expect(near.entry).toMatchObject({ status: "almost_ready", position: 1, estimatedWaitMinutes: 0 });
     expect(near.serviceName).toBe("Your queue");
     const serving = toCurrentEntry({ entry: { entryId: "e23", queueId: "q4", status: "SERVING" }, queue: null, position: null, almostReady: false, estimatedWaitMinutes: null });
-    expect(serving.entry).toMatchObject({ status: "almost_ready", position: 1, estimatedWaitMinutes: 0 });
+    expect(serving.entry).toMatchObject({ status: "serving", position: null, estimatedWaitMinutes: 0 });
   });
 });
 
