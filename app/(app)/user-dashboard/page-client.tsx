@@ -29,6 +29,10 @@ const STATUS_COPY: Record<QueueStatus, { label: string; hint: string }> = {
     label: "Almost ready",
     hint: "You're almost up. Head to the service area.",
   },
+  serving: {
+    label: "Being served",
+    hint: "It’s your turn! Please head to the service area.",
+  },
   served: {
     label: "Served",
     hint: "You've been served. Thanks for waiting.",
@@ -39,6 +43,7 @@ const STATUS_CLASS: Record<QueueStatus, string> = {
   pending: styles["user-dashboard__badge--waiting"],
   waiting: styles["user-dashboard__badge--waiting"],
   almost_ready: styles["user-dashboard__badge--almost-ready"],
+  serving: styles["user-dashboard__badge--served"],
   served: styles["user-dashboard__badge--served"],
 };
 
@@ -85,7 +90,7 @@ export default function UserDashboardPage() {
               </span>
             </div>
 
-            {entry.status !== "served" && entry.status !== "pending" && (
+            {(entry.status === "waiting" || entry.status === "almost_ready") && (
               <dl className={styles["user-dashboard__stats"]}>
                 <div className={styles["user-dashboard__stat"]}>
                   <dt className={styles["user-dashboard__stat-label"]}>Position</dt>

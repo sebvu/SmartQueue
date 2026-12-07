@@ -3,7 +3,33 @@
 import styles from "@/app/ui/queue-status/queue-status.module.css";
 import { useQueue } from "@/app/lib/QueueContext";
 
-const PROGRESS = { pending: 1, waiting: 2, almost_ready: 4, served: 5 } as const;
+const STATUS = {
+  pending: {
+    label: "Waiting for approval",
+    hint: "Staff need to approve your request. You will get a place in line once they do.",
+    progress: 1,
+  },
+  waiting: {
+    label: "In line",
+    hint: "You are currently waiting in line.",
+    progress: 2,
+  },
+  almost_ready: {
+    label: "Almost ready",
+    hint: "You are almost next! Please be ready.",
+    progress: 4,
+  },
+  serving: {
+    label: "Being served",
+    hint: "It’s your turn! Please head to the service area.",
+    progress: 5,
+  },
+  served: {
+    label: "Served",
+    hint: "You have been served. Thank you!",
+    progress: 5,
+  },
+} as const;
 const TOTAL_STEPS = 5;
 
 export default function QueueStatusPage() {
@@ -43,25 +69,8 @@ export default function QueueStatusPage() {
     );
   }
 
-  const statusLabel =
-    queueEntry.status === "pending"
-      ? "Waiting for approval"
-      : queueEntry.status === "waiting"
-      ? "In line"
-      : queueEntry.status === "almost_ready"
-        ? "Almost ready"
-        : "Served";
-
-  const hint =
-    queueEntry.status === "pending"
-      ? "Staff need to approve your request. You will get a place in line once they do."
-      : queueEntry.status === "waiting"
-      ? "You are currently waiting in line."
-      : queueEntry.status === "almost_ready"
-        ? "You are almost next! Please be ready."
-        : "You have been served. Thank you!";
-
-  const done = PROGRESS[queueEntry.status];
+  const { label, hint, progress } = STATUS[queueEntry.status];
+  const reachedService = queueEntry.status === "serving" || queueEntry.status === "served";
 
   return (
     <div className={styles["queue-status"]}>
@@ -70,7 +79,7 @@ export default function QueueStatusPage() {
       <div
         className={`${styles["queue-status__card"]} ${
           queueEntry.status === "almost_ready" ? styles["queue-status__card--almost"] : ""
-        } ${queueEntry.status === "served" ? styles["queue-status__card--served"] : ""}`}
+        } ${reachedService ? styles["queue-status__card--served"] : ""}`}
       >
         <div className={styles["queue-status__top"]}>
           <div>
@@ -80,13 +89,13 @@ export default function QueueStatusPage() {
             </h2>
           </div>
 
-          <span className={styles["queue-status__status"]}>
+          <span className={styles["queue-status__status"]} aria-live="polite">
             <span className={styles["queue-status__status-dot"]} aria-hidden="true" />
-            {statusLabel}
+            {label}
           </span>
         </div>
 
-        {queueEntry.status !== "pending" && (
+        {queueEntry.status !== "pending" && queueEntry.status !== "serving" && (
         <dl className={styles["queue-status__facts"]}>
           <div>
             <dt className={styles["queue-status__fact-label"]}>Position</dt>
@@ -106,12 +115,12 @@ export default function QueueStatusPage() {
         <div
           className={styles["queue-status__progress"]}
           role="img"
-          aria-label={`${done} of ${TOTAL_STEPS} steps to service`}
+          aria-label={`${progress} of ${TOTAL_STEPS} steps to service`}
         >
           {Array.from({ length: TOTAL_STEPS }, (_, index) => (
             <span
               key={index}
-              className={index < done ? styles["queue-status__progress-done"] : undefined}
+              className={index < progress ? styles["queue-status__progress-done"] : undefined}
             />
           ))}
         </div>
@@ -132,7 +141,7 @@ export default function QueueStatusPage() {
             Refresh queue status
           </button>
 
-          {queueEntry.status !== "served" && (
+          {!reachedService && (
             <button className={styles["queue-status__leave"]} onClick={leaveQueue}>
               Leave queue
             </button>
