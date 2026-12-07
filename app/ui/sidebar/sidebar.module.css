@@ -28,6 +28,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .sidebar__list {
@@ -35,7 +36,7 @@
   flex-direction: column;
   gap: 0.35rem;
 
-  padding: 0;
+  padding: 0 2px;
   margin: 0;
   list-style: none;
 }
@@ -56,6 +57,7 @@
 
   color: var(--subtext1-color);
   border-radius: var(--radius-pill);
+  font-size: var(--size-xs);
   text-decoration: none;
   white-space: nowrap;
 
@@ -72,10 +74,27 @@
   height: 18px;
 }
 
+.sidebar__link--shortcut {
+  font-size: var(--size-xxs);
+}
+
+.sidebar__link-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.sidebar__shortcut {
+  color: var(--subtext0-color);
+  font: inherit;
+  font-size: var(--size-xxs);
+}
+
 .sidebar__link:hover {
   color: var(--text-color);
   background-color: rgb(from var(--lavender-color) r g b / 0.14);
-  transform: translateX(3px);
+  transform: translateX(2px);
 }
 
 .sidebar__link[aria-current="page"] {

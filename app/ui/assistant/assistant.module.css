@@ -200,8 +200,8 @@
   border: 1px solid var(--surface1-color);
   border-radius: var(--radius-md);
 
-  font-size: var(--size-sm);
-  line-height: 1.5;
+  font-size: var(--size-xxs);
+  line-height: 1.45;
   white-space: pre-line;
 }
 

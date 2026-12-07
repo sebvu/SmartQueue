@@ -26,7 +26,8 @@ const PRIMARY_LINKS = [
 const SECONDARY_LINKS = [
   {
     href: "/queue-assistant",
-    label: "Queue assistant (Ctrl+J)",
+    label: "Queue assistant",
+    shortcut: "Ctrl+J",
     path: "M3 3h18v14H9l-6 4V3Zm4 5v2h10V8H7Zm0 4v2h7v-2H7Z",
   },
   {
@@ -59,7 +60,12 @@ const REPORTS_LINK = {
   path: "M5 3h14v18H5Zm3 4v2h8V7Zm0 4v2h8v-2Zm0 4v2h5v-2Z",
 };
 
-type NavLink = (typeof PRIMARY_LINKS)[number];
+type NavLink = {
+  href: string;
+  label: string;
+  shortcut?: string;
+  path: string;
+};
 
 type SidebarProps = {
   onNavigate: () => void;
@@ -70,23 +76,29 @@ type SidebarProps = {
 export default function Sidebar({ onNavigate, open, collapsed }: SidebarProps) {
   const pathname = usePathname();
 
-  function renderLink({ href, label, path }: NavLink) {
+  function renderLink({ href, label, shortcut, path }: NavLink) {
     const active = pathname === href || pathname.startsWith(`${href}/`);
+    const fullLabel = shortcut ? `${label} (${shortcut})` : label;
 
     return (
       <li key={href}>
         <Link
           href={href}
-          className={styles["sidebar__link"]}
+          className={`${styles["sidebar__link"]} ${
+            shortcut ? styles["sidebar__link--shortcut"] : ""
+          }`}
           aria-current={active ? "page" : undefined}
-          title={label}
-          aria-label={label}
+          title={fullLabel}
+          aria-label={fullLabel}
           onClick={onNavigate}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={path} fill="currentColor" />
           </svg>
-          <span>{label}</span>
+          <span className={styles["sidebar__link-text"]}>
+            {label}
+            {shortcut && <kbd className={styles["sidebar__shortcut"]}>{shortcut}</kbd>}
+          </span>
         </Link>
       </li>
     );
